@@ -286,11 +286,8 @@ class TaskModal extends Modal {
       const ul = sec.createEl('ul', { cls: 'wt-d-goals' });
       g.items.forEach((it, i) => {
         const li = ul.createEl('li', { cls: 'wt-d-goal' });
-        const sp = li.createSpan({ cls: 'wt-title', attr: { tabindex: '0', role: 'button', title: 'Bấm để sửa. Xoá hết chữ để bỏ dòng này.' } });
-        v.wtRich(sp, it.text, '', this.wtSrc);
-        const ed = () => this.wtInline(sp, it.text, (x) => this.wtFileOp((s) => applyGoal(s, { type: 'rename', i, text: x })), { allowEmpty: true, suggest: 'inline', src: this.wtSrc });
-        sp.onclick = ed;
-        sp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ed(); } });
+        this.wtDrawEditable(li, it.text, 'Bấm để sửa. Xoá hết chữ để bỏ dòng này.',
+          (x) => this.wtFileOp((s) => applyGoal(s, { type: 'rename', i, text: x })));
       });
     } else {
       sec.createEl('p', { cls: 'wt-empty', text: 'Chưa ghi khi nào thì coi là xong.' });
@@ -318,11 +315,8 @@ class TaskModal extends Modal {
           attr: { 'aria-label': st.done ? `Bỏ tick: ${st.text}` : `Tick xong: ${st.text}`, 'aria-pressed': String(st.done) },
         });
         cb.onclick = () => this.wtStepOp({ type: 'toggle', i });
-        const sp = li.createSpan({ cls: 'wt-title', attr: { tabindex: '0', role: 'button', title: 'Bấm để sửa. Xoá hết chữ để bỏ bước này.' } });
-        v.wtRich(sp, st.text, '', this.wtSrc);
-        const ed = () => this.wtInline(sp, st.text, (x) => this.wtFileOp((s) => applyStep(s, { type: 'rename', i, text: x })), { allowEmpty: true, suggest: 'inline', src: this.wtSrc });
-        sp.onclick = ed;
-        sp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ed(); } });
+        this.wtDrawEditable(li, st.text, 'Bấm để sửa. Xoá hết chữ để bỏ bước này.',
+          (x) => this.wtFileOp((s) => applyStep(s, { type: 'rename', i, text: x })));
       });
       wtSortSteps(ul, `modal:${this.wtSrc}`, (from, to) => this.wtStepOp({ type: 'move', i: from, to }));
     } else {
@@ -342,6 +336,16 @@ class TaskModal extends Modal {
     }
     this.wtDrawAdder(sec, 'step', n ? '+ Thêm bước' : '+ Chia thành các bước nhỏ',
       'Bước mới, Enter để thêm. Gõ [[ để chèn link.', (s, x) => applyStep(s, { type: 'add', text: x }));
+  }
+
+  /* Một dòng chữ sửa tại chỗ (Xong khi / Các bước). */
+  wtDrawEditable(li, text, hint, save) {
+    const sp = li.createSpan({ cls: 'wt-title', attr: { tabindex: '0', role: 'button', title: hint } });
+    this.wtView.wtRich(sp, text, '', this.wtSrc);
+    const ed = () => this.wtInline(sp, text, save, { allowEmpty: true, suggest: 'inline', src: this.wtSrc });
+    sp.onclick = ed;
+    sp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ed(); } });
+    return sp;
   }
 
   wtStepOp(op) {

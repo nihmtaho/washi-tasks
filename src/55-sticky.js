@@ -189,28 +189,30 @@ Object.assign(WashiBoard.prototype, {
     }, 200);
   },
 
-  async wtFusenWrite(item, fn, redraw = true) {
-    try {
-      if (this.j) await this.j.snap(item.file);
-      await this.app.vault.process(item.file, fn);
-      await this.wtFusenLoad();
-      if (redraw) this.wtFusenRedraw();
-    } catch (err) {
+  /* Chạy một thao tác ghi fusen, báo lỗi tại một chỗ. */
+  async wtFusenTry(fn) {
+    try { await fn(); } catch (err) {
       console.error('[washi-tasks]', err);
       new Notice(`Không lưu được fusen: ${err.message}`);
     }
   },
 
+  async wtFusenWrite(item, fn, redraw = true) {
+    await this.wtFusenTry(async () => {
+      if (this.j) await this.j.snap(item.file);
+      await this.app.vault.process(item.file, fn);
+      await this.wtFusenLoad();
+      if (redraw) this.wtFusenRedraw();
+    });
+  },
+
   async wtFusenFm(item, fn) {
-    try {
+    await this.wtFusenTry(async () => {
       if (this.j) await this.j.snap(item.file);
       await this.app.fileManager.processFrontMatter(item.file, fn);
       await this.wtFusenLoad();
       this.wtFusenRedraw();
-    } catch (err) {
-      console.error('[washi-tasks]', err);
-      new Notice(`Không lưu được fusen: ${err.message}`);
-    }
+    });
   },
 
   async wtFusenNew() {
