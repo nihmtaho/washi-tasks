@@ -336,7 +336,7 @@ module.exports = class WashiTasks extends Plugin {
     const dest = `${destFolder}/${f.name}`;
     if (f.path === dest) return f;
     if (this.app.vault.getAbstractFileByPath(dest)) { new Notice(`Đã có ${dest}, không chuyển ${f.name}.`); return null; }
-    if (!this.app.vault.getAbstractFileByPath(destFolder)) await this.app.vault.createFolder(destFolder);
+    if (!this.app.vault.getAbstractFileByPath(destFolder)) await (this.j ? this.j.ensureFolder(destFolder) : this.app.vault.createFolder(destFolder));
     const oldDir = dirOf(f.path);
     const oldPath = f.path;
     if (this.j) await this.j.snap(f);
@@ -389,7 +389,7 @@ module.exports = class WashiTasks extends Plugin {
 
   async createTaskFile(title, model) {
     const folder = normalizePath(this.settings.tasksFolder);
-    if (!this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
+    if (!this.app.vault.getAbstractFileByPath(folder)) await (this.j ? this.j.ensureFolder(folder) : this.app.vault.createFolder(folder));
     const id = this.nextTaskId(model);
 
     const type = (this.settings.types && this.settings.types[0]) || DEFAULTS.types[0];

@@ -1,6 +1,6 @@
 # Washi Tasks
 
-Dashboard task cho vault Obsidian `nihmtaho-vault`. Dữ liệu nằm trong `tasks/task-manager.md` và các file `tasks/items/TASK-xxx.md`.
+Dashboard task cho vault Obsidian. Dữ liệu nằm trong `tasks/task-manager.md` và các file `tasks/items/TASK-xxx.md`.
 
 ## Cấu trúc code
 
@@ -12,7 +12,7 @@ Dashboard task cho vault Obsidian `nihmtaho-vault`. Dữ liệu nằm trong `tas
 | `src/30-archive.js` | sửa link khi chuyển file vào lưu trữ |
 | `src/35-journal.js` | hoàn tác |
 | `src/36-backup.js` | sao lưu tự động, hộp khôi phục |
-| `src/38-starter.js` | file mẫu cho vault mới (task-manager.md, mẫu task) |
+| `src/38-starter.js` | file mẫu cho vault mới (task-manager.md, mẫu task, mẫu brainstorming) |
 | `src/40-suggest.js` | gợi ý link, @tên, `ListSuggest` |
 | `src/45-daily.js` | trạng thái, nhật ký ngày, done-log, loại task, domain, tag |
 | `src/50-board.js` | bảng chính |
@@ -35,7 +35,7 @@ Dashboard task cho vault Obsidian `nihmtaho-vault`. Dữ liệu nằm trong `tas
 python build.py          # tạo main.js
 python build.py --test   # tạo thêm tests/.bundle.js
 node tests/.bundle.js    # chạy test với Obsidian giả lập và dữ liệu mẫu trong tests/fixtures/
-python build.py --install "C:\Users\ttruong48\Documents\Obsidians\nihmtaho-vault\.obsidian\plugins\washi-tasks"
+python build.py --install "<vault>/.obsidian/plugins/washi-tasks"
 ```
 
 Có thể đặt biến môi trường `WASHI_PLUGIN_DIR` để chỉ cần gõ `python build.py --install`.

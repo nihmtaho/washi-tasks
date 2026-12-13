@@ -1,5 +1,5 @@
 'use strict';
-/* Washi Tasks 0.14 – bảng task tương tác cho nihmtaho-vault.
+/* Washi Tasks 0.14 – bảng task tương tác cho vault Obsidian.
  * File này được tạo từ src/ bằng build.py. Sửa trong src/, đừng sửa main.js.
  * Nguồn dữ liệu duy nhất: tasks/task-manager.md. Mọi thao tác trên bảng ghi thẳng
  * vào file đó (chỉ các mục bảng quản lý), rồi đồng bộ status / priority / due /

@@ -138,7 +138,22 @@ class Plugin {
 }
 class PluginSettingTab { constructor(app) { this.app = app; this.containerEl = new El('div'); } }
 class Setting { constructor() {} setName() { return this; } setDesc() { return this; } addText() { return this; } addToggle() { return this; } addDropdown() { return this; } }
-class Menu { addItem() { return this; } addSeparator() { return this; } showAtMouseEvent() {} }
+class Menu {
+  constructor() { this.items = []; Menu.last = this; }
+  addItem(fn) {
+    const it = {
+      title: '', icon: '', cb: null,
+      setTitle(t) { this.title = t; return this; },
+      setIcon(i) { this.icon = i; return this; },
+      onClick(cb) { this.cb = cb; return this; },
+    };
+    if (fn) fn(it);
+    this.items.push(it);
+    return this;
+  }
+  addSeparator() { this.items.push({ sep: true }); return this; }
+  showAtMouseEvent() {}
+}
 const MarkdownRenderer = { render(app, md, el) { el.createEl('div', { cls: 'md', text: md }); } };
 const normalizePath = (p) => String(p).replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
 const setIcon = (el, n) => { el.createEl('svg', { cls: `icon-${n}` }); };

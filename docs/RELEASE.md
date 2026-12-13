@@ -1,3 +1,7 @@
+---
+title: Phát hành Washi Tasks và cài bằng BRAT
+updated: 2026-12-13
+---
 # Phát hành Washi Tasks và cài bằng BRAT
 
 ## 0. Nhánh và bảo vệ nhánh
@@ -28,7 +32,7 @@ Luồng làm việc: commit vào `dev` → `git push` → trên GitHub bấm **C
 PowerShell, trong thư mục repo:
 
 ```powershell
-cd C:\Users\ttruong48\developer\repos\personal-projects\washi-tasks
+cd <thư-mục-repo>
 git init -b main
 git add .
 git status            # kiểm tra: KHÔNG có main.js, data.json, dist/
@@ -91,7 +95,7 @@ Trên máy Windows hiện tại: plugin đang cài tay trong `.obsidian/plugins/
 Không cần phát hành mỗi lần sửa. Cài thẳng vào vault máy này:
 
 ```powershell
-$env:WASHI_PLUGIN_DIR="C:\Users\ttruong48\Documents\Obsidians\nihmtaho-vault\.obsidian\plugins\washi-tasks"
+$env:WASHI_PLUGIN_DIR="<vault>\.obsidian\plugins\washi-tasks"
 python build.py --install
 ```
 
