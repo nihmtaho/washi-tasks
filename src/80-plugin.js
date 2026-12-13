@@ -158,6 +158,7 @@ module.exports = class WashiTasks extends Plugin {
       },
     });
     this.addCommand({ id: 'undo', name: 'Hoàn tác thao tác vừa rồi', callback: () => this.j.undo() });
+    this.addCommand({ id: 'init-vault', name: 'Khởi tạo Washi Tasks (tạo file mẫu còn thiếu)', callback: () => this.initVault() });
     this.addCommand({
       id: 'close-day', name: 'Kết thúc ngày (60 giây)', callback: async () => {
         const view = await this.activate();
@@ -286,6 +287,36 @@ module.exports = class WashiTasks extends Plugin {
     return true;
   }
 
+  /* Tạo file mẫu còn thiếu (task-manager.md, mẫu task, mẫu brainstorming). Không ghi đè file có sẵn. */
+  async initVault() {
+    const v = this.app.vault;
+    const made = [];
+    const kept = [];
+    try {
+      this.j.label('Đã tạo file mẫu Washi Tasks.');
+      for (const [path, text] of starterFiles(this.settings)) {
+        if (v.getAbstractFileByPath(path)) { kept.push(path); continue; }
+        await this.j.ensureFolder(dirOf(path));
+        this.j.mark(path);
+        await v.create(path, text);
+        this.j.created(path);
+        made.push(path);
+      }
+      for (const dir of [this.settings.tasksFolder]) {
+        const d = normalizePath(dir);
+        if (d && !v.getAbstractFileByPath(d)) await this.j.ensureFolder(d);
+      }
+    } catch (err) {
+      console.error('[washi-tasks]', err);
+      new Notice(`Không tạo được file mẫu: ${err.message}`);
+    }
+    new Notice(made.length
+      ? `Đã tạo ${made.length} file: ${made.join(', ')}.${kept.length ? ` Giữ nguyên ${kept.length} file có sẵn.` : ''}`
+      : 'Đủ file rồi, không tạo gì thêm.');
+    this.refreshViews();
+    return { made, kept };
+  }
+
   refreshViews() {
     const ws = this.app.workspace;
     if (!ws || !ws.getLeavesOfType) return;
@@ -370,10 +401,11 @@ module.exports = class WashiTasks extends Plugin {
     const id = this.nextTaskId(model);
 
     const type = (this.settings.types && this.settings.types[0]) || DEFAULTS.types[0];
-    let content = `---\nid: ${id}\ntype: ${type}\nstatus: Todo\npriority: P2\ndue: \nparent: \ncreated: ${today()}\n---\n\n# ${id} – ${title}\n\n## ✅ Các bước\n- [ ] \n`;
     const tpl = this.app.vault.getAbstractFileByPath(normalizePath(this.settings.templatePath));
-    if (tpl instanceof TFile) {
-      content = (await this.app.vault.read(tpl))
+    let content;
+    {
+      const raw = tpl instanceof TFile ? await this.app.vault.read(tpl) : starterTask(Object.assign({}, this.settings, { types: [type] }));
+      content = raw
         .replace(/TASK-XXX/g, id)
         .replace(/\{\{date(?::[^}]*)?\}\}/g, today())
         .replace(/^(#\s+TASK-\d+\s*[–—-]\s*).*$/m, `$1${title}`);

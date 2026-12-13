@@ -609,7 +609,7 @@ async function run(name, fn) {
 
   await run('footer phiên bản đọc từ manifest, hiện cả ở cài đặt', async () => {
     const { app, plugin, view } = await env();
-    eq(view.contentEl.querySelector('.wt-version').text, 'Washi Tasks v0.17.0', 'footer trên bảng');
+    eq(view.contentEl.querySelector('.wt-version').text, 'Washi Tasks v0.18.0', 'footer trên bảng');
     plugin.manifest.version = '1.2.3';
     view.wtRender();
     eq(view.contentEl.querySelector('.wt-version').text, 'Washi Tasks v1.2.3', 'không gán cứng số phiên bản');
@@ -1508,6 +1508,52 @@ async function run(name, fn) {
     md2.contentEl.querySelector('.wt-eod-other').fire('keydown', { key: 'Enter', preventDefault() {} });
     await settle();
     eq(view.model.eod.mai, 'gọi điện cho @Lan', 'gõ việc khác cho mai');
+  });
+
+  await run('khởi tạo vault mới: tạo file mẫu còn thiếu, không ghi đè, bảng chạy ngay', async () => {
+    const app = makeApp({ '_templates/brainstorming.md': 'MẪU RIÊNG' });
+    const plugin = new WashiTasks(app);
+    await plugin.onload();
+    plugin.settings.lastDay = today();
+    const view = new WashiBoard({ app }, plugin);
+    await view.onOpen();
+    ok(rendered(view) && !!view.contentEl.querySelector('.wt-init'), 'bảng trống có nút Tạo file mẫu');
+    ok(view.contentEl.textAll().includes('đã có, giữ nguyên'), 'báo file đã có');
+    view.contentEl.querySelector('.wt-init').click();
+    await settle();
+    const fs = app.fsys;
+    ok(fs.has('tasks/task-manager.md') && fs.has('_templates/task.md'), 'tạo task-manager.md và mẫu task');
+    eq(fs.get('_templates/brainstorming.md'), 'MẪU RIÊNG', 'không ghi đè file có sẵn');
+    const t = fs.get('tasks/task-manager.md');
+    const same = (a, b) => a.replace(/^updated: .*$/m, '') === b.replace(/^updated: .*$/m, '');
+    ok(same(serializeManager(t, parseManager(t)), t), 'file mẫu đọc rồi ghi lại không đổi');
+    ok(t.includes('](items/)') && t.includes('](../_templates/task.md)'), 'link tương đối đúng theo cài đặt');
+    ok(!!view.model && !view.contentEl.querySelector('.wt-init'), 'bảng chạy ngay sau khi tạo');
+    await view.wtNewTask('Việc đầu tiên');
+    await settle();
+    const f = [...fs.keys()].find((k) => /^tasks\/items\/TASK-001\.md$/.test(k));
+    ok(!!f, 'tạo task đầu tiên');
+    const tx = fs.get(f);
+    ok(tx.includes('# TASK-001 – Việc đầu tiên') && tx.includes('](../task-manager.md)') && tx.includes('📓 Nhật ký') && !tx.includes('{{date'), `task từ mẫu mới:\n${tx}`);
+    const again = await plugin.initVault();
+    eq(again.made, [], 'chạy lại không tạo gì');
+    flush(plugin.j);
+  });
+
+  await run('khởi tạo: theo đường dẫn tự đặt, hoàn tác bỏ file vừa tạo; thiếu mẫu task vẫn tạo task đủ mục', async () => {
+    const app = makeApp({});
+    const plugin = new WashiTasks(app);
+    await plugin.onload();
+    Object.assign(plugin.settings, { managerPath: 'Work/Board.md', tasksFolder: 'Work/Tasks', templatePath: 'Mẫu/task.md' });
+    const r = await plugin.initVault();
+    eq(r.made, ['Work/Board.md', 'Mẫu/task.md', 'Mẫu/brainstorming.md'], 'đúng đường dẫn trong cài đặt');
+    ok(app.fsys.get('Mẫu/task.md').includes('](../Board.md)'), 'link về bảng theo thư mục task');
+    plugin.j.close();
+    await plugin.j.undo();
+    ok(!app.fsys.has('Work/Board.md') && !app.fsys.has('Mẫu/task.md'), 'hoàn tác bỏ file vừa tạo');
+    plugin.settings.templatePath = 'không/có.md';
+    const f = await plugin.createTaskFile('Không mẫu', null);
+    ok(app.fsys.get(f.path).includes('🔗 Liên kết') && app.fsys.get(f.path).includes('# TASK-001 – Không mẫu'), 'không có mẫu thì dùng mẫu dựng sẵn đầy đủ');
   });
 
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);

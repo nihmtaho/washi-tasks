@@ -12,6 +12,7 @@ Dashboard task cho vault Obsidian `nihmtaho-vault`. Dữ liệu nằm trong `tas
 | `src/30-archive.js` | sửa link khi chuyển file vào lưu trữ |
 | `src/35-journal.js` | hoàn tác |
 | `src/36-backup.js` | sao lưu tự động, hộp khôi phục |
+| `src/38-starter.js` | file mẫu cho vault mới (task-manager.md, mẫu task) |
 | `src/40-suggest.js` | gợi ý link, @tên, `ListSuggest` |
 | `src/45-daily.js` | trạng thái, nhật ký ngày, done-log, loại task, domain, tag |
 | `src/50-board.js` | bảng chính |
