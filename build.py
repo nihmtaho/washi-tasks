@@ -3,6 +3,7 @@
 
   python build.py          -> ghép src/*.js thành main.js
   python build.py --test   -> ghép thêm tests/mock.js + tests/cases.js thành tests/.bundle.js để chạy bằng node
+  python build.py --notes 0.17.0 -> in ghi chú phát hành lấy từ CHANGELOG.md
   python build.py --release -> kiểm tra phiên bản, build, gom main.js + manifest.json + styles.css vào dist/<version>/
   python build.py --install "C:\\...\\.obsidian\\plugins\\washi-tasks"
                            -> chép main.js, styles.css, manifest.json vào thư mục plugin của vault
@@ -41,6 +42,16 @@ def bundle(main):
 RELEASE_FILES = ("main.js", "manifest.json", "styles.css")
 
 
+def release_notes(ver):
+    """Nội dung mục ## [ver] trong CHANGELOG.md (rỗng nếu chưa có)."""
+    path = os.path.join(ROOT, "CHANGELOG.md")
+    if not os.path.exists(path):
+        return ""
+    text = open(path, encoding="utf-8").read()
+    m = re.search(rf"^## \[{re.escape(ver)}\][^\n]*\n(.*?)(?=^## \[|^\[[^\]]+\]: |\Z)", text, flags=re.M | re.S)
+    return m.group(1).strip() if m else ""
+
+
 def release():
     """Gom 3 file cài plugin vào dist/<version>/ và cập nhật versions.json.
     Dừng nếu phiên bản không khớp giữa manifest.json, README.md và tests/mock.js."""
@@ -50,8 +61,8 @@ def release():
     if not re.fullmatch(r"\d+\.\d+\.\d+", ver):
         sys.exit(f"version '{ver}' phải dạng x.y.z (BRAT và Obsidian cần đúng dạng này).")
     problems = []
-    if f"**{ver}**" not in open(os.path.join(ROOT, "README.md"), encoding="utf-8").read():
-        problems.append(f"README.md chưa có mục **{ver}**")
+    if not release_notes(ver):
+        problems.append(f"CHANGELOG.md chưa có mục ## [{ver}] (chạy scripts/bump.py)")
     if f"version: '{ver}'" not in open(os.path.join(ROOT, "tests", "mock.js"), encoding="utf-8").read():
         problems.append(f"tests/mock.js chưa đổi version thành '{ver}'")
     if problems:
@@ -69,6 +80,15 @@ def release():
 
 
 if __name__ == "__main__":
+    if "--notes" in sys.argv:
+        i = sys.argv.index("--notes")
+        v = sys.argv[i + 1] if i + 1 < len(sys.argv) else ""
+        notes = release_notes(v)
+        if not notes:
+            sys.exit(f"CHANGELOG.md không có mục {v}.")
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(notes)
+        sys.exit(0)
     if "--release" in sys.argv:
         ver, out = release()
         print(f"v{ver} -> {out}")

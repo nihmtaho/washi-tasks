@@ -45,19 +45,28 @@ git push -u origin main
 
 ## 2. Mỗi lần phát hành
 
-1. Đổi version ở `manifest.json`, `tests/mock.js`, `tests/cases.js`; thêm mục `**x.y.z**` vào README.
-2. Chạy:
+1. Trong lúc làm, ghi thay đổi vào mục `## [Unreleased]` của `CHANGELOG.md`.
+2. Trên `dev`:
 
 ```powershell
-python build.py --test; node tests/.bundle.js   # phải 0 lỗi
-python build.py --release                        # kiểm tra version, cập nhật versions.json, gom dist/x.y.z/
-git add . ; git commit -m "x.y.z"
-git tag x.y.z ; git push origin main x.y.z
+python scripts/bump.py patch          # minor / major / 0.18.0; --dry-run để xem trước
+python build.py --test; node tests/.bundle.js
+python build.py --release
+git add -A; git commit -m "Release x.y.z"; git push
 ```
 
-3. GitHub Actions (`.github/workflows/release.yml`) chạy test, rồi tạo Release `x.y.z` kèm `main.js`, `manifest.json`, `styles.css`. Xem ở tab **Actions** / **Releases**.
+3. Mở PR `dev → main` trên GitHub (https://github.com/nihmtaho/washi-tasks/compare/main...dev), CI `test` xanh → **Squash and merge**.
+4. Gắn tag trên `main`, rồi đồng bộ `dev` theo `main` (không force-push):
 
-Tag phải trùng đúng version, không có chữ `v` (vd `0.17.0`). Sai thì workflow dừng.
+```powershell
+git switch main; git pull
+git tag -a x.y.z -m "Washi Tasks x.y.z"; git push origin x.y.z
+git switch dev; git pull; git merge --no-edit origin/main; git push
+```
+
+GitHub Actions chạy test và tạo Release `x.y.z` kèm `main.js`, `manifest.json`, `styles.css`; ghi chú lấy từ CHANGELOG. Tag không có chữ `v` và phải trùng version, sai thì workflow dừng.
+
+Vì sao merge `main` vào `dev`: squash tạo commit mới trên `main`, còn ruleset cấm force-push `dev`. Merge lại giúp PR sau chỉ hiện thay đổi mới.
 
 ## 3. Cài bằng BRAT (Windows, Mac, iPhone)
 
