@@ -64,7 +64,7 @@ git tag -a x.y.z -m "Washi Tasks x.y.z"; git push origin x.y.z
 git switch dev; git pull; git merge --no-edit origin/main; git push
 ```
 
-GitHub Actions chạy test và tạo Release `x.y.z` kèm `main.js`, `manifest.json`, `styles.css`; ghi chú lấy từ CHANGELOG. Tag không có chữ `v` và phải trùng version, sai thì workflow dừng.
+GitHub Actions chạy test và tạo Release `x.y.z` kèm `main.js`, `manifest.json`, `styles.css` (bắt buộc cho BRAT và Obsidian) và `washi-tasks-x.y.z.zip` (cài tay: giải nén vào `.obsidian/plugins/`); ghi chú lấy từ CHANGELOG. Tag không có chữ `v` và phải trùng version, sai thì workflow dừng.
 
 Vì sao merge `main` vào `dev`: squash tạo commit mới trên `main`, còn ruleset cấm force-push `dev`. Merge lại giúp PR sau chỉ hiện thay đổi mới.
 

@@ -52,6 +52,9 @@ def release_notes(ver):
     return m.group(1).strip() if m else ""
 
 
+import json
+
+
 def release():
     """Gom 3 file cài plugin vào dist/<version>/ và cập nhật versions.json.
     Dừng nếu phiên bản không khớp giữa manifest.json, README.md và tests/mock.js."""
@@ -76,7 +79,20 @@ def release():
     os.makedirs(out, exist_ok=True)
     for f in RELEASE_FILES:
         shutil.copyfile(os.path.join(ROOT, f), os.path.join(out, f))
+    release_zip(ver, out)
     return ver, out
+
+
+def release_zip(ver, out):
+    """dist/<ver>/washi-tasks-<ver>.zip chứa thư mục washi-tasks/ với 3 file cài plugin.
+    Giải nén thẳng vào <vault>/.obsidian/plugins/ là dùng được."""
+    import zipfile
+    pid = json.load(open(os.path.join(ROOT, "manifest.json"), encoding="utf-8"))["id"]
+    path = os.path.join(out, f"{pid}-{ver}.zip")
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in RELEASE_FILES:
+            z.write(os.path.join(out, f), f"{pid}/{f}")
+    return path
 
 
 if __name__ == "__main__":
