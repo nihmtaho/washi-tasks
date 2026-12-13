@@ -418,7 +418,22 @@ class WashiBoard extends ItemView {
     head.createEl('h1', { cls: 'wt-date', text: `${WEEKDAYS[d.getDay()]}, ${d.getDate()} tháng ${d.getMonth() + 1}` });
 
     if (!this.file || !this.model) {
-      head.createEl('p', { cls: 'wt-tally', text: `Không thấy file ${this.s.managerPath}. Kiểm tra đường dẫn trong Settings của Washi Tasks.` });
+      head.createEl('p', { cls: 'wt-tally', text: `Chưa có file ${this.s.managerPath}.` });
+      const box = page.createDiv({ cls: 'wt-welcome' });
+      box.createEl('p', { text: 'Bảng đọc và ghi vào một file markdown. Tạo file mẫu để bắt đầu, hoặc chỉnh đường dẫn trong cài đặt nếu bạn đã có file ở chỗ khác.' });
+      const ul = box.createEl('ul', { cls: 'wt-welcome-list' });
+      for (const [p] of starterFiles(this.s)) {
+        const has = !!this.app.vault.getAbstractFileByPath(p);
+        ul.createEl('li', { text: `${p}${has ? ' · đã có, giữ nguyên' : ''}` });
+      }
+      const act = box.createDiv({ cls: 'wt-actions' });
+      const mk = act.createEl('button', { cls: 'wt-btn wt-btn-primary wt-init', text: 'Tạo file mẫu' });
+      mk.onclick = async () => { mk.disabled = true; await this.plugin.initVault(); await this.wtReload(); };
+      const st = act.createEl('button', { cls: 'wt-btn wt-btn-quiet wt-init-settings', text: 'Mở cài đặt' });
+      st.onclick = () => {
+        const s = this.app.setting;
+        if (s && s.open) { s.open(); if (s.openTabById) s.openTabById(this.plugin.manifest.id); }
+      };
       return;
     }
     const m = this.model;

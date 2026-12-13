@@ -83,7 +83,7 @@ def plan(part, force=False, today=None):
     versions[new] = man.get("minAppVersion", "1.4.0")
     files["versions.json"] = json.dumps(versions, indent=2) + "\n"
     files["tests/mock.js"] = sub_once(read(p("tests", "mock.js")), r"version: '\d+\.\d+\.\d+'", f"version: '{new}'", "tests/mock.js")
-    files["tests/cases.js"] = re.sub(r"'Washi Tasks v\d+\.\d+\.\d+'", f"'Washi Tasks v{new}'", read(p("tests", "cases.js")))
+    files["tests/cases.js"] = read(p("tests", "cases.js")).replace(f"'Washi Tasks v{old}'", f"'Washi Tasks v{new}'")
     if files["tests/cases.js"] == read(p("tests", "cases.js")):
         raise SystemExit("Không tìm thấy 'Washi Tasks vx.y.z' trong tests/cases.js.")
     files["CHANGELOG.md"] = changelog(read(p("CHANGELOG.md")), old, new, date, force)

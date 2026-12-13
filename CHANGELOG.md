@@ -6,6 +6,11 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-13
+
+- **Khởi tạo vault mới**: bảng chưa có `task-manager.md` hiện màn hình chào mừng với nút *Tạo file mẫu*, kèm lệnh *Khởi tạo Washi Tasks*. Tạo `task-manager.md`, mẫu task và mẫu brainstorming theo đường dẫn trong cài đặt, link tương đối tính sẵn. Không bao giờ ghi đè file có sẵn; hoàn tác được.
+- Thiếu file mẫu task thì task mới dùng mẫu dựng sẵn đầy đủ (Xong khi, Các bước, Chi tiết, Liên kết, Bị chặn, Nhật ký) thay vì bản tối giản.
+
 ## [0.17.0] - 2026-12-13
 
 - **Sao lưu tự động**: trước khi ghi đè, chuyển hay xoá một file, bản cũ được chép vào `.washi/backup/YYYY-MM-DD/` (mỗi file tối đa một bản mỗi 5 phút, giữ 7 ngày). Lệnh *Khôi phục file đang mở từ bản sao lưu*: xem trước, khôi phục, hoàn tác được.
@@ -96,5 +101,6 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 - Bảng đọc / ghi `task-manager.md`, kéo thả giữa Làm ngay, Hôm nay, các làn và Đã xong; sửa tại chỗ; Inbox; tạo task từ mẫu; checklist các bước; lưu trữ task đã xong; hộp chi tiết task; giao diện washi sáng / mực đêm tối.
 
-[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.17.0...HEAD
+[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.18.0...HEAD
+[0.18.0]: https://github.com/nihmtaho/washi-tasks/compare/0.17.0...0.18.0
 [0.17.0]: https://github.com/nihmtaho/washi-tasks/releases/tag/0.17.0
