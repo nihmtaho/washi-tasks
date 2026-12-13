@@ -32,5 +32,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           D=dist/${GITHUB_REF_NAME}
+          python build.py --notes "${GITHUB_REF_NAME}" > notes.md
           gh release create "${GITHUB_REF_NAME}" "$D/main.js" "$D/manifest.json" "$D/styles.css" \
-            --title "Washi Tasks ${GITHUB_REF_NAME}" --notes "Xem README.md, mục ${GITHUB_REF_NAME}."
+            --title "Washi Tasks ${GITHUB_REF_NAME}" --notes-file notes.md
