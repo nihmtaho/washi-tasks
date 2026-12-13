@@ -45,7 +45,7 @@ updated: 2026-12-13
 - Thành viên thêm vào lớp Obsidian (`ItemView`, `Modal`) mang tiền tố `wt` để không trùng API tương lai.
 - Test chạy trên mock Obsidian trong Node; nhờ vậy view thật được kiểm tra mà không cần mở Obsidian.
 - Phát hành theo tag `x.y.z` trùng `manifest.json`: CI chạy test, `build.py --release` đóng gói và GitHub Actions tạo Release; tag không có chữ `v`.
-- `main` chỉ nhận PR với CI xanh và lịch sử thẳng; `dev` là nhánh làm việc hằng ngày, ruleset nằm trong `.github/rulesets/`.
+- `main` chỉ nhận PR với CI xanh và lịch sử thẳng; `dev` là nhánh làm việc hằng ngày, ruleset nằm trong `.github/rulesets/`; quy trình đầy đủ ở [GIT.md](GIT.md).
 - Quy ước tiền tố `wt` áp dụng cho mọi thành viên mới trên lớp Obsidian; việc đổi tên các thuộc tính cũ của `WashiBoard` được tách thành task riêng để giữ diff nhỏ và test xanh.
 
 ## Next
