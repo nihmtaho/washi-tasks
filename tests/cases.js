@@ -609,7 +609,7 @@ async function run(name, fn) {
 
   await run('footer phiên bản đọc từ manifest, hiện cả ở cài đặt', async () => {
     const { app, plugin, view } = await env();
-    eq(view.contentEl.querySelector('.wt-version').text, 'Washi Tasks v0.18.0', 'footer trên bảng');
+    eq(view.contentEl.querySelector('.wt-version').text, 'Washi Tasks v0.18.1', 'footer trên bảng');
     plugin.manifest.version = '1.2.3';
     view.wtRender();
     eq(view.contentEl.querySelector('.wt-version').text, 'Washi Tasks v1.2.3', 'không gán cứng số phiên bản');
