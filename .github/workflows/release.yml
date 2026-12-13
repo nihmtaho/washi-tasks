@@ -1,6 +1,6 @@
 name: Release
 # Đẩy tag dạng 0.17.0 (trùng version trong manifest.json) -> build và tạo GitHub Release
-# với main.js, manifest.json, styles.css. BRAT đọc Release này để cập nhật plugin.
+# với main.js, manifest.json, styles.css (BRAT và Obsidian cần 3 file rời này) và washi-tasks-<ver>.zip để cài tay.
 on:
   push:
     tags: ["[0-9]+.[0-9]+.[0-9]+"]
@@ -33,5 +33,5 @@ jobs:
         run: |
           D=dist/${GITHUB_REF_NAME}
           python build.py --notes "${GITHUB_REF_NAME}" > notes.md
-          gh release create "${GITHUB_REF_NAME}" "$D/main.js" "$D/manifest.json" "$D/styles.css" \
+          gh release create "${GITHUB_REF_NAME}" "$D/main.js" "$D/manifest.json" "$D/styles.css" "$D/washi-tasks-${GITHUB_REF_NAME}.zip" \
             --title "Washi Tasks ${GITHUB_REF_NAME}" --notes-file notes.md

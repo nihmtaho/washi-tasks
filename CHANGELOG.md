@@ -6,6 +6,8 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 ## [Unreleased]
 
+- Release có thêm `washi-tasks-<version>.zip` (thư mục `washi-tasks/` gồm 3 file) để cài tay: giải nén vào `<vault>/.obsidian/plugins/`. 3 file rời vẫn giữ cho BRAT và Obsidian.
+
 ## [0.18.0] - 2026-12-13
 
 - **Khởi tạo vault mới**: bảng chưa có `task-manager.md` hiện màn hình chào mừng với nút *Tạo file mẫu*, kèm lệnh *Khởi tạo Washi Tasks*. Tạo `task-manager.md`, mẫu task và mẫu brainstorming theo đường dẫn trong cài đặt, link tương đối tính sẵn. Không bao giờ ghi đè file có sẵn; hoàn tác được.
