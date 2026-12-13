@@ -1,0 +1,9 @@
+{
+  "id": "washi-tasks",
+  "name": "Washi Tasks",
+  "version": "0.17.0",
+  "minAppVersion": "1.4.0",
+  "description": "Dashboard task cho nihmtaho-vault: kéo thả, hoàn tác, ngày mới, hẹn giờ tập trung, phím tắt. Ghi thẳng vào task-manager.md.",
+  "author": "nihmtaho",
+  "isDesktopOnly": false
+}

@@ -1,0 +1,36 @@
+name: Release
+# Đẩy tag dạng 0.17.0 (trùng version trong manifest.json) -> build và tạo GitHub Release
+# với main.js, manifest.json, styles.css. BRAT đọc Release này để cập nhật plugin.
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Kiểm tra tag trùng version
+        run: |
+          V=$(python -c "import json;print(json.load(open('manifest.json'))['version'])")
+          if [ "$V" != "${GITHUB_REF_NAME}" ]; then echo "Tag ${GITHUB_REF_NAME} khác version $V trong manifest.json"; exit 1; fi
+      - name: Chạy test
+        run: python build.py --test && node tests/.bundle.js
+      - name: Đóng gói
+        run: python build.py --release
+      - name: Tạo Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          D=dist/${GITHUB_REF_NAME}
+          gh release create "${GITHUB_REF_NAME}" "$D/main.js" "$D/manifest.json" "$D/styles.css" \
+            --title "Washi Tasks ${GITHUB_REF_NAME}" --notes "Xem README.md, mục ${GITHUB_REF_NAME}."

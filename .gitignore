@@ -1,0 +1,16 @@
+# file build ra: tạo lại bằng `python build.py`
+main.js
+tests/.bundle.js
+tests/.sb.js
+dist/
+
+# không bao giờ commit: cài đặt riêng của plugin trong vault
+data.json
+
+# rác
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

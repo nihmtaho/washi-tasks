@@ -1,0 +1,136 @@
+/* ================= hoàn tác ================= */
+/* Ghi lại trạng thái file trước mỗi thao tác. Các lần ghi sát nhau (< 0,7 giây) gộp thành một bước.
+ * Hoàn tác: chuyển file về chỗ cũ, khôi phục nội dung, tạo lại file đã xoá, bỏ file vừa tạo. */
+class Journal {
+  constructor(plugin) {
+    this.p = plugin;
+    this.cur = null;
+    this.last = null;
+    this.timer = null;
+    this.replaying = false;
+    this.self = new Map();
+  }
+
+  get app() { return this.p.app; }
+
+  mark(path) { if (path) this.self.set(path, Date.now()); }
+  isSelf(path) { const t = this.self.get(path); return !!t && Date.now() - t < 3000; }
+
+  open() {
+    if (this.replaying) return null;
+    if (!this.cur) this.cur = { label: '', files: new Map(), moves: [], created: [], trashed: [] };
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.close(), 700);
+    return this.cur;
+  }
+
+  label(text) { const c = this.open(); if (c && text && !c.label) c.label = text; }
+
+  /* Đường dẫn gốc của file trước các lần chuyển trong cùng bước. */
+  origin(c, path) {
+    for (let i = c.moves.length - 1; i >= 0; i--) if (c.moves[i][1] === path) path = c.moves[i][0];
+    return path;
+  }
+
+  async snap(file) {
+    if (!file || !file.path) return;
+    this.mark(file.path);
+    const c = this.open();
+    if (!c) return;
+    const key = this.origin(c, file.path);
+    if (c.files.has(key) || c.created.includes(file.path)) return;
+    c.files.set(key, null); // giữ chỗ để lần gọi song song không đọc lại
+    try { c.files.set(key, await this.app.vault.read(file)); } catch (e) { c.files.delete(key); return; }
+    if (this.p.backup) await this.p.backup.save(file.path, c.files.get(key));
+  }
+
+  moved(from, to) { this.mark(from); this.mark(to); const c = this.open(); if (c) c.moves.push([from, to]); }
+  created(path) { this.mark(path); const c = this.open(); if (c) c.created.push(path); }
+  trashed(path, content) {
+    this.mark(path);
+    if (this.p.backup) this.p.backup.save(path, content, true);
+    const c = this.open();
+    if (c) c.trashed.push([path, content]);
+  }
+
+  close() {
+    clearTimeout(this.timer);
+    const c = this.cur;
+    this.cur = null;
+    if (!c) return;
+    if (!c.files.size && !c.moves.length && !c.created.length && !c.trashed.length) return;
+    this.last = c;
+    if (c.label) this.toast(c.label);
+  }
+
+  toast(label) {
+    let n = null;
+    if (typeof createFragment === 'function') {
+      const frag = createFragment();
+      frag.createSpan({ text: `${label} ` });
+      const b = frag.createEl('button', { cls: 'wt-undo-btn', text: 'Hoàn tác' });
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (n && n.hide) n.hide(); this.undo(); });
+      n = new Notice(frag, 8000);
+    } else {
+      n = new Notice(`${label} Nhấn u trên bảng để hoàn tác.`, 8000);
+    }
+    return n;
+  }
+
+  async ensureFolder(dir) {
+    if (!dir || this.app.vault.getAbstractFileByPath(dir)) return;
+    const parent = dirOf(dir);
+    if (parent) await this.ensureFolder(parent);
+    await this.app.vault.createFolder(dir);
+  }
+
+  async undo() {
+    if (this.cur) this.close();
+    const c = this.last;
+    if (!c) { new Notice('Chưa có thao tác nào để hoàn tác.'); return false; }
+    this.last = null;
+    this.replaying = true;
+    const v = this.app.vault;
+    try {
+      for (const [from, to] of [...c.moves].reverse()) {
+        const f = v.getAbstractFileByPath(to);
+        if (f && !v.getAbstractFileByPath(from)) {
+          this.mark(from); this.mark(to);
+          await this.ensureFolder(dirOf(from));
+          await this.app.fileManager.renameFile(f, from);
+        }
+      }
+      for (const [path, content] of c.trashed) {
+        if (!v.getAbstractFileByPath(path)) {
+          this.mark(path);
+          await this.ensureFolder(dirOf(path));
+          await v.create(path, content);
+        }
+      }
+      for (const [path, content] of c.files) {
+        if (content == null) continue;
+        const f = v.getAbstractFileByPath(path);
+        this.mark(path);
+        if (f instanceof TFile && this.p.backup) await this.p.backup.save(path, await v.read(f));
+        if (f instanceof TFile) await v.modify(f, content);
+        else if (!f) { await this.ensureFolder(dirOf(path)); await v.create(path, content); }
+      }
+      for (const path of c.created) {
+        const f = v.getAbstractFileByPath(path);
+        if (!f) continue;
+        this.mark(path);
+        if (this.app.fileManager.trashFile) await this.app.fileManager.trashFile(f);
+        else await v.trash(f, true);
+      }
+      new Notice(c.label ? `Đã hoàn tác: ${c.label.replace(/\.$/, '').toLowerCase()}.` : 'Đã hoàn tác.');
+      return true;
+    } catch (err) {
+      console.error('[washi-tasks]', err);
+      new Notice(`Không hoàn tác hết được: ${err.message}`);
+      return false;
+    } finally {
+      this.replaying = false;
+      if (this.p.refreshViews) this.p.refreshViews();
+    }
+  }
+}
