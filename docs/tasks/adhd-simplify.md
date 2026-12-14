@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_adhd-simplify.md
 ---
 # Tinh gọn Washi Tasks cho người ADHD
 
-Stopped at: T5 xong; chuẩn bị làm T6.
+Stopped at: hoàn tất; chờ review và merge.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/adhd-simplify.md docs/plans/2026-12-15_adhd-simplify.md docs/tasks/adhd-simplify.md docs/PROJECT.md`.
@@ -34,7 +34,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/50-board.js`, `src/80-plugin.js`, `tests/mock.js`, `tests/cases.js`
       Depends on: T4
       Detail: [T5](../plans/2026-12-15_adhd-simplify.md#task-5)
-- [ ] **T6 — Ngày mới tự vào Làm ngay và cập nhật tài liệu**
+- [x] **T6 — Ngày mới tự vào Làm ngay và cập nhật tài liệu**
       Done means: `wtStartDay` đưa "Mai làm đầu tiên" còn được giữ vào `now` khi trống và không ghi đè khi `now` có việc; README/PROJECT/CHANGELOG/spec/task khớp; test in `0 lỗi` và `check-docs.sh` sạch.
       Touches: `src/50-board.js`, `tests/cases.js`, `README.md`, `docs/PROJECT.md`, `CHANGELOG.md`, `docs/specs/adhd-simplify.md`, `docs/tasks/adhd-simplify.md`
       Depends on: T5

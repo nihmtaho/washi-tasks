@@ -31,13 +31,13 @@ Bảng hằng ngày đang có hơn 12 khối và nhiều lối ghi chú/trạng 
 - `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/adhd-simplify.md docs/plans/2026-12-15_adhd-simplify.md docs/tasks/adhd-simplify.md docs/PROJECT.md` — không FAIL.
 
 ## Acceptance criteria
-- [ ] Không còn UI/cài đặt/lệnh/nút/phím `s` của fusen, brainstorming, Domains & nguồn, Sức trong ngày, focusLog, hint/footer trên bảng.
-- [ ] Bảng chính còn Làm ngay, Hôm nay, Inbox, Backlog và nút Kết thúc ngày; Review tuần là `<details>` đóng sẵn; EOD chỉ còn trong hộp Kết thúc ngày, không đếm ngược.
-- [ ] Chi tiết task gập metadata và Xong khi trong "Chi tiết khác"; thẻ không còn tag/lặp lại/chờ.
-- [ ] Hết giờ có thông báo hệ thống khi có `Notification` cho phép và thanh trạng thái cập nhật `mm:ss` mỗi giây khi đang chạy.
-- [ ] Bắt đầu ngày mới đưa "Mai làm đầu tiên" vào Làm ngay khi Làm ngay trống và việc còn trong Hôm nay.
-- [ ] Suite in `0 lỗi`; roundtrip và dữ liệu cũ của tính năng đã bỏ giữ nguyên.
-- [ ] `README.md`, `docs/PROJECT.md`, `CHANGELOG.md` khớp hành vi.
+- [x] Không còn UI/cài đặt/lệnh/nút/phím `s` của fusen, brainstorming, Domains & nguồn, Sức trong ngày, focusLog, hint/footer trên bảng.
+- [x] Bảng chính còn Làm ngay, Hôm nay, Inbox, Backlog và nút Kết thúc ngày; Review tuần là `<details>` đóng sẵn; EOD chỉ còn trong hộp Kết thúc ngày, không đếm ngược.
+- [x] Chi tiết task gập metadata và Xong khi trong "Chi tiết khác"; thẻ không còn tag/lặp lại/chờ.
+- [x] Hết giờ có thông báo hệ thống khi có `Notification` cho phép và thanh trạng thái cập nhật `mm:ss` mỗi giây khi đang chạy.
+- [x] Bắt đầu ngày mới đưa "Mai làm đầu tiên" vào Làm ngay khi Làm ngay trống và việc còn trong Hôm nay.
+- [x] Suite in `0 lỗi`; roundtrip và dữ liệu cũ của tính năng đã bỏ giữ nguyên.
+- [x] `README.md`, `docs/PROJECT.md`, `CHANGELOG.md` khớp hành vi.
 
 ## Out of scope
 - Bỏ làn "Đang làm": xung đột quy ước trạng thái `Todo | Doing | Blocked | Done` và cần migration dữ liệu; giữ nguyên, tách việc riêng nếu muốn.

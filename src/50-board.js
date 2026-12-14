@@ -690,11 +690,21 @@ class WashiBoard extends ItemView {
     await this.wtMoveOldDone(old, false);
     const keep = this.keep || new Set(m.today);
     const oldSet = new Set(old);
+    const mid = String(m.eod.mai || '').match(/^(TASK-\d+)\b/i);
+    const midKey = mid ? mid[1].toUpperCase() : '';
+    let promote = null;
     await this.wtCommit((mm) => {
       mm.today = mm.today.filter((k) => keep.has(k));
+      if (!mm.now.length && midKey && mm.today.includes(midKey) && mm.tasks.has(midKey)) {
+        mm.now = [midKey];
+        mm.today = mm.today.filter((k) => k !== midKey);
+        for (const l of LANES) mm.lanes[l.key] = mm.lanes[l.key].filter((k) => k !== midKey);
+        mm.lanes.doing.unshift(midKey);
+        promote = midKey;
+      }
       mm.eod = { xong: '', mai: '' };
       mm.done = mm.done.filter((d) => !oldSet.has(d));
-    });
+    }, () => promote && this.wtSync(m.tasks.get(promote), { status: 'Doing' }));
     this.keep = null;
     this.s.lastDay = today();
     await this.plugin.saveSettings();

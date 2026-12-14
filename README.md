@@ -12,19 +12,18 @@ Dashboard task cho vault Obsidian. Dữ liệu nằm trong `tasks/task-manager.m
 | `src/30-archive.js` | sửa link khi chuyển file vào lưu trữ |
 | `src/35-journal.js` | hoàn tác |
 | `src/36-backup.js` | sao lưu tự động, hộp khôi phục |
-| `src/38-starter.js` | file mẫu cho vault mới (task-manager.md, mẫu task, mẫu brainstorming) |
+| `src/38-starter.js` | file mẫu cho vault mới (task-manager.md, mẫu task) |
 | `src/40-suggest.js` | gợi ý link, @tên, `ListSuggest` |
 | `src/45-daily.js` | trạng thái, nhật ký ngày, done-log, loại task, domain, tag |
 | `src/50-board.js` | bảng chính |
-| `src/52-day.js` | sức trong ngày, bước nhỏ nhất |
-| `src/55-sticky.js` | fusen 付 |
+| `src/52-day.js` | bước nhỏ nhất, mở hộp kết thúc ngày |
 | `src/60-ui.js` | nút icon, kéo thả các bước, tooltip |
 | `src/70-modal.js` | hộp chi tiết task (khung chính) |
 | `src/71-modal-side.js` | panel phải: Liên kết + Nhật ký |
 | `src/72-modal-fields.js` | callout, Chi tiết / Liên kết dạng danh sách |
 | `src/73-modal-pickers.js` | tag, loại, domain |
 | `src/74-zoom.js` | hộp sửa lớn giữa màn hình |
-| `src/76-eod.js` | kết thúc ngày 60 giây |
+| `src/76-eod.js` | kết thúc ngày (không đếm ngược) |
 | `src/80-plugin.js` | cài đặt, lệnh, plugin |
 
 `main.js` được ghép từ `src/`. Đừng sửa thẳng `main.js`.
@@ -45,12 +44,13 @@ Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa t�
 ## Hộp chi tiết task
 
 - **4 callout** (Chi tiết, Liên kết, Bị chặn, Nhật ký) mỗi cái có ô sửa riêng; chỉ phần thân được sửa, tiền tố `> ` tự thêm/bỏ, tiêu đề và thứ tự giữ nguyên. Thiếu callout thì tạo theo thứ tự mẫu khi có nội dung. Mục lạ ngoài 4 callout giữ nguyên (hiện chỉ đọc). Ctrl/Cmd+Enter hoặc rời ô = lưu, Esc = huỷ. Nhật ký có nút "+ ghi một dòng" thêm `- YYYY-MM-DD: ...`.
+- **Chi tiết khác** (gập sẵn): loại, domain, tag, task cha, lặp lại và Xong khi nằm trong mục này; thẻ trên bảng chỉ còn gấp, hạn và tiến độ bước.
 - **Loại (`type:`)**: gõ + gợi ý (không phân biệt dấu) từ danh sách trong cài đặt "Danh sách loại task" (mặc định `Dev, Office`) và mọi `type:` đã có trong task / lưu trữ. Gõ loại mới được phép.
 - **Domain (`domain:`)**: thư mục hoặc ghi chú trong vault, gợi ý có icon thư mục / file, báo "Là thư mục / Là ghi chú / Chưa thấy". Giá trị lưu là đường dẫn trong vault (vd `domains/japanese`); giá trị cũ (`1.4.7.9-02-poc-autotest`) vẫn nhận ra qua `domains/`.
 
 ## Ô nhiều dòng trong task-manager.md
 
-Cuối ngày và Review tuần là textarea tự giãn: Enter = xuống dòng, Ctrl/Cmd+Enter hoặc rời ô = lưu. Một dòng giữ dạng cũ; nhiều dòng ghi các dòng thụt 2 khoảng trắng dưới nhãn (dòng trống giữa giá trị được giữ):
+Review tuần là textarea tự giãn: Enter = xuống dòng, Ctrl/Cmd+Enter hoặc rời ô = lưu. Cuối ngày vẫn đọc/ghi được nhiều dòng theo định dạng dưới (nhập trong hộp Kết thúc ngày). Một dòng giữ dạng cũ; nhiều dòng ghi các dòng thụt 2 khoảng trắng dưới nhãn (dòng trống giữa giá trị được giữ):
 
 ```
 - Xong:

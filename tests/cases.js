@@ -128,6 +128,49 @@ async function run(name, fn) {
     eq(plugin.settings.lastDay, today(), 'lưu ngày hôm nay');
   });
 
+  await run('ngày mới tự đưa "Mai làm đầu tiên" vào Làm ngay nếu trống', async () => {
+    const yest = ymd(new Date(Date.now() - 86400000));
+    const mgr = (mai, emptyNow) => {
+      let s = FIXTURES[MGR].replace('- Mai làm đầu tiên: ', `- Mai làm đầu tiên: ${mai}`);
+      if (emptyNow) s = s.replace('## 👉 Làm ngay bây giờ\n- [ ] [TASK-001 – Tên task dev](items/TASK-001.md) 🔴', '## 👉 Làm ngay bây giờ\n- [ ] ');
+      return s;
+    };
+    {
+      const { view, fs, j } = await env({ [MGR]: mgr('TASK-002 – Tên task văn phòng', true) }, { lastDay: yest });
+      view.wtCheckDay();
+      await view.wtStartDay();
+      await settle();
+      eq(view.model.now, ['TASK-002'], 'đưa việc cho mai vào Làm ngay');
+      eq(view.model.today, [], 'không còn nằm ở Hôm nay');
+      ok(fs.get(MGR).includes('## 👉 Làm ngay bây giờ\n- [ ] [TASK-002 – Tên task văn phòng](items/TASK-002.md)'), 'ghi vào Làm ngay');
+      ok(/status: Doing/.test(fs.get('tasks/items/TASK-002.md')), 'file task đổi Doing');
+      flush(j);
+    }
+    {
+      const { view, j } = await env({ [MGR]: mgr('TASK-002 – Tên task văn phòng', false) }, { lastDay: yest });
+      view.wtCheckDay();
+      await view.wtStartDay();
+      eq(view.model.now, ['TASK-001'], 'không ghi đè Làm ngay đang có việc');
+      ok(view.model.today.includes('TASK-002'), 'việc cho mai vẫn ở Hôm nay');
+      flush(j);
+    }
+    {
+      const { view, j } = await env({ [MGR]: mgr('TASK-002 – Tên task văn phòng', true) }, { lastDay: yest });
+      view.wtCheckDay();
+      view.keep.delete('TASK-002');
+      await view.wtStartDay();
+      eq([view.model.now, view.model.today], [[], []], 'bỏ khỏi Hôm nay thì không tự vào Làm ngay');
+      flush(j);
+    }
+    {
+      const { view, j } = await env({ [MGR]: mgr('gọi điện cho @Lan', true) }, { lastDay: yest });
+      view.wtCheckDay();
+      await view.wtStartDay();
+      eq(view.model.now, [], 'việc mai gõ tự do thì không tự thay Làm ngay');
+      flush(j);
+    }
+  });
+
   await run('hẹn giờ tập trung', async () => {
     const { view, plugin } = await env();
     const now = view.model.now[0];
