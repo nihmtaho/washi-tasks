@@ -488,19 +488,7 @@
 .wt .wt-fold > summary.wt-gh::before { order: 9; margin-left: auto; color: var(--wt-ink-soft); }
 
 /* ================= tham chiếu ================= */
-.wt .wt-ref {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.5rem 3.5rem;
-  margin-top: 3.5rem;
-}
-.wt .wt-src-list { margin-bottom: .9rem; }
-.wt .wt-src-item { padding: .6rem 0; border-top: 1px solid var(--wt-rule); }
-.wt .wt-src-item:last-child { border-bottom: 1px solid var(--wt-rule); }
-.wt .wt-src-line { overflow-wrap: anywhere; }
-.wt .wt-src-sep { color: var(--wt-ink-soft); }
-.wt .wt-src .wt-empty { margin-bottom: .75rem; }
-@container (max-width: 760px) { .wt .wt-ref { grid-template-columns: minmax(0, 1fr); } }
+.wt .wt-ref { margin-top: 3.5rem; }
 
 /* ================= gợi ý link (gắn vào body, nên tự mang màu) ================= */
 .wt-suggest {
@@ -936,7 +924,6 @@
 }
 
 /* ================= footer phiên bản ================= */
-.wt .wt-version { margin-top: 2.5rem; text-align: center; font-size: .75rem; color: var(--wt-ink-soft); }
 .wt-version-inline { font-size: .8125rem; font-weight: 400; color: var(--text-muted); }
 .modal .wt-prompt-input { width: 100%; margin: .5rem 0 .25rem; }
 
@@ -1020,9 +1007,6 @@
   .wt.wt-zen .wt-zen-wrap { animation: wt-zen-in .25s ease-out; }
   @keyframes wt-zen-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 }
-
-/* ================= 0.14: Review tuần ================= */
-.wt .wt-week-fill { display: inline-flex; align-items: center; gap: .35rem; margin-top: .4rem; font-size: .875rem; }
 
 /* ================= 0.15: panel phải của hộp chi tiết — Chi tiết + Nhật ký gập/mở ================= */
 /* Hai mục chia nhau chiều cao panel. Mở cả hai: Liên kết tối đa ~45%, Nhật ký lấy phần còn lại.
@@ -1176,25 +1160,10 @@
 .wt button.wt-step-tiny:hover, .wt button.wt-step-tiny:focus-visible { color: var(--wt-copper-ink); }
 .wt-dark button.wt-step-tiny:hover, .wt-dark button.wt-step-tiny:focus-visible { color: var(--wt-copper); }
 
-/* sức trong ngày: một dòng nhắc nhẹ dưới tiêu đề Hôm nay */
-.wt .wt-load {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem;
-  margin: .25rem 0 .75rem; padding: .5rem .75rem;
-  border-left: 2px solid var(--wt-copper); background: var(--wt-copper-pale, rgba(176,112,58,.08));
-  border-radius: 0 4px 4px 0; font-size: .9375rem; color: var(--wt-ink);
-}
-.wt-dark .wt-load { background: rgba(176,112,58,.14); }
-.wt .wt-load-note { flex-basis: 100%; font-size: .8125rem; color: var(--wt-soft); }
-.wt .wt-load-act { display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin-left: auto; }
-
 /* kết thúc ngày */
-.wt .wt-eod .wt-gh .wt-eod-open { margin-left: auto; font-size: .8125rem; }
 .modal.wt.wt-eod-modal { width: min(34rem, 92vw); max-width: 92vw; padding: 1.5rem 1.75rem 1.25rem; }
 .wt .wt-eod-head { display: flex; align-items: baseline; gap: .6rem; margin: 0 2rem 1rem 0; }
 .wt .wt-eod-head .wt-gh-mark { font-size: 1.5rem; line-height: 1; }
-.wt .wt-eod-clock { margin-left: auto; font-size: .8125rem; color: var(--wt-soft); font-variant-numeric: tabular-nums; }
-.wt .wt-eod-clock.is-up { color: var(--wt-copper-ink); }
-.wt-dark .wt-eod-clock.is-up { color: var(--wt-copper); }
 .wt .wt-eod-sec { margin: 0 0 1.1rem; }
 .wt .wt-eod-q { margin: 0 0 .45rem; font-size: .9375rem; font-weight: 600; color: var(--wt-ink); }
 .wt .wt-eod-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }

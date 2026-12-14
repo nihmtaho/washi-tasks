@@ -12,8 +12,8 @@ const DEFAULTS = {
   archiveOnDone: true, archiveFolder: 'tasks/items/archived',
   doneKeepDays: 14, theme: 'auto', lastDay: '', focus: null,
   types: ['Dev', 'Office'],
-  focusLog: [], detailFolds: { links: true, log: true },
-  backupDays: 7, backupFolder: '.washi/backup', dayCapacity: 10, loadOk: '',
+  detailFolds: { links: true, log: true },
+  backupDays: 7, backupFolder: '.washi/backup',
 };
 const TODAY_LIMIT = 3;
 const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];

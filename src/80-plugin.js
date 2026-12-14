@@ -72,9 +72,6 @@ class WashiSettings extends PluginSettingTab {
         await this.plugin.saveSettings();
       }));
     num('Giữ việc đã xong trên bảng', 'Số ngày. Việc xong lâu hơn được chuyển sang done-log.md khi bắt đầu ngày mới.', 'doneKeepDays');
-    num('Sức trong ngày',
-      'Số bước bạn thường làm được trong một ngày. Khi Làm ngay + Hôm nay còn nhiều bước hơn, bảng nhắc nhẹ. 0 để tắt.',
-      'dayCapacity', () => this.plugin.refreshViews());
     num('Sao lưu tự động',
       'Số ngày giữ bản sao lưu. Trước khi ghi một file, plugin chép bản cũ vào thư mục sao lưu (mỗi file nhiều nhất một bản mỗi 5 phút). 0 để tắt. Khôi phục bằng lệnh "Khôi phục file đang mở từ bản sao lưu".',
       'backupDays');
@@ -128,7 +125,7 @@ module.exports = class WashiTasks extends Plugin {
     this.addCommand({ id: 'undo', name: 'Hoàn tác thao tác vừa rồi', callback: () => this.j.undo() });
     this.addCommand({ id: 'init-vault', name: 'Khởi tạo Washi Tasks (tạo file mẫu còn thiếu)', callback: () => this.initVault() });
     this.addCommand({
-      id: 'close-day', name: 'Kết thúc ngày (60 giây)', callback: async () => {
+      id: 'close-day', name: 'Kết thúc ngày', callback: async () => {
         const view = await this.activate();
         if (view) view.wtOpenEod();
       },

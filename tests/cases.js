@@ -308,24 +308,28 @@ async function run(name, fn) {
     eq([hand.eod.xong, hand.week.lam], ['một\nhai', 'x\ny'], 'đọc được dòng tiếp nối viết tay');
   });
 
-  await run('bảng: ô nhiều dòng Enter xuống dòng, Ctrl+Enter lưu', async () => {
+  await run('bảng: Review tuần gập, ô nhiều dòng Enter xuống dòng, Ctrl+Enter lưu', async () => {
     const { view, fs } = await env();
-    const area = (label) => view.contentEl.querySelectorAll('.wt-field-input').find((n) => n.parent.children[0].text === label);
-    const ta = area('Xong');
+    ok(!view.contentEl.querySelector('.wt-eod'), 'không còn khối Cuối ngày trên bảng');
+    ok(!!view.contentEl.querySelector('.wt-head-act .wt-eod-open'), 'có nút Kết thúc ngày ở đầu bảng');
+    const det = view.contentEl.querySelector('details.wt-week');
+    ok(!!det && !det.open, 'Review tuần gập sẵn');
+    const area = (label) => view.contentEl.querySelectorAll('.wt-week .wt-field-input').find((n) => n.parent.children[0].text === label);
+    const ta = area('Làm được');
     ok(!!ta && ta.tag === 'textarea', 'là textarea');
     ta.value = 'dòng 1\ndòng 2';
     const enter = ta.fire('keydown', { key: 'Enter' });
     ok(!enter.defaultPrevented, 'Enter thường để xuống dòng');
     ta.fire('keydown', { key: 'Enter', ctrlKey: true });
     await settle();
-    ok(fs.get(MGR).includes('- Xong:\n  dòng 1\n  dòng 2\n- Mai làm đầu tiên: \n'), 'Ctrl+Enter ghi nhiều dòng');
-    eq(view.model.eod.xong, 'dòng 1\ndòng 2', 'mô hình giữ 2 dòng');
+    ok(fs.get(MGR).includes('> - Làm được:\n>   dòng 1\n>   dòng 2'), 'Ctrl+Enter ghi nhiều dòng');
+    eq(view.model.week.lam, 'dòng 1\ndòng 2', 'mô hình giữ 2 dòng');
     const wa = area('Lần sau đổi gì');
     wa.value = 'một\nhai';
     wa.fire('blur');
     await settle();
     ok(fs.get(MGR).includes('> - Lần sau đổi gì:\n>   một\n>   hai'), 'rời ô thì lưu Review tuần');
-    eq(area('Xong').value, 'dòng 1\ndòng 2', 'vẽ lại đúng nhiều dòng');
+    eq(area('Làm được').value, 'dòng 1\ndòng 2', 'vẽ lại đúng nhiều dòng');
   });
 
   await run('loại task: danh mục, bỏ dấu, gõ loại mới', async () => {
@@ -579,15 +583,14 @@ async function run(name, fn) {
     eq(readCallouts(fs.get(P)).log, `- ${today()}: đã sửa\n  nhiều dòng`, 'hoàn tác khôi phục mục đã xoá');
   });
 
-  await run('footer phiên bản đọc từ manifest, hiện cả ở cài đặt', async () => {
+  await run('footer phiên bản chỉ ở cài đặt, bảng không còn hint/footer', async () => {
     const { app, plugin, view } = await env();
-    eq(view.contentEl.querySelector('.wt-version').text, 'Washi Tasks v0.18.1', 'footer trên bảng');
+    ok(!view.contentEl.querySelector('.wt-version'), 'bảng không còn footer');
+    ok(!view.contentEl.querySelector('.wt-hint'), 'bảng không còn đoạn hint dài');
     plugin.manifest.version = '1.2.3';
-    view.wtRender();
-    eq(view.contentEl.querySelector('.wt-version').text, 'Washi Tasks v1.2.3', 'không gán cứng số phiên bản');
     const st = new WashiSettings(app, plugin);
     st.display();
-    eq(st.containerEl.querySelector('.wt-version-inline').text.trim(), 'v1.2.3', 'header cài đặt');
+    eq(st.containerEl.querySelector('.wt-version-inline').text.trim(), 'v1.2.3', 'header cài đặt đọc version từ manifest');
   });
 
   await run('đã bỏ fusen và brainstorming: không còn UI/lệnh/cài đặt, file cũ giữ nguyên', async () => {
@@ -736,7 +739,7 @@ async function run(name, fn) {
     view.wtTick();
     await settle();
     ok(fs.get(P).includes(`- ${today()}: ⏱ 25 phút: Bước 1`), 'ghi Nhật ký');
-    eq(plugin.settings.focusLog.length, 1, 'cộng phút cho Review tuần');
+    eq(plugin.settings.focusLog, undefined, 'không còn lưu focusLog trong cài đặt');
     const yes = view.contentEl.querySelector('.wt-timer-done');
     ok(!!yes && view.contentEl.textAll().includes('chưa?'), 'hỏi xong bước chưa');
     yes.click();
@@ -803,29 +806,28 @@ async function run(name, fn) {
     eq(pr.isOpen, false, 'đã đóng');
   });
 
-  await run('Review tuần: điền gợi ý từ việc xong, phút tập trung, việc bị chặn', async () => {
-    const { view, plugin } = await env({ 'tasks/done-log.md': `# Việc đã xong\n\n## ${today().slice(0, 7)}\n- [x] [TASK-070 – Việc trong log](items/archived/TASK-070.md) · ${today()}\n- [x] [TASK-071 – Việc cũ](x.md) · 2020-01-01\n` });
-    view.model.done.unshift({ key: 'done-x', id: 'TASK-060', title: 'Gửi **báo cáo**', path: '', date: today() });
-    plugin.settings.focusLog = [{ date: today(), mins: 25, id: 'TASK-001' }, { date: today(), mins: 15, id: 'TASK-001' }];
-    await view.wtFillWeek();
+  await run('đã bỏ tự điền Review tuần và focusLog: dữ liệu tuần cũ giữ nguyên', async () => {
+    const src = FIXTURES[MGR].replace('> - Làm được: ', '> - Làm được: việc cũ\n>   dòng hai');
+    const { view, fs, j } = await env({ [MGR]: src });
+    ok(!view.contentEl.querySelector('.wt-week-fill'), 'không còn nút điền gợi ý');
+    ok(typeof view.wtFillWeek === 'undefined' && typeof view.wtWeekDraft === 'undefined', 'không còn code tự điền');
+    eq(view.model.week.lam, 'việc cũ\ndòng hai', 'đọc Review tuần cũ');
+    await view.wtEdit('TASK-002', { title: 'Tên mới' });
     await settle();
-    const lam = view.model.week.lam;
-    ok(/Xong \d+ việc: .*TASK-060 Gửi báo cáo.*TASK-070 Việc trong log/.test(lam) && !lam.includes('TASK-071'), `việc xong tuần này:\n${lam}`);
-    ok(lam.includes('Tập trung 2 lần, tổng 40 phút.'), 'phút tập trung');
-    const n0 = NOTICES.length;
-    await view.wtFillWeek();
-    ok(NOTICES.slice(n0).some((n) => String(n.msg).includes('đã có đủ')), 'bấm lại không nhân đôi');
+    eq(parseManager(fs.get(MGR)).week.lam, 'việc cũ\ndòng hai', 'giữ nguyên Review tuần khi lưu việc khác');
+    eq(parseManager(fs.get(MGR)).week, view.model.week, 'dữ liệu tuần giống hệt');
+    flush(j);
   });
 
   await run('Ctrl+Enter lưu ở mọi ô nhiều dòng, kể cả khi bộ gõ đang ghép chữ', async () => {
     const { view, fs } = await env();
     const press = (el, extra = {}) => el.fire('keydown', Object.assign({ key: 'Enter', ctrlKey: true }, extra));
-    // Cuối ngày
-    const f = view.contentEl.querySelector('.wt-eod .wt-field-input');
+    // Review tuần
+    const f = view.contentEl.querySelector('.wt-week .wt-field-input');
     f.value = 'dòng một\ndòng hai';
     press(f, { isComposing: true });
     await settle();
-    ok(fs.get(MGR).includes('dòng một'), 'Cuối ngày: lưu');
+    ok(fs.get(MGR).includes('dòng một'), 'Review tuần: lưu');
     // Inbox
     const ib = view.contentEl.querySelector('.wt-inbox-input');
     ib.value = 'ý từ Ctrl+Enter';
@@ -1119,26 +1121,14 @@ async function run(name, fn) {
     eq(bk().length, n, 'đặt 0 ngày thì không sao lưu');
   });
 
-  await run('sức trong ngày: nhắc khi Làm ngay + Hôm nay còn quá nhiều bước', async () => {
-    const { view, fs, plugin } = await env({}, { dayCapacity: 1 });
-    const L = view.wtDayLoad();
-    ok(L.over && L.heavy && L.heavy.key === 'TASK-002', `quá sức, việc nặng nhất trong Hôm nay: ${JSON.stringify(L)}`);
-    view.wtRender();
-    const box = view.contentEl.querySelector('.wt-load');
-    ok(!!box && box.textAll().includes(`còn`), 'hiện lời nhắc');
-    box.querySelector('.wt-load-move').click();
-    await settle();
-    ok(!view.model.today.includes('TASK-002') && fs.get(MGR).includes('TASK-002'), 'bỏ khỏi Hôm nay, vẫn còn trong Backlog');
-    view.contentEl.querySelector('.wt-load').querySelector('.wt-load-ok').click();
-    await settle();
-    eq(plugin.settings.loadOk, today(), 'Vẫn làm: ẩn cho hôm nay');
-    ok(!view.contentEl.querySelector('.wt-load'), 'đã ẩn');
-    plugin.settings.loadOk = '';
-    plugin.settings.dayCapacity = 100;
-    view.wtRender();
-    ok(!view.contentEl.querySelector('.wt-load'), 'vừa sức thì không nhắc');
-    plugin.settings.dayCapacity = 0;
-    eq(view.wtDayLoad().over, false, '0 = tắt');
+  await run('đã bỏ sức trong ngày: không còn nhắc hay cài đặt', async () => {
+    const { app, plugin, view } = await env();
+    ok(!view.contentEl.querySelector('.wt-load'), 'không còn dòng nhắc sức trong ngày');
+    ok(typeof view.wtDayLoad === 'undefined' && typeof view.wtDrawLoad === 'undefined', 'không còn code tính sức');
+    ok(!('dayCapacity' in plugin.settings) && !('loadOk' in plugin.settings), 'không còn khoá cài đặt');
+    const st = new WashiSettings(app, plugin);
+    st.display();
+    ok(!st.containerEl.textAll().includes('Sức trong ngày'), 'không còn cài đặt Sức trong ngày');
   });
 
   await run('bí thì chia nhỏ: bước nhỏ nhất thành bước kế tiếp', async () => {
@@ -1166,12 +1156,13 @@ async function run(name, fn) {
     eq(stepSection(fs.get('tasks/items/TASK-002.md').split('\n')).items.find((x) => !x.done).text, 'gửi mail hỏi', 'trong hộp chi tiết');
   });
 
-  await run('kết thúc ngày 60 giây: tick việc xong, chọn việc cho mai, ghi Cuối ngày', async () => {
+  await run('kết thúc ngày: tick việc xong, chọn việc cho mai, ghi Cuối ngày', async () => {
     const { view, fs, app, j } = await env();
     document.activeElement = null;
     view.contentEl.fire('keydown', { key: 'd' });
     const md = view.wtEodModal;
     ok(md && md.isOpen, 'phím d mở màn hình kết thúc ngày');
+    ok(!md.contentEl.querySelector('.wt-eod-clock') && typeof md.wtTick === 'undefined', 'không còn đồng hồ đếm ngược');
     let items = md.contentEl.querySelectorAll('.wt-eod-item');
     eq(items.length, 2, 'Làm ngay + Hôm nay');
     items[0].click();
@@ -1180,11 +1171,6 @@ async function run(name, fn) {
     const picks = md.contentEl.querySelectorAll('.wt-eod-pick');
     ok(picks.length && picks.every((x) => !x.textAll().includes('TASK-001')), 'việc đã tick không có trong lựa chọn cho mai');
     eq(picks[0].getAttr('aria-checked'), 'true', 'chọn sẵn việc đầu tiên còn lại');
-    md.wtTick();
-    ok(md.contentEl.querySelector('.wt-eod-clock').textAll().includes('59'), 'đồng hồ đếm lùi');
-    for (let i = 0; i < 70; i++) md.wtTick();
-    ok(md.contentEl.querySelector('.wt-eod-clock').hasClass('is-up'), 'hết giờ chỉ đổi chữ, không tự đóng');
-    ok(md.isOpen, 'vẫn mở');
     await md.wtSave();
     await settle();
     ok(view.model.done.some((d) => d.id === 'TASK-001' && d.date === today()), 'TASK-001 đã đóng dấu');
@@ -1201,6 +1187,20 @@ async function run(name, fn) {
     md2.contentEl.querySelector('.wt-eod-other').fire('keydown', { key: 'Enter', preventDefault() {} });
     await settle();
     eq(view.model.eod.mai, 'gọi điện cho @Lan', 'gõ việc khác cho mai');
+  });
+
+  await run('kết thúc ngày lưu được khi bỏ trống', async () => {
+    const mgr = `---\nupdated: ${today()}\n---\n# Bảng\n`;
+    const { view, fs, j } = await env({ [MGR]: mgr });
+    const md = view.wtOpenEod();
+    ok(!md.contentEl.querySelector('.wt-eod-clock'), 'không đếm ngược');
+    ok(md.contentEl.textAll().includes('Làm ngay và Hôm nay đang trống.'), 'trống thì báo');
+    await md.wtSave();
+    await settle();
+    ok(!md.isOpen, 'lưu bỏ trống được');
+    eq([view.model.eod.xong, view.model.eod.mai], ['', ''], 'không tự bịa việc');
+    ok(fs.get(MGR).includes('- Xong: '), 'vẫn ghi file');
+    flush(j);
   });
 
   await run('khởi tạo vault mới: tạo file mẫu còn thiếu, không ghi đè, bảng chạy ngay', async () => {
@@ -1288,32 +1288,17 @@ async function run(name, fn) {
     ok(view.model.today.includes('TASK-002'), 'hoàn tác trả lại Hôm nay');
   });
 
-  await run('nguồn: thêm link web, sửa, xoá và hoàn tác', async () => {
+  await run('đã bỏ Domains & nguồn khỏi bảng: dữ liệu nguồn cũ giữ nguyên', async () => {
+    const src = FIXTURES[MGR];
     const { view, j, fs } = await env();
-    const count = () => parseManager(fs.get(MGR)).sources.length;
-    const before = count();
-    await view.wtAddSource('https://example.com/a?x=1');
+    ok(!view.contentEl.querySelector('.wt-src') && !view.contentEl.querySelector('.wt-src-new'), 'không còn khối Domains & nguồn');
+    eq(view.model.sources, parseManager(src).sources, 'vẫn đọc nguồn cũ');
+    await view.wtEdit('TASK-002', { title: 'Tên mới' });
     await settle();
-    eq(count(), before + 1, 'thêm một nguồn');
-    ok(fs.get(MGR).includes('> - [example.com](https://example.com/a?x=1)'), 'ghi link dạng markdown');
+    const out = fs.get(MGR);
+    ok(out.includes('> [!info]- 🌐 Domains & nguồn') && out.includes('[poc-autotest – TASKS]'), 'giữ nguyên mục nguồn khi lưu việc khác');
+    eq(parseManager(out).sources, parseManager(src).sources, 'nguồn giống hệt');
     flush(j);
-    const item = () => [...view.contentEl.querySelectorAll('.wt-src-item')].pop();
-    item().querySelectorAll('.wt-chip').find((b) => b.text === 'sửa').click();
-    const input = view.contentEl.querySelector('.wt-inline');
-    ok(!!input, 'mở ô sửa nguồn');
-    input.value = '[example.com](https://example.com/b)';
-    input.fire('keydown', { key: 'Enter' });
-    await settle();
-    eq(count(), before + 1, 'sửa không đổi số nguồn');
-    ok(fs.get(MGR).includes('https://example.com/b'), 'ghi nội dung mới');
-    flush(j);
-    item().querySelectorAll('.wt-chip').find((b) => b.text === 'xoá').click();
-    await settle();
-    eq(count(), before, 'xoá nguồn');
-    flush(j);
-    await j.undo();
-    await view.wtReload();
-    ok(view.model.sources.some((s) => s.includes('https://example.com/b')), 'hoàn tác trả lại nguồn đã xoá');
   });
 
   await run('lệnh chuyển task đã xong vào lưu trữ và sửa link', async () => {
