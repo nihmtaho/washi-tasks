@@ -8,25 +8,19 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 <!-- Chưa có thay đổi. -->
 
-## [1.1.0] - 2026-12-15
+## [0.19.0] - 2026-12-15
 
-Lọc nhanh trong Backlog.
+Tinh gọn Washi Tasks cho người ADHD và thêm lọc nhanh trong Backlog.
 
 ### Added
 - Ô lọc/tìm nhanh trong Backlog: lọc theo tên hoặc mã task (không phân biệt dấu/hoa thường), đếm kết quả ở tiêu đề và từng làn, báo "Không có việc khớp.", giữ từ khoá khi bảng vẽ lại và Esc để xoá lọc; `j`/`k` bỏ qua thẻ đang ẩn.
-
-## [1.0.0] - 2026-12-15
-
-Tinh gọn Washi Tasks cho người ADHD.
-
-### Added
 - Thông báo hệ thống khi hết hẹn giờ tập trung (nếu trình duyệt/Electron đã cho phép) và thời gian còn lại hiện trên thanh trạng thái.
 - Ngày mới tự đưa việc "Mai làm đầu tiên" vào Làm ngay khi ô đó đang trống và việc còn được giữ trong Hôm nay.
 
 ### Changed
 - **Tinh gọn cho người ADHD**: bảng chính chỉ còn Làm ngay, Hôm nay, Inbox, Backlog, nút Kết thúc ngày và Review tuần gập sẵn; hộp chi tiết gập loại/domain/tag/task cha/lặp lại/Xong khi trong "Chi tiết khác"; thẻ chỉ còn gấp, hạn và tiến độ bước; bảng phím tắt chỉ liệt kê phím lõi.
 - Kết thúc ngày chỉ còn một chỗ trong hộp thoại, bỏ đồng hồ đếm ngược 60 giây, lưu được khi bỏ trống.
-- Bỏ cài đặt `focusLog`, `dayCapacity`, `loadOk`; bỏ test của các tính năng đã xoá, suite còn 461 kiểm tra, vẫn `0 lỗi`.
+- Bỏ cài đặt `focusLog`, `dayCapacity`, `loadOk`; bỏ test của các tính năng đã xoá, suite còn 480 kiểm tra, vẫn `0 lỗi`.
 - Cài đặt cũ không cần migration; file `task-manager.md`, file task và dữ liệu cũ trong vault giữ nguyên.
 
 ### Removed
@@ -132,9 +126,8 @@ Tinh gọn Washi Tasks cho người ADHD.
 
 - Bảng đọc / ghi `task-manager.md`, kéo thả giữa Làm ngay, Hôm nay, các làn và Đã xong; sửa tại chỗ; Inbox; tạo task từ mẫu; checklist các bước; lưu trữ task đã xong; hộp chi tiết task; giao diện washi sáng / mực đêm tối.
 
-[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/1.1.0...HEAD
-[1.1.0]: https://github.com/nihmtaho/washi-tasks/compare/1.0.0...1.1.0
-[1.0.0]: https://github.com/nihmtaho/washi-tasks/compare/0.18.1...1.0.0
+[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.19.0...HEAD
+[0.19.0]: https://github.com/nihmtaho/washi-tasks/compare/0.18.1...0.19.0
 [0.18.1]: https://github.com/nihmtaho/washi-tasks/compare/0.18.0...0.18.1
 [0.18.0]: https://github.com/nihmtaho/washi-tasks/compare/0.17.0...0.18.0
 [0.17.0]: https://github.com/nihmtaho/washi-tasks/releases/tag/0.17.0
