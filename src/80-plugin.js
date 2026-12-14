@@ -95,6 +95,8 @@ module.exports = class WashiTasks extends Plugin {
     this.backup = new Backup(this);
     this.backup.prune().catch(() => {});
     this.j = new Journal(this);
+    this.timerStatus = this.addStatusBarItem ? this.addStatusBarItem() : null;
+    if (this.timerStatus && this.timerStatus.addClass) this.timerStatus.addClass('wt-timer-status');
     this.registerView(VIEW_TYPE, (leaf) => new WashiBoard(leaf, this));
     this.addRibbonIcon('stamp', 'Mở bảng task hôm nay', () => this.activate());
     this.addCommand({ id: 'open-dashboard', name: 'Mở bảng task hôm nay', callback: () => this.activate() });

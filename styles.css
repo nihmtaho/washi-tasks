@@ -928,6 +928,7 @@
 
 /* ================= footer phiên bản ================= */
 .wt-version-inline { font-size: .8125rem; font-weight: 400; color: var(--text-muted); }
+.wt-timer-status { font-variant-numeric: tabular-nums; }
 .modal .wt-prompt-input { width: 100%; margin: .5rem 0 .25rem; }
 
 /* khung bảng */

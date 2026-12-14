@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_adhd-simplify.md
 ---
 # Tinh gọn Washi Tasks cho người ADHD
 
-Stopped at: T4 xong; chuẩn bị làm T5.
+Stopped at: T5 xong; chuẩn bị làm T6.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/adhd-simplify.md docs/plans/2026-12-15_adhd-simplify.md docs/tasks/adhd-simplify.md docs/PROJECT.md`.
@@ -29,7 +29,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/50-board.js`, `src/70-modal.js`, `src/73-modal-pickers.js`, `styles.css`, `tests/cases.js`
       Depends on: T3
       Detail: [T4](../plans/2026-12-15_adhd-simplify.md#task-4)
-- [ ] **T5 — Báo hết giờ ngoài bảng và đồng hồ thanh trạng thái**
+- [x] **T5 — Báo hết giờ ngoài bảng và đồng hồ thanh trạng thái**
       Done means: thanh trạng thái hiện `mm:ss` mỗi tick và xoá khi dừng/hết giờ; hết giờ gọi `Notification` khi tồn tại và được phép, không gọi khi thiếu quyền; suite xanh.
       Touches: `src/50-board.js`, `src/80-plugin.js`, `tests/mock.js`, `tests/cases.js`
       Depends on: T4

@@ -403,6 +403,7 @@ class WashiBoard extends ItemView {
     root.empty();
     root.addClass('wt');
     root.toggleClass('wt-dark', !!(this.plugin.isDark && this.plugin.isDark()));
+    this.wtPaintStatus();
     const shell = root.createDiv({ cls: 'wt-shell' });
     const page = shell.createDiv({ cls: 'wt-page wt-board' });
     const d = new Date();
@@ -729,6 +730,7 @@ class WashiBoard extends ItemView {
     this.timerAsk = null;
     this.s.focus = { key, mins, end: Date.now() + mins * 60000, start: Date.now(), step: step != null ? step : this.wtCurStep(key) };
     this.plugin.saveSettings();
+    this.wtPaintStatus();
     this.wtRender();
   }
 
@@ -736,11 +738,29 @@ class WashiBoard extends ItemView {
     const f = this.s.focus;
     this.s.focus = null;
     this.plugin.saveSettings();
+    this.wtPaintStatus();
     if (f && f.start) {
       const used = Math.round((Date.now() - f.start) / 60000);
       if (used >= 1) this.wtFocusLog(f.key, `⏱ ${used}/${f.mins} phút (dừng sớm)${f.step ? `: ${f.step}` : ''}`);
     }
     this.wtRender();
+  }
+
+  wtPaintStatus() {
+    const el = this.plugin && this.plugin.timerStatus;
+    if (!el || !el.setText) return;
+    const f = this.s.focus;
+    if (!f || !(f.end > Date.now())) { el.setText(''); return; }
+    const sec = Math.ceil((f.end - Date.now()) / 1000);
+    el.setText(`⏱ ${Math.floor(sec / 60)}:${pad(sec % 60)}`);
+  }
+
+  wtNotifyTimer(mins, t) {
+    try {
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      const body = `Hết ${mins} phút tập trung${t && t.id ? ` cho ${t.id}` : ''}. Đứng dậy, uống nước, nghỉ 5 phút.`;
+      new Notification('Washi Tasks', { body });
+    } catch (err) { /* trình duyệt không cho thông báo */ }
   }
 
   /* Ghi một dòng vào Nhật ký của file task. */
@@ -819,13 +839,16 @@ class WashiBoard extends ItemView {
     if (f.end - Date.now() <= 0) {
       this.s.focus = null;
       this.plugin.saveSettings();
+      this.wtPaintStatus();
       const t = this.model && this.model.tasks.get(f.key);
       this.timerAsk = t ? { key: f.key, mins: f.mins, step: f.step || '' } : null;
       this.wtFocusLog(f.key, `⏱ ${f.mins} phút${f.step ? `: ${f.step}` : ''}`);
+      this.wtNotifyTimer(f.mins, t);
       new Notice(`Hết ${f.mins} phút tập trung${t && t.id ? ` cho ${t.id}` : ''}. Đứng dậy, uống nước, nghỉ 5 phút.`, 12000);
       if (this.wtTyping()) this.pending = true; else this.wtRender();
       return;
     }
+    this.wtPaintStatus();
     if (this.contentEl.querySelectorAll) this.contentEl.querySelectorAll('.wt-ring').forEach((r) => this.wtPaintTimer(r));
   }
 

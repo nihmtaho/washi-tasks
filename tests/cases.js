@@ -131,16 +131,38 @@ async function run(name, fn) {
   await run('hẹn giờ tập trung', async () => {
     const { view, plugin } = await env();
     const now = view.model.now[0];
+    ok(!!plugin.timerStatus, 'có thanh trạng thái cho đồng hồ');
+    eq(plugin.timerStatus.text, '', 'chưa hẹn giờ thì trống');
     const btn = view.contentEl.querySelectorAll('.wt-timer-start')[1];
     ok(!!btn, 'có nút 25 phút');
     btn.click();
     eq([plugin.settings.focus.key, plugin.settings.focus.mins], [now, 25], 'bắt đầu 25 phút');
     ok(!!view.contentEl.querySelector('.wt-ring'), 'hiện vòng đếm giờ');
     ok(/^2[45]:\d\d$/.test(view.contentEl.querySelector('.wt-timer-left').text), 'hiện thời gian còn lại');
+    ok(/^⏱ 2[45]:\d\d$/.test(plugin.timerStatus.text), 'thanh trạng thái hiện thời gian còn lại');
+    plugin.settings.focus.end = Date.now() + 90000;
+    view.wtTick();
+    ok(/^⏱ 1:(29|30)$/.test(plugin.timerStatus.text), `thanh trạng thái cập nhật mỗi tick: ${plugin.timerStatus.text}`);
+    view.wtStopTimer();
+    eq(plugin.timerStatus.text, '', 'dừng hẹn giờ thì xoá thanh trạng thái');
+    plugin.settings.focus = { key: now, mins: 25, end: Date.now() + 90000, start: Date.now(), step: '' };
+    view.wtRender();
+    ok(/^⏱ 1:(29|30)$/.test(plugin.timerStatus.text), 'mở lại bảng vẫn hiện giờ còn lại');
+    Notification.permission = 'granted';
+    const n0 = NOTIFICATIONS.length;
     plugin.settings.focus.end = Date.now() - 1;
     view.wtTick();
     eq(plugin.settings.focus, null, 'hết giờ thì tắt');
-    ok(NOTICES.some((n) => n.msg.includes('Hết 25 phút')), 'thông báo hết giờ');
+    eq(plugin.timerStatus.text, '', 'hết giờ thì xoá thanh trạng thái');
+    ok(NOTICES.some((n) => n.msg.includes('Hết 25 phút')), 'thông báo trong app');
+    eq(NOTIFICATIONS.length, n0 + 1, 'báo hết giờ ra ngoài app');
+    ok(NOTIFICATIONS[n0].title === 'Washi Tasks' && NOTIFICATIONS[n0].body.includes('Hết 25 phút'), 'nội dung thông báo');
+    Notification.permission = 'denied';
+    view.wtStartTimer(now, 25);
+    plugin.settings.focus.end = Date.now() - 1;
+    view.wtTick();
+    eq(NOTIFICATIONS.length, n0 + 1, 'chưa cho phép thì không báo ngoài app');
+    Notification.permission = 'granted';
   });
 
   await run('phím tắt', async () => {
