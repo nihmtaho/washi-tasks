@@ -1,0 +1,17 @@
+#!/usr/bin/env sh
+# Run the project's own check before a commit; see docs/GIT.md.
+set -eu
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+if [ -f scripts/test.sh ]; then
+  exec bash scripts/test.sh
+fi
+if [ -f scripts/check.sh ]; then
+  exec bash scripts/check.sh
+fi
+if [ -f package.json ] && grep -q '"test"[[:space:]]*:' package.json; then
+  exec npm test
+fi
+
+echo "pre-commit: no scripts/test.sh, scripts/check.sh or npm test; nothing run"

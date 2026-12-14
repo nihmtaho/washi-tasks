@@ -108,10 +108,8 @@ created: {{date:YYYY-MM-DD}}
 
 /* Danh sách file cần có: [đường dẫn, nội dung]. */
 function starterFiles(s) {
-  const tplDir = dirOf(normalizePath(s.templatePath)) || '_templates';
   return [
     [normalizePath(s.managerPath), starterManager(s)],
     [normalizePath(s.templatePath), starterTask(s)],
-    [`${tplDir}/brainstorming.md`, BRAINSTORM_FALLBACK],
   ];
 }

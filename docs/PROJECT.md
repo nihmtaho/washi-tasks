@@ -1,0 +1,56 @@
+---
+title: Washi Tasks
+updated: 2026-12-15
+---
+# Washi Tasks là plugin Obsidian biến file markdown trong vault thành bảng task hằng ngày cho một người dùng.
+
+## Run & verify
+- Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
+- Test: `python3 build.py --test && node tests/.bundle.js`.
+- Đã chạy 2026-12-15: `461 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 225 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
+
+## Module map
+- `src/20-markdown.js` — đọc/ghi `task-manager.md`, các bước, callout, trường nhiều dòng; dễ vỡ nhất khi đổi heading, thụt dòng hoặc định dạng callout.
+- `src/50-board.js` (+ `52-day.js`, `76-eod.js`) — view chính, model, kéo thả, phím tắt, bước nhỏ nhất, kết thúc ngày, thanh trạng thái hẹn giờ; dễ vỡ khi thứ tự sự kiện DOM hoặc đồng bộ status thay đổi.
+- `src/70-modal.js`–`74-zoom.js` — hộp chi tiết task, callout và list field, tag/type/domain gập trong "Chi tiết khác", hộp sửa lớn; dễ vỡ khi thân callout bị viết lại.
+- `src/35-journal.js`, `src/36-backup.js` — hoàn tác và sao lưu trước khi ghi; dễ vỡ nếu thiếu `snap` hoặc gộp thao tác sai.
+- `src/80-plugin.js`, `src/38-starter.js` — vòng đời plugin, cài đặt, lệnh, khởi tạo vault, chuyển file; dễ vỡ khi đường dẫn hoặc cài đặt đổi.
+- `src/40-suggest.js`, `src/45-daily.js`, `src/60-ui.js` — gợi ý link/@tên, trạng thái/tag/domain, helper UI dùng chung.
+- `build.py`, `tests/` — ghép `src/*.js` theo thứ tự tên file thành `main.js`; bundle test chạy trên mock Obsidian trong `tests/mock.js`.
+- `styles.css` — CSS viết tay, font nhúng base64 nằm trong khoảng 40 dòng đầu; sửa rule từ dòng 41 trở đi.
+
+## Features
+| Feature | Status | Stopped at | Docs |
+|---|---|---|---|
+| Bảng task hằng ngày: Làm ngay, Hôm nay (tối đa 3), Inbox, backlog 3 làn, Đã xong | done | | [README](../README.md) |
+| Hộp chi tiết task: Xong khi, Các bước, 4 callout, tag/type/domain/task cha, hộp sửa lớn | done | | [README](../README.md) |
+| Đồng bộ trạng thái bảng với file task, phát hiện lệch và file task mồ côi | done | | |
+| Hoàn tác thao tác ghi file bằng Journal (gộp các lần ghi sát nhau) | done | | [CHANGELOG](../CHANGELOG.md) |
+| Sao lưu tự động trước khi ghi, xem trước và khôi phục bản cũ | done | | [CHANGELOG](../CHANGELOG.md) |
+| Khởi tạo vault mới: tạo `task-manager.md`, mẫu task, không ghi đè | done | | [CHANGELOG](../CHANGELOG.md) |
+| Việc lặp lại (`repeat:`), đóng dấu xong thì tạo lần kế tiếp | done | | [CHANGELOG](../CHANGELOG.md) |
+| Chế độ tập trung, hẹn giờ gắn với bước, báo hết giờ ngoài app + thanh trạng thái, nhắc hạn nhẹ | done | | [CHANGELOG](../CHANGELOG.md) |
+| Ngày mới (tự đưa "Mai làm đầu tiên" vào Làm ngay nếu trống), Kết thúc ngày, `daily-log.md` và `done-log.md` | done | | [CHANGELOG](../CHANGELOG.md) |
+| Ghi nhanh vào Inbox từ mọi nơi, gồm cả đoạn đang chọn | done | | [CHANGELOG](../CHANGELOG.md) |
+| Phát hành theo tag: `bump.py`, `build.py --release`, CI và GitHub Release | done | | [RELEASE.md](RELEASE.md) · [CHANGELOG](../CHANGELOG.md) |
+| Tinh gọn cho người ADHD: bỏ fusen/brainstorming/nguồn/sức trong ngày/đếm ngược, gập metadata, báo hết giờ, ngày mới tự chọn việc | done | | [spec](specs/adhd-simplify.md) · [task](tasks/adhd-simplify.md) |
+
+## Decisions
+- Markdown trong vault là nguồn dữ liệu duy nhất; không có database, để Obsidian Sync/iCloud/git tiếp tục là cách đồng bộ.
+- `src/*.js` được ghép theo thứ tự tên file thành một `main.js` bằng `build.py`; không npm, không bundler, plugin chỉ cần ba file cài.
+- Trạng thái task lấy từ làn đang chứa nó trên bảng; `status:` trong file task là bản phản chiếu, lệch được hiện ra để người dùng chọn thay vì tự ghi đè.
+- Mọi thao tác ghi đè, chuyển hoặc xoá file đều được Journal ghi lại, và có thể vào `.washi/backup`; hoàn tác là bắt buộc cho thao tác phá huỷ.
+- Parser/serializer giữ nguyên mọi phần không quản lý; thay đổi định dạng phải có test đọc rồi ghi lại giống hệt.
+- Thành viên thêm vào lớp Obsidian (`ItemView`, `Modal`) mang tiền tố `wt` để không trùng API tương lai.
+- Test chạy trên mock Obsidian trong Node; nhờ vậy view thật được kiểm tra mà không cần mở Obsidian.
+- Phát hành theo tag `x.y.z` trùng `manifest.json`: CI chạy test, `build.py --release` đóng gói và GitHub Actions tạo Release; tag không có chữ `v`.
+- `main` chỉ nhận PR với CI xanh và lịch sử thẳng; `dev` là nhánh làm việc hằng ngày, ruleset nằm trong `.github/rulesets/`; quy trình đầy đủ ở [GIT.md](GIT.md).
+- Quy ước tiền tố `wt` áp dụng cho mọi thành viên mới trên lớp Obsidian; việc đổi tên các thuộc tính cũ của `WashiBoard` được tách thành task riêng để giữ diff nhỏ và test xanh.
+- Bỏ giao diện của fusen, brainstorming, Domains & nguồn, Sức trong ngày và Xong khi nổi bật không xoá dữ liệu cũ: parser/serializer vẫn đọc và ghi lại nguyên vẹn các phần đó trong vault.
+
+## Next
+1. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
+2. Cài bản 1.0.0 vào vault `nihmtaho-vault` và chạy thử luồng tinh gọn trên Obsidian thật (gồm thông báo hết giờ và thanh trạng thái), rồi ghi lại kết quả; hiện chỉ có test bằng mock.
+3. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
+4. Cân nhắc bỏ làn "Đang làm" nếu vẫn thấy trùng với Làm ngay (spec `docs/specs/adhd-simplify.md` để ngoài phạm vi); cần migration trạng thái trước khi sửa.

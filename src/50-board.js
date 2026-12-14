@@ -59,31 +59,19 @@ class WashiBoard extends ItemView {
     this.registerEvent(this.app.vault.on('delete', onFile));
     this.registerEvent(this.app.vault.on('rename', onFile));
     this.registerEvent(this.app.metadataCache.on('changed', onFile));
-    for (const n of ['modify', 'create', 'delete', 'rename']) this.registerEvent(this.app.vault.on(n, (f, old) => this.wtFusenOnFile(f, old)));
     this.registerDomEvent(this.contentEl, 'focusout', () => {
       setTimeout(() => {
         if (this.pending && !this.wtTyping() && !this.drag) { this.pending = false; this.wtRender(); }
       }, 60);
     });
     this.registerInterval(window.setInterval(() => this.wtSchedule(false), 10 * 60 * 1000));
-    if (typeof ResizeObserver !== 'undefined') {
-      let raf = 0;
-      this.wtRo = new ResizeObserver(() => {
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(() => this.wtFusenResize());
-      });
-      this.wtRo.observe(this.contentEl);
-    }
     await this.wtReload();
   }
 
   async onClose() {
-    if (this.wtRo) this.wtRo.disconnect();
     if (this.wtTipObs && this.wtTipObs.disconnect) this.wtTipObs.disconnect();
     this.wtTipObs = null;
     clearTimeout(this.timer);
-    if (this.wtFxState) clearTimeout(this.wtFxState.timer);
-    if (this.wtFxComp) this.wtFxComp.unload();
     if (this.suggest) this.suggest.close();
     if (this.detail) this.detail.close();
   }
@@ -99,7 +87,6 @@ class WashiBoard extends ItemView {
   }
 
   async wtReload(skipOwn) {
-    try { await this.wtFusenLoad(); } catch (err) { console.error('[washi-tasks]', err); }
     const f = this.app.vault.getAbstractFileByPath(normalizePath(this.s.managerPath));
     this.file = f instanceof TFile ? f : null;
     if (!this.file) { this.model = null; return this.wtRender(); }
@@ -318,13 +305,18 @@ class WashiBoard extends ItemView {
     const plan = this.wtPlanMove(d, back);
     return this.wtCommit((m) => {
       m.done = m.done.filter((x) => x !== d);
-      const key = d.id && !m.tasks.has(d.id) ? d.id : `note-r${Date.now()}`;
-      m.tasks.set(key, { key, id: d.id, title: d.title, path: plan.path, urgent: false, due: '', waiting: '' });
-      m.lanes.todo.unshift(key);
+      m.lanes.todo.unshift(this.wtRestoredTask(m, d, plan.path));
     }, async () => {
       await this.wtSync(d, { status: 'Todo' }, (o) => { delete o.done; });
       if (plan.go) await this.plugin.moveTaskFile(plan.f, plan.dest);
     }, `Đã mở lại ${d.id || 'việc'}.`);
+  }
+
+  /* Đưa một mục Đã xong trở lại bảng: dùng lại mã cũ nếu chưa có task cùng mã. */
+  wtRestoredTask(m, d, path) {
+    const key = d.id && !m.tasks.has(d.id) ? d.id : `note-r${Date.now()}`;
+    m.tasks.set(key, { key, id: d.id, title: d.title, path, urgent: false, due: '', waiting: '' });
+    return key;
   }
 
   wtEdit(key, patch) {
@@ -411,6 +403,7 @@ class WashiBoard extends ItemView {
     root.empty();
     root.addClass('wt');
     root.toggleClass('wt-dark', !!(this.plugin.isDark && this.plugin.isDark()));
+    this.wtPaintStatus();
     const shell = root.createDiv({ cls: 'wt-shell' });
     const page = shell.createDiv({ cls: 'wt-page wt-board' });
     const d = new Date();
@@ -444,17 +437,33 @@ class WashiBoard extends ItemView {
     });
     this.wtDrawNudge(head);
     const hact = head.createDiv({ cls: 'wt-head-act' });
-    const lay = this.wtFusenMode(page);
     if (this.wtZen) {
       root.addClass('wt-zen');
       wtLabelBtn(hact, 'minimize-2', 'Thoát tập trung', 'wt-btn wt-btn-quiet wt-zen-exit', () => this.wtSetZen(false));
       this.wtDrawZen(page);
     } else {
-    root.removeClass('wt-zen');
+      this.wtDrawBoard(page, shell, hact);
+    }
+
+    if (root.querySelector) {
+      if (this.editReq) {
+        const r = this.editReq;
+        this.editReq = null;
+        const el = root.querySelector(`[data-key="${r.key}"] [data-edit="${r.field}"]`);
+        if (el) el.click();
+      } else if (this.refocus) {
+        const el = root.querySelector(this.refocus);
+        if (el) el.focus();
+      }
+    }
+    this.refocus = null;
+  }
+
+  /* Vẽ bảng đầy đủ (không ở chế độ tập trung). */
+  wtDrawBoard(page, shell, hact) {
+    this.contentEl.removeClass('wt-zen');
     wtIconBtn(hact, 'focus', 'Chế độ tập trung (f)', 'wt-zen-btn', () => this.wtSetZen(true), 'target');
-    const fxOn = lay.mode === 'wide' || (lay.mode === 'drawer' && this.wtFxs().drawer);
-    const fb = wtIconBtn(hact, 'sticky-note', fxOn ? 'Ẩn fusen (s)' : 'Hiện fusen (s)', 'wt-fusen-btn' + (fxOn ? ' is-on' : ''), () => this.wtFusenToggle(), 'file-text');
-    fb.setAttr('aria-pressed', String(fxOn));
+    wtIconBtn(hact, 'moon', 'Kết thúc ngày (d)', 'wt-eod-open', () => this.wtOpenEod(), 'moon');
     const kb = wtIconBtn(hact, 'keyboard', 'Phím tắt (?)', 'wt-keys-btn' + (this.showKeys ? ' is-on' : ''),
       () => { this.showKeys = !this.showKeys; this.wtRender(); }, 'help-circle');
     kb.setAttr('aria-expanded', String(this.showKeys));
@@ -471,30 +480,9 @@ class WashiBoard extends ItemView {
     this.wtDrawToday(focus);
     const aside = grid.createEl('aside', { cls: 'wt-aside' });
     this.wtDrawInbox(aside);
-    this.wtDrawEod(aside);
     this.wtDrawBacklog(page);
     this.wtDrawRef(page);
     this.wtDrawDone(page);
-    page.createEl('p', {
-      cls: 'wt-hint',
-      text: 'Kéo thả để đổi chỗ hoặc đổi trạng thái. Bấm vào tên, hạn hay một bước để sửa, bấm mã task để xem và sửa chi tiết, bấm ⋯ để xem thêm thao tác. Hỗ trợ **đậm**, *nghiêng*, <u>gạch chân</u>, ~~gạch ngang~~, ==highlight==, `code` và @tên. Gõ [[ hoặc [ trong Inbox, các bước và nguồn để chèn link note. Chấm đồng: việc đã có trong Hôm nay. Vạch đồng bên trái thẻ: trễ hạn (đặc) hoặc hạn hôm nay (viền). Nhấn f để chỉ nhìn một việc, ? để xem phím tắt.',
-    });
-    page.createEl('p', { cls: 'wt-version', text: `Washi Tasks v${(this.plugin.manifest && this.plugin.manifest.version) || ''}` });
-    this.wtDrawFusen(shell, page, lay);
-    }
-
-    if (root.querySelector) {
-      if (this.editReq) {
-        const r = this.editReq;
-        this.editReq = null;
-        const el = root.querySelector(`[data-key="${r.key}"] [data-edit="${r.field}"]`);
-        if (el) el.click();
-      } else if (this.refocus) {
-        const el = root.querySelector(this.refocus);
-        if (el) el.focus();
-      }
-    }
-    this.refocus = null;
   }
 
   wtDrawNow(parent) {
@@ -594,10 +582,8 @@ class WashiBoard extends ItemView {
           const d = m.done.find((y) => y === x.doneRef || (x.id && y.id === x.id));
           if (!d) continue;
           m.done = m.done.filter((y) => y !== d);
-          const key = d.id && !m.tasks.has(d.id) ? d.id : `note-r${Date.now()}`;
           const back = this.wtPlanMove(d, this.wtInArchive(x.path) ? this.s.tasksFolder : null);
-          m.tasks.set(key, { key, id: d.id, title: d.title, path: back.path, urgent: false, due: '', waiting: '' });
-          m.lanes[x.file].unshift(key);
+          m.lanes[x.file].unshift(this.wtRestoredTask(m, d, back.path));
           if (back.go) moves.push(back);
           continue;
         }
@@ -704,11 +690,21 @@ class WashiBoard extends ItemView {
     await this.wtMoveOldDone(old, false);
     const keep = this.keep || new Set(m.today);
     const oldSet = new Set(old);
+    const mid = String(m.eod.mai || '').match(/^(TASK-\d+)\b/i);
+    const midKey = mid ? mid[1].toUpperCase() : '';
+    let promote = null;
     await this.wtCommit((mm) => {
       mm.today = mm.today.filter((k) => keep.has(k));
+      if (!mm.now.length && midKey && mm.today.includes(midKey) && mm.tasks.has(midKey)) {
+        mm.now = [midKey];
+        mm.today = mm.today.filter((k) => k !== midKey);
+        for (const l of LANES) mm.lanes[l.key] = mm.lanes[l.key].filter((k) => k !== midKey);
+        mm.lanes.doing.unshift(midKey);
+        promote = midKey;
+      }
       mm.eod = { xong: '', mai: '' };
       mm.done = mm.done.filter((d) => !oldSet.has(d));
-    });
+    }, () => promote && this.wtSync(m.tasks.get(promote), { status: 'Doing' }));
     this.keep = null;
     this.s.lastDay = today();
     await this.plugin.saveSettings();
@@ -744,6 +740,7 @@ class WashiBoard extends ItemView {
     this.timerAsk = null;
     this.s.focus = { key, mins, end: Date.now() + mins * 60000, start: Date.now(), step: step != null ? step : this.wtCurStep(key) };
     this.plugin.saveSettings();
+    this.wtPaintStatus();
     this.wtRender();
   }
 
@@ -751,20 +748,34 @@ class WashiBoard extends ItemView {
     const f = this.s.focus;
     this.s.focus = null;
     this.plugin.saveSettings();
+    this.wtPaintStatus();
     if (f && f.start) {
       const used = Math.round((Date.now() - f.start) / 60000);
-      if (used >= 1) this.wtFocusLog(f.key, `⏱ ${used}/${f.mins} phút (dừng sớm)${f.step ? `: ${f.step}` : ''}`, used);
+      if (used >= 1) this.wtFocusLog(f.key, `⏱ ${used}/${f.mins} phút (dừng sớm)${f.step ? `: ${f.step}` : ''}`);
     }
     this.wtRender();
   }
 
-  /* Ghi một dòng vào Nhật ký của file task và cộng phút tập trung cho Review tuần. */
-  async wtFocusLog(key, line, mins) {
+  wtPaintStatus() {
+    const el = this.plugin && this.plugin.timerStatus;
+    if (!el || !el.setText) return;
+    const f = this.s.focus;
+    if (!f || !(f.end > Date.now())) { el.setText(''); return; }
+    const sec = Math.ceil((f.end - Date.now()) / 1000);
+    el.setText(`⏱ ${Math.floor(sec / 60)}:${pad(sec % 60)}`);
+  }
+
+  wtNotifyTimer(mins, t) {
+    try {
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      const body = `Hết ${mins} phút tập trung${t && t.id ? ` cho ${t.id}` : ''}. Đứng dậy, uống nước, nghỉ 5 phút.`;
+      new Notification('Washi Tasks', { body });
+    } catch (err) { /* trình duyệt không cho thông báo */ }
+  }
+
+  /* Ghi một dòng vào Nhật ký của file task. */
+  async wtFocusLog(key, line) {
     const t = this.model && this.model.tasks.get(key);
-    const log = (this.s.focusLog || []).filter((x) => x && x.date && daysFromToday(x.date) > -60);
-    if (mins > 0) log.push({ date: today(), mins, id: (t && t.id) || '' });
-    this.s.focusLog = log;
-    await this.plugin.saveSettings();
     const f = t && this.wtTaskFile(t);
     if (!f) return;
     try {
@@ -838,13 +849,16 @@ class WashiBoard extends ItemView {
     if (f.end - Date.now() <= 0) {
       this.s.focus = null;
       this.plugin.saveSettings();
+      this.wtPaintStatus();
       const t = this.model && this.model.tasks.get(f.key);
       this.timerAsk = t ? { key: f.key, mins: f.mins, step: f.step || '' } : null;
-      this.wtFocusLog(f.key, `⏱ ${f.mins} phút${f.step ? `: ${f.step}` : ''}`, f.mins);
+      this.wtFocusLog(f.key, `⏱ ${f.mins} phút${f.step ? `: ${f.step}` : ''}`);
+      this.wtNotifyTimer(f.mins, t);
       new Notice(`Hết ${f.mins} phút tập trung${t && t.id ? ` cho ${t.id}` : ''}. Đứng dậy, uống nước, nghỉ 5 phút.`, 12000);
       if (this.wtTyping()) this.pending = true; else this.wtRender();
       return;
     }
+    this.wtPaintStatus();
     if (this.contentEl.querySelectorAll) this.contentEl.querySelectorAll('.wt-ring').forEach((r) => this.wtPaintTimer(r));
   }
 
@@ -920,57 +934,6 @@ class WashiBoard extends ItemView {
     };
   }
 
-  /* ---------- Review tuần tự điền ---------- */
-  async wtWeekDraft() {
-    const m = this.model;
-    const [mon, sun] = weekRange();
-    const inWeek = (d) => d && d >= mon && d <= sun;
-    const seen = new Set();
-    const done = [];
-    const push = (d) => {
-      const k = d.id || foldVi(clean(d.title || ''));
-      if (!k || seen.has(k)) return;
-      seen.add(k);
-      done.push(d);
-    };
-    m.done.filter((d) => inWeek(d.date)).forEach(push);
-    const logF = this.app.vault.getAbstractFileByPath(joinPath(dirOf(this.file.path), 'done-log.md'));
-    if (logF instanceof TFile) parseDoneLog(await this.app.vault.cachedRead(logF)).filter((d) => inWeek(d.date)).forEach(push);
-    const name = (d) => clean(d.title || '').replace(/[*_~=`]/g, '') || d.id;
-    const lam = [];
-    if (done.length) {
-      const list = done.slice(0, 5).map((d) => (d.id ? `${d.id} ${name(d)}` : name(d))).join(', ');
-      lam.push(`Xong ${done.length} việc: ${list}${done.length > 5 ? ` và ${done.length - 5} việc khác` : ''}.`);
-      const by = new Map();
-      for (const d of done) by.set(d.date, (by.get(d.date) || 0) + 1);
-      const [best, n] = [...by.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-      if (by.size > 1 || n > 1) lam.push(`Ngày làm được nhiều nhất: ${WEEKDAYS[new Date(`${best}T00:00:00`).getDay()]} (${n} việc).`);
-    } else lam.push('Tuần này chưa đóng dấu việc nào.');
-    const fl = (this.s.focusLog || []).filter((x) => x && inWeek(x.date));
-    if (fl.length) lam.push(`Tập trung ${fl.length} lần, tổng ${fl.reduce((a, x) => a + (+x.mins || 0), 0)} phút.`);
-    const doi = [];
-    const lbl = (t) => (t.id ? `${t.id}` : name(t));
-    const blocked = m.lanes.blocked.map((k) => m.tasks.get(k)).filter(Boolean);
-    if (blocked.length) doi.push(`Còn ${blocked.length} việc bị chặn: ${blocked.slice(0, 4).map((t) => lbl(t) + (t.waiting ? ` (chờ ${t.waiting})` : '')).join(', ')}.`);
-    const late = [...m.tasks.values()].filter((t) => { const n = this.wtDueOf(t); return n != null && n < 0; });
-    if (late.length) doi.push(`${late.length} việc trễ hạn: ${late.slice(0, 4).map(lbl).join(', ')}. Dời hạn hoặc chia nhỏ hơn?`);
-    return { lam, doi };
-  }
-
-  async wtFillWeek() {
-    if (!this.model) return;
-    const draft = await this.wtWeekDraft();
-    const merge = (cur, lines) => {
-      const have = String(cur || '').split('\n').map((l) => l.trim());
-      const add = lines.filter((l) => !have.includes(l));
-      return { v: [String(cur || '').trim(), ...add].filter(Boolean).join('\n'), n: add.length };
-    };
-    const a = merge(this.model.week.lam, draft.lam);
-    const b = merge(this.model.week.doi, draft.doi);
-    if (!a.n && !b.n) { new Notice('Review tuần đã có đủ gợi ý.'); return; }
-    await this.wtCommit((mm) => { mm.week.lam = a.v; mm.week.doi = b.v; }, null, 'Đã điền gợi ý Review tuần. Sửa lại cho đúng ý bạn.');
-  }
-
   /* ---------- phím tắt ---------- */
   wtKey(e) {
     if (e.isComposing || e.defaultPrevented) return;
@@ -999,13 +962,11 @@ class WashiBoard extends ItemView {
     else if (k === 'k' || k === 'ArrowUp') go(-1);
     else if (k === 'i') { const el = this.contentEl.querySelector('.wt-inbox-input'); if (el) el.focus(); }
     else if (k === 'a') { this.addingTask = true; this.refocus = '.wt-newtask'; this.wtRender(); }
-    else if (k === 's') this.wtFusenToggle();
     else if (k === 'f') this.wtSetZen(!this.wtZen);
     else if (k === 'u') { if (this.j) this.j.undo(); }
     else if (k === '?') { this.showKeys = !this.showKeys; this.wtRender(); }
     else if (k === 'Escape' && this.showKeys) { this.showKeys = false; this.wtRender(); }
     else if (k === 'Escape' && this.wtZen) this.wtSetZen(false);
-    else if (k === 'Escape' && this.wtFxs().drawer) { this.wtFxs().drawer = false; this.wtRender(); }
     else if (k === 'd') this.wtOpenEod();
     else if (k === 'Escape' && cur) cur.blur();
     else if (key && this.model.tasks.has(key)) {
@@ -1034,9 +995,8 @@ class WashiBoard extends ItemView {
     const dl = sec.createEl('dl');
     const rows = [
       [['j', 'k'], 'chọn việc kế tiếp, việc trước đó'], [['Enter'], 'xem chi tiết việc đang chọn'], [['x'], 'đóng dấu xong'],
-      [['n'], 'đưa lên Làm ngay'], [['t'], 'thêm vào hoặc bỏ khỏi Hôm nay'], [['b'], 'chuyển sang Bị chặn'],
-      [['g'], 'bật hoặc tắt gấp'], [['e'], 'sửa tên'], [['i'], 'ghi vào Inbox'], [['a'], 'thêm task mới'],
-      [['u', 'Ctrl+Z'], 'hoàn tác thao tác vừa rồi'], [['s'], 'mở hoặc ẩn fusen'], [['f'], 'bật hoặc tắt chế độ tập trung'], [['d'], 'kết thúc ngày trong 60 giây'], [['?'], 'ẩn bảng phím tắt'],
+      [['i'], 'ghi vào Inbox'], [['u', 'Ctrl+Z'], 'hoàn tác thao tác vừa rồi'], [['f'], 'bật hoặc tắt chế độ tập trung'],
+      [['d'], 'kết thúc ngày'], [['?'], 'xem hoặc ẩn bảng phím tắt'],
     ];
     for (const [keys, what] of rows) {
       const row = dl.createDiv({ cls: 'wt-keys-row' });
@@ -1143,7 +1103,6 @@ class WashiBoard extends ItemView {
     const m = this.model;
     const sec = parent.createEl('section', { cls: 'wt-sec wt-today' });
     this.wtHeading(sec, { mark: '日', text: 'Hôm nay', count: `${m.today.length}/${TODAY_LIMIT}` });
-    this.wtDrawLoad(sec);
     const zone = sec.createEl('ul', { cls: 'wt-zone wt-list' });
     this.wtDropZone(zone, 'today');
     if (!m.today.length) zone.createEl('li', { cls: 'wt-empty wt-placeholder', text: 'Kéo tối đa 3 việc vào đây.' });
@@ -1239,28 +1198,14 @@ class WashiBoard extends ItemView {
     const meta = parent.createDiv({ cls: 'wt-meta' });
     if (t.urgent) meta.createSpan({ cls: 'wt-urgent', text: 'gấp' });
     const req = this.editReq && this.editReq.key === t.key ? this.editReq.field : '';
-    if (laneOf(this.model, t.key) === 'blocked') {
-      const w = meta.createEl('button', { cls: 'wt-chip', text: t.waiting ? `chờ ${t.waiting}` : 'chờ ai / cái gì?' });
-      w.dataset.edit = 'waiting';
-      w.onclick = () => this.wtInline(w, t.waiting, (v) => this.wtEdit(t.key, { waiting: v }), { allowEmpty: true, placeholder: 'Chờ ai / cái gì' });
-    } else if (t.due || req === 'due') {
+    if (laneOf(this.model, t.key) !== 'blocked' && (t.due || req === 'due')) {
       const dt = dueText(t.due) || { text: 'đặt hạn' };
       const b = meta.createEl('button', { cls: 'wt-chip wt-due' + (dt.late ? ' is-late' : ''), text: dt.text, attr: { title: 'Bấm để đổi hạn' } });
       b.dataset.edit = 'due';
       b.onclick = () => this.wtInline(b, t.due, (v) => this.wtEdit(t.key, { due: v }), { type: 'date', allowEmpty: true });
     }
-    const inf = from !== 'now' && this.info.get(t.key);
-    if (inf && inf.steps.length) meta.createSpan({ cls: 'wt-stepcount', text: `${inf.steps.filter((x) => x.done).length}/${inf.steps.length} bước` });
     const tinf = this.info.get(t.key);
-    const rp = tinf && repeatText(tinf.repeat);
-    if (rp) meta.createSpan({ cls: 'wt-repeat', text: `↻ ${rp}` });
-    if (tinf && tinf.tags && tinf.tags.length) {
-      const tg = tinf.tags;
-      meta.createSpan({
-        cls: 'wt-tags-mini', attr: { title: tg.map((x) => `#${x}`).join(' ') },
-        text: tg.slice(0, 2).map((x) => `#${x}`).join(' ') + (tg.length > 2 ? ` +${tg.length - 2}` : ''),
-      });
-    }
+    if (from !== 'now' && tinf && tinf.steps.length) meta.createSpan({ cls: 'wt-stepcount', text: `${tinf.steps.filter((x) => x.done).length}/${tinf.steps.length} bước` });
     if (!meta.childElementCount) meta.remove();
   }
 
@@ -1363,13 +1308,6 @@ class WashiBoard extends ItemView {
     });
   }
 
-  wtDrawEod(parent) {
-    const sec = parent.createEl('section', { cls: 'wt-eod' });
-    const h = this.wtHeading(sec, { mark: '夕', text: 'Cuối ngày' });
-    wtLabelBtn(h, 'moon', 'Đóng ngày · 60 giây', 'wt-btn wt-btn-quiet wt-eod-open', () => this.wtOpenEod());
-    this.wtDrawFields(sec, EOD_FIELDS, 'eod');
-  }
-
   /* Enter xuống dòng. Ctrl/Cmd+Enter hoặc rời ô thì lưu. */
   wtDrawFields(sec, fields, bucket) {
     for (const [field, label] of fields) {
@@ -1387,53 +1325,18 @@ class WashiBoard extends ItemView {
     }
   }
 
-  /* ---------- Review tuần + Domains & nguồn ---------- */
+  /* ---------- Review tuần (gập) ---------- */
   wtDrawRef(page) {
-    const ref = page.createDiv({ cls: 'wt-ref' });
-    const wk = ref.createEl('section', { cls: 'wt-week' });
-    this.wtHeading(wk, { mark: '週', text: 'Review tuần', sub: weekLabel() });
-    this.wtDrawFields(wk, WEEK_FIELDS, 'week');
-    wtLabelBtn(wk, 'sparkles', 'Điền gợi ý từ tuần này', 'wt-btn wt-btn-quiet wt-week-fill', () => this.wtFillWeek());
-    this.wtDrawSources(ref.createEl('section', { cls: 'wt-src' }));
-  }
-
-  wtDrawSources(sec) {
-    const m = this.model;
-    this.wtHeading(sec, { mark: '源', text: 'Domains & nguồn', count: m.sources.length ? String(m.sources.length) : null });
-    if (m.sources.length) {
-      const ul = sec.createEl('ul', { cls: 'wt-src-list' });
-      m.sources.forEach((raw, i) => {
-        const li = ul.createEl('li', { cls: 'wt-src-item' });
-        const line = li.createDiv({ cls: 'wt-src-line' });
-        this.wtLinks(line, raw);
-        const act = li.createDiv({ cls: 'wt-inbox-act' });
-        const ed = act.createEl('button', { cls: 'wt-chip', text: 'sửa' });
-        ed.onclick = () => this.wtInline(line, raw, (v) => this.wtCommit((mm) => {
-          if (v) mm.sources[i] = v; else mm.sources.splice(i, 1);
-        }), { allowEmpty: true, suggest: 'inline' });
-        const del = act.createEl('button', { cls: 'wt-chip', text: 'xoá' });
-        del.onclick = () => this.wtCommit((mm) => { mm.sources.splice(i, 1); });
-      });
-    } else {
-      sec.createEl('p', { cls: 'wt-empty', text: 'Chưa có nguồn nào. Thêm note hay link hay mở bên dưới.' });
-    }
-    const input = sec.createEl('input', {
-      type: 'text', cls: 'wt-input wt-src-new',
-      attr: { placeholder: 'Gõ tên note để chọn, hoặc dán link web. Enter để thêm.', 'aria-label': 'Thêm nguồn' },
-    });
-    new LinkSuggest(this, input, 'source');
-    input.addEventListener('keydown', (e) => {
-      if (e.isComposing || e.key !== 'Enter') return;
-      e.preventDefault();
-      const v = input.value.trim();
-      if (!v) return;
-      this.refocus = '.wt-src-new';
-      this.wtAddSource(v);
-    });
+    const det = page.createEl('details', { cls: 'wt-fold wt-week' });
+    const sum = det.createEl('summary', { cls: 'wt-gh is-fold' });
+    sum.createSpan({ cls: 'wt-gh-mark', text: '週', attr: { 'aria-hidden': 'true' } });
+    sum.createSpan({ cls: 'wt-gh-title', text: 'Review tuần' });
+    sum.createSpan({ cls: 'wt-gh-sub', text: weekLabel() });
+    this.wtDrawFields(det, WEEK_FIELDS, 'week');
   }
 
   /* Vẽ một dòng markdown: định dạng, link (mở note / trình duyệt) và @tên. */
-  wtLinks(el, raw, plainCls = 'wt-src-sep') { this.wtRich(el, raw, plainCls); }
+  wtLinks(el, raw, plainCls = '') { this.wtRich(el, raw, plainCls); }
 
   wtRich(el, raw, plainCls = '', base = null) { this.wtRichNodes(el, parseInline(raw), plainCls, base); }
 
@@ -1489,23 +1392,6 @@ class WashiBoard extends ItemView {
     if (f instanceof TFile) this.app.workspace.getLeaf('tab').openFile(f);
     else if (f) new Notice(`${f.path} là thư mục, hãy trỏ tới một note trong đó.`);
     else new Notice(`Không tìm thấy ${target}. Kiểm tra lại đường dẫn bằng nút sửa.`);
-  }
-
-  wtAddSource(v) {
-    let line = v;
-    if (/^https?:\/\//i.test(v)) {
-      let host = v;
-      try { host = new URL(v).hostname.replace(/^www\./, ''); } catch (e) { /* giữ nguyên */ }
-      line = `[${host}](${v})`;
-    } else if (!/\]\(|\[\[/.test(v)) {
-      const f = this.wtResolve(v, true);
-      if (f instanceof TFile) {
-        line = `[${noteLabel(f)}](${relPath(dirOf(this.file.path), f.path)})`;
-      } else {
-        new Notice(`Không tìm thấy note "${v}". Đã lưu dạng chữ thường.`);
-      }
-    }
-    return this.wtCommit((mm) => mm.sources.push(line));
   }
 
   wtHeading(parent, o) {

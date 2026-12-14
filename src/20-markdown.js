@@ -5,6 +5,7 @@ const isList = (l) => /^\s*[-*+](\s|$)/.test(l);
 const isTable = (l) => /^\s*\|/.test(l);
 const isSep = (l) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
 const LINK = /\[([^\]]*)\]\(([^)]*)\)/;
+const RE_SUCCESS = /^>\s*\[!success\]/i;
 const URG = /\s*🔴\s*/g;
 const clean = (s) => String(s || '').replace(/[\r\n]+/g, ' ').replace(/\[/g, '(').replace(/\]/g, ')').trim();
 const esc = (s) => clean(s).replace(/\|/g, '\\|');
@@ -188,7 +189,7 @@ function parseManager(text) {
   }
 
   /* Đã xong (callout) */
-  const ci = lines.findIndex((l) => /^>\s*\[!success\]/i.test(l));
+  const ci = lines.findIndex((l) => RE_SUCCESS.test(l));
   if (ci >= 0) for (let i = ci + 1; i < lines.length && /^>/.test(lines[i]); i++) {
     const m = lines[i].match(/^>\s*[-*+]\s*(?:\[[ xX]\]\s*)?(.*)$/);
     if (!m || !m[1].trim()) continue;
@@ -267,7 +268,7 @@ function serializeManager(text, model) {
 
   const doneLines = model.done.map((d) =>
     `> - [x] ~~${d.id ? `[${d.id} – ${clean(d.title)}](${d.path})` : clean(d.title)}~~${d.date ? ` · ${toShort(d.date)}` : ''}`);
-  const ci = lines.findIndex((l) => /^>\s*\[!success\]/i.test(l));
+  const ci = lines.findIndex((l) => RE_SUCCESS.test(l));
   if (ci < 0) {
     lines.push('', '> [!success]- ✅ Đã xong', ...(doneLines.length ? doneLines : ['> - ']));
   } else {

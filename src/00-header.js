@@ -1,5 +1,5 @@
 'use strict';
-/* Washi Tasks 0.14 – bảng task tương tác cho nihmtaho-vault.
+/* Washi Tasks 0.14 – bảng task tương tác cho vault Obsidian.
  * File này được tạo từ src/ bằng build.py. Sửa trong src/, đừng sửa main.js.
  * Nguồn dữ liệu duy nhất: tasks/task-manager.md. Mọi thao tác trên bảng ghi thẳng
  * vào file đó (chỉ các mục bảng quản lý), rồi đồng bộ status / priority / due /
@@ -12,9 +12,8 @@ const DEFAULTS = {
   archiveOnDone: true, archiveFolder: 'tasks/items/archived',
   doneKeepDays: 14, theme: 'auto', lastDay: '', focus: null,
   types: ['Dev', 'Office'],
-  brainstormFolder: 'brainstroming', stickyFolder: 'tasks/sticky', stickySide: 'right', stickyOpen: true,
-  focusLog: [], detailFolds: { links: true, log: true },
-  backupDays: 7, backupFolder: '.washi/backup', dayCapacity: 10, loadOk: '',
+  detailFolds: { links: true, log: true },
+  backupDays: 7, backupFolder: '.washi/backup',
 };
 const TODAY_LIMIT = 3;
 const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
