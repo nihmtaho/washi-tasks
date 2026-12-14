@@ -12,7 +12,6 @@ const DEFAULTS = {
   archiveOnDone: true, archiveFolder: 'tasks/items/archived',
   doneKeepDays: 14, theme: 'auto', lastDay: '', focus: null,
   types: ['Dev', 'Office'],
-  brainstormFolder: 'brainstroming', stickyFolder: 'tasks/sticky', stickySide: 'right', stickyOpen: true,
   focusLog: [], detailFolds: { links: true, log: true },
   backupDays: 7, backupFolder: '.washi/backup', dayCapacity: 10, loadOk: '',
 };

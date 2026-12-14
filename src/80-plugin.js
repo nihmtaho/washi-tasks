@@ -34,13 +34,6 @@ class WashiPrompt extends Modal {
   }
 }
 
-/* Tên chủ đề thành tên thư mục: bỏ dấu, chữ thường, gạch nối. Giữ nguyên chữ Nhật. */
-function topicSlug(name) {
-  return foldVi(name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
-}
-
-const BRAINSTORM_FALLBACK = '---\ntype: brainstorm\nstatus: Ý tưởng\ndomain:\ntasks: []\ntags: []\ncreated: {{date:YYYY-MM-DD}}\n---\n\n# {{title}}\n\n⬅️ [Task Manager](../../tasks/task-manager.md)\n\n## 🎯 Mục tiêu\n\n## 🧭 Bối cảnh / Cần gì\n\n## 💡 Ý tưởng\n- \n\n## ❓ Câu hỏi mở\n- \n\n## ✅ Quyết định\n\n## ➡️ Bước tiếp theo\n- [ ] \n\n> [!note]- 📎 Tham khảo (PRD, mockup, link)\n> - \n\n> [!note]- 🗂️ Giai đoạn (Phase 1/2/3 nếu cần)\n> - Phase 1:\n';
-
 /* ================= cài đặt ================= */
 class WashiSettings extends PluginSettingTab {
   constructor(app, plugin) { super(app, plugin); this.plugin = plugin; }
@@ -71,17 +64,6 @@ class WashiSettings extends PluginSettingTab {
         await this.plugin.saveSettings();
       }));
     text('Thư mục lưu trữ', 'Nơi chứa file task đã xong.', 'archiveFolder');
-    text('Thư mục brainstorming', 'Lệnh "Tạo brainstorming mới" tạo thư mục chủ đề ở đây, mỗi chủ đề một file brainstorming.md.', 'brainstormFolder');
-    text('Thư mục fusen', 'Mỗi fusen là một file .md trong thư mục này (tự tạo nếu chưa có).', 'stickyFolder');
-    new Setting(containerEl).setName('Vị trí fusen')
-      .setDesc('Panel fusen nằm cạnh bảng chính. Phím tắt s để mở hoặc ẩn.')
-      .addDropdown((d) => d.addOptions({ right: 'Bên phải', left: 'Bên trái', hidden: 'Ẩn' })
-        .setValue(this.plugin.settings.stickySide).onChange(async (v) => {
-          this.plugin.settings.stickySide = v;
-          if (v !== 'hidden') this.plugin.settings.stickyOpen = true;
-          await this.plugin.saveSettings();
-          this.plugin.refreshViews();
-        }));
     new Setting(containerEl).setName('Danh sách loại task')
       .setDesc('Gợi ý cho ô "loại" trong chi tiết task, cách nhau bằng dấu phẩy. Loại đang có trong file task cũng được gợi ý, và bạn gõ loại mới tuỳ ý. Loại đầu tiên dùng cho task mới.')
       .addText((t) => t.setValue((this.plugin.settings.types || []).join(', ')).onChange(async (v) => {
@@ -113,12 +95,6 @@ module.exports = class WashiTasks extends Plugin {
   async onload() {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
     delete this.settings.focusId;
-    // 0.10.0: phím s từng ghi 'hidden' vào cài đặt và làm panel biến mất sau khi tải lại
-    if (!this.settings.stickyMig) {
-      if (this.settings.stickySide === 'hidden') this.settings.stickySide = 'right';
-      this.settings.stickyMig = true;
-      await this.saveSettings();
-    }
     this.backup = new Backup(this);
     this.backup.prune().catch(() => {});
     this.j = new Journal(this);
@@ -184,48 +160,7 @@ module.exports = class WashiTasks extends Plugin {
       },
     });
     this.addCommand({ id: 'archive-done', name: 'Chuyển các task đã xong vào lưu trữ', callback: () => this.archiveAllDone() });
-    this.addCommand({
-      id: 'new-brainstorm', name: 'Tạo brainstorming mới', callback: () => new WashiPrompt(this.app, {
-        title: 'Tạo brainstorming mới', placeholder: 'Tên chủ đề, vd: Ứng dụng học kanji',
-        hint: 'Enter để tạo. Ghi chú nằm trong thư mục riêng của chủ đề.',
-        onSubmit: (name) => this.createBrainstorm(name),
-      }).open(),
-    });
     this.addSettingTab(new WashiSettings(this.app, this));
-  }
-
-  /* Tạo <brainstormFolder>/<slug>/brainstorming.md từ _templates/brainstorming.md rồi mở. Không bao giờ ghi đè note có sẵn. */
-  async createBrainstorm(name) {
-    try {
-      const slug = topicSlug(name);
-      if (!slug) { new Notice('Tên chủ đề cần có ít nhất một chữ cái hoặc chữ số.'); return null; }
-      const v = this.app.vault;
-      const dir = `${normalizePath(this.settings.brainstormFolder || DEFAULTS.brainstormFolder)}/${slug}`;
-      const path = `${dir}/brainstorming.md`;
-      let file = v.getAbstractFileByPath(path);
-      if (file instanceof TFile) {
-        new Notice(`Đã có ${path}, mở lại thay vì tạo mới.`);
-      } else {
-        const tplDir = dirOf(normalizePath(this.settings.templatePath)) || '_templates';
-        const tpl = v.getAbstractFileByPath(`${tplDir}/brainstorming.md`);
-        const src = tpl instanceof TFile ? await v.read(tpl) : BRAINSTORM_FALLBACK;
-        const back = relPath(dir, normalizePath(this.settings.managerPath));
-        const content = src
-          .replace(/\{\{date(?::[^}]*)?\}\}/g, today())
-          .replace(/\{\{title\}\}/g, name.trim())
-          .replace(/^(⬅️\s*\[[^\]]*\]\()[^)]*(\))/m, `$1${back}$2`);
-        if (this.j) { await this.j.ensureFolder(dir); this.j.mark(path); }
-        else if (!v.getAbstractFileByPath(dir)) await v.createFolder(dir);
-        file = await v.create(path, content);
-        if (this.j) this.j.created(path);
-      }
-      await this.app.workspace.getLeaf('tab').openFile(file);
-      return file;
-    } catch (err) {
-      console.error('[washi-tasks]', err);
-      new Notice(`Không tạo được brainstorming: ${err.message}`);
-      return null;
-    }
   }
 
   openCapture(value) {
@@ -279,7 +214,7 @@ module.exports = class WashiTasks extends Plugin {
     return true;
   }
 
-  /* Tạo file mẫu còn thiếu (task-manager.md, mẫu task, mẫu brainstorming). Không ghi đè file có sẵn. */
+  /* Tạo file mẫu còn thiếu (task-manager.md, mẫu task). Không ghi đè file có sẵn. */
   async initVault() {
     const v = this.app.vault;
     const made = [];

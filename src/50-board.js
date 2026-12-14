@@ -59,31 +59,19 @@ class WashiBoard extends ItemView {
     this.registerEvent(this.app.vault.on('delete', onFile));
     this.registerEvent(this.app.vault.on('rename', onFile));
     this.registerEvent(this.app.metadataCache.on('changed', onFile));
-    for (const n of ['modify', 'create', 'delete', 'rename']) this.registerEvent(this.app.vault.on(n, (f, old) => this.wtFusenOnFile(f, old)));
     this.registerDomEvent(this.contentEl, 'focusout', () => {
       setTimeout(() => {
         if (this.pending && !this.wtTyping() && !this.drag) { this.pending = false; this.wtRender(); }
       }, 60);
     });
     this.registerInterval(window.setInterval(() => this.wtSchedule(false), 10 * 60 * 1000));
-    if (typeof ResizeObserver !== 'undefined') {
-      let raf = 0;
-      this.wtRo = new ResizeObserver(() => {
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(() => this.wtFusenResize());
-      });
-      this.wtRo.observe(this.contentEl);
-    }
     await this.wtReload();
   }
 
   async onClose() {
-    if (this.wtRo) this.wtRo.disconnect();
     if (this.wtTipObs && this.wtTipObs.disconnect) this.wtTipObs.disconnect();
     this.wtTipObs = null;
     clearTimeout(this.timer);
-    if (this.wtFxState) clearTimeout(this.wtFxState.timer);
-    if (this.wtFxComp) this.wtFxComp.unload();
     if (this.suggest) this.suggest.close();
     if (this.detail) this.detail.close();
   }
@@ -99,7 +87,6 @@ class WashiBoard extends ItemView {
   }
 
   async wtReload(skipOwn) {
-    try { await this.wtFusenLoad(); } catch (err) { console.error('[washi-tasks]', err); }
     const f = this.app.vault.getAbstractFileByPath(normalizePath(this.s.managerPath));
     this.file = f instanceof TFile ? f : null;
     if (!this.file) { this.model = null; return this.wtRender(); }
@@ -449,13 +436,12 @@ class WashiBoard extends ItemView {
     });
     this.wtDrawNudge(head);
     const hact = head.createDiv({ cls: 'wt-head-act' });
-    const lay = this.wtFusenMode(page);
     if (this.wtZen) {
       root.addClass('wt-zen');
       wtLabelBtn(hact, 'minimize-2', 'Thoát tập trung', 'wt-btn wt-btn-quiet wt-zen-exit', () => this.wtSetZen(false));
       this.wtDrawZen(page);
     } else {
-      this.wtDrawBoard(page, shell, hact, lay);
+      this.wtDrawBoard(page, shell, hact);
     }
 
     if (root.querySelector) {
@@ -473,12 +459,9 @@ class WashiBoard extends ItemView {
   }
 
   /* Vẽ bảng đầy đủ (không ở chế độ tập trung). */
-  wtDrawBoard(page, shell, hact, lay) {
+  wtDrawBoard(page, shell, hact) {
     this.contentEl.removeClass('wt-zen');
     wtIconBtn(hact, 'focus', 'Chế độ tập trung (f)', 'wt-zen-btn', () => this.wtSetZen(true), 'target');
-    const fxOn = lay.mode === 'wide' || (lay.mode === 'drawer' && this.wtFxs().drawer);
-    const fb = wtIconBtn(hact, 'sticky-note', fxOn ? 'Ẩn fusen (s)' : 'Hiện fusen (s)', 'wt-fusen-btn' + (fxOn ? ' is-on' : ''), () => this.wtFusenToggle(), 'file-text');
-    fb.setAttr('aria-pressed', String(fxOn));
     const kb = wtIconBtn(hact, 'keyboard', 'Phím tắt (?)', 'wt-keys-btn' + (this.showKeys ? ' is-on' : ''),
       () => { this.showKeys = !this.showKeys; this.wtRender(); }, 'help-circle');
     kb.setAttr('aria-expanded', String(this.showKeys));
@@ -504,7 +487,6 @@ class WashiBoard extends ItemView {
       text: 'Kéo thả để đổi chỗ hoặc đổi trạng thái. Bấm vào tên, hạn hay một bước để sửa, bấm mã task để xem và sửa chi tiết, bấm ⋯ để xem thêm thao tác. Hỗ trợ **đậm**, *nghiêng*, <u>gạch chân</u>, ~~gạch ngang~~, ==highlight==, `code` và @tên. Gõ [[ hoặc [ trong Inbox, các bước và nguồn để chèn link note. Chấm đồng: việc đã có trong Hôm nay. Vạch đồng bên trái thẻ: trễ hạn (đặc) hoặc hạn hôm nay (viền). Nhấn f để chỉ nhìn một việc, ? để xem phím tắt.',
     });
     page.createEl('p', { cls: 'wt-version', text: `Washi Tasks v${(this.plugin.manifest && this.plugin.manifest.version) || ''}` });
-    this.wtDrawFusen(shell, page, lay);
   }
 
   wtDrawNow(parent) {
@@ -1007,13 +989,11 @@ class WashiBoard extends ItemView {
     else if (k === 'k' || k === 'ArrowUp') go(-1);
     else if (k === 'i') { const el = this.contentEl.querySelector('.wt-inbox-input'); if (el) el.focus(); }
     else if (k === 'a') { this.addingTask = true; this.refocus = '.wt-newtask'; this.wtRender(); }
-    else if (k === 's') this.wtFusenToggle();
     else if (k === 'f') this.wtSetZen(!this.wtZen);
     else if (k === 'u') { if (this.j) this.j.undo(); }
     else if (k === '?') { this.showKeys = !this.showKeys; this.wtRender(); }
     else if (k === 'Escape' && this.showKeys) { this.showKeys = false; this.wtRender(); }
     else if (k === 'Escape' && this.wtZen) this.wtSetZen(false);
-    else if (k === 'Escape' && this.wtFxs().drawer) { this.wtFxs().drawer = false; this.wtRender(); }
     else if (k === 'd') this.wtOpenEod();
     else if (k === 'Escape' && cur) cur.blur();
     else if (key && this.model.tasks.has(key)) {
@@ -1044,7 +1024,7 @@ class WashiBoard extends ItemView {
       [['j', 'k'], 'chọn việc kế tiếp, việc trước đó'], [['Enter'], 'xem chi tiết việc đang chọn'], [['x'], 'đóng dấu xong'],
       [['n'], 'đưa lên Làm ngay'], [['t'], 'thêm vào hoặc bỏ khỏi Hôm nay'], [['b'], 'chuyển sang Bị chặn'],
       [['g'], 'bật hoặc tắt gấp'], [['e'], 'sửa tên'], [['i'], 'ghi vào Inbox'], [['a'], 'thêm task mới'],
-      [['u', 'Ctrl+Z'], 'hoàn tác thao tác vừa rồi'], [['s'], 'mở hoặc ẩn fusen'], [['f'], 'bật hoặc tắt chế độ tập trung'], [['d'], 'kết thúc ngày trong 60 giây'], [['?'], 'ẩn bảng phím tắt'],
+      [['u', 'Ctrl+Z'], 'hoàn tác thao tác vừa rồi'], [['f'], 'bật hoặc tắt chế độ tập trung'], [['d'], 'kết thúc ngày'], [['?'], 'ẩn bảng phím tắt'],
     ];
     for (const [keys, what] of rows) {
       const row = dl.createDiv({ cls: 'wt-keys-row' });

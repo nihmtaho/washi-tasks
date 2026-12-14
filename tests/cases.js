@@ -6,6 +6,7 @@ const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}\n 
 const MGR = 'tasks/task-manager.md';
 
 async function env(extra = {}, settings = {}) {
+  document.activeElement = null;
   const app = makeApp(Object.assign({}, FIXTURES, extra));
   const plugin = new WashiTasks(app);
   await plugin.onload();
@@ -578,35 +579,6 @@ async function run(name, fn) {
     eq(readCallouts(fs.get(P)).log, `- ${today()}: đã sửa\n  nhiều dòng`, 'hoàn tác khôi phục mục đã xoá');
   });
 
-  await run('mẫu brainstorming và lệnh Tạo brainstorming mới', async () => {
-    const tpl = FIXTURES['_templates/brainstorming.md'];
-    ok(!!tpl, 'có mẫu trong fixtures');
-    const heads = tpl.split('\n').filter((l) => /^## /.test(l));
-    eq(heads, ['## 🎯 Mục tiêu', '## 🧭 Bối cảnh / Cần gì', '## 💡 Ý tưởng', '## ❓ Câu hỏi mở', '## ✅ Quyết định', '## ➡️ Bước tiếp theo'], 'đủ 6 mục theo thứ tự');
-    ok(tpl.includes('> [!note]- 📎 Tham khảo') && tpl.includes('> [!note]- 🗂️ Giai đoạn'), 'có 2 callout cuối');
-    ok(/^type: brainstorm/m.test(tpl) && /^status: Ý tưởng/m.test(tpl) && /^created: \{\{date:YYYY-MM-DD\}\}/m.test(tpl), 'frontmatter đủ');
-    ok((tpl.match(/<!--/g) || []).length >= 6, 'có gợi ý <!-- --> dưới mỗi mục');
-    const { app, plugin, fs } = await env();
-    ok(!!plugin.cmds['new-brainstorm'] && plugin.cmds['new-brainstorm'].name === 'Tạo brainstorming mới', 'có lệnh');
-    const f = await plugin.createBrainstorm('Ứng dụng học Kanji');
-    eq(f && f.path, 'brainstroming/ung-dung-hoc-kanji/brainstorming.md', 'thư mục theo slug, giữ nguyên "brainstroming"');
-    const t = fs.get('brainstroming/ung-dung-hoc-kanji/brainstorming.md');
-    ok(t.includes('# Ứng dụng học Kanji\n') && t.includes(`created: ${today()}\n`), 'điền tiêu đề và ngày');
-    ok(t.includes('⬅️ [Task Manager](../../tasks/task-manager.md)'), 'link quay lại đúng');
-    ok(!t.includes('{{'), 'không còn biến mẫu');
-    eq(app.opened, 'brainstroming/ung-dung-hoc-kanji/brainstorming.md', 'mở file vừa tạo');
-    fs.set('brainstroming/ung-dung-hoc-kanji/brainstorming.md', `${t}\nghi chú của tôi`);
-    await plugin.createBrainstorm('ung dung hoc kanji');
-    ok(fs.get('brainstroming/ung-dung-hoc-kanji/brainstorming.md').endsWith('ghi chú của tôi'), 'không ghi đè note có sẵn');
-    let got = null;
-    const pm = new WashiPrompt(app, { title: 'Tạo brainstorming mới', onSubmit: (v) => { got = v; } });
-    pm.open();
-    pm.wtInput.value = '  Ý tưởng mới ';
-    pm.wtInput.fire('keydown', { key: 'Enter' });
-    eq([got, pm.isOpen], ['Ý tưởng mới', false], 'hộp hỏi tên: Enter gửi tên đã cắt khoảng trắng và đóng');
-    eq(topicSlug('Học Tiếng Nhật N3!'), 'hoc-tieng-nhat-n3', 'slug bỏ dấu');
-  });
-
   await run('footer phiên bản đọc từ manifest, hiện cả ở cài đặt', async () => {
     const { app, plugin, view } = await env();
     eq(view.contentEl.querySelector('.wt-version').text, 'Washi Tasks v0.18.1', 'footer trên bảng');
@@ -618,261 +590,26 @@ async function run(name, fn) {
     eq(st.containerEl.querySelector('.wt-version-inline').text.trim(), 'v1.2.3', 'header cài đặt');
   });
 
-  /* ---------- fusen ---------- */
-  const SD = 'tasks/sticky';
-  const fz = (color, pinned, body, extra = '') => `---\ncolor: ${color}\npinned: ${pinned}\ncreated: 2026-12-01\n${extra}---\n\n${body}\n`;
-  const notes = (view) => view.contentEl.querySelectorAll('.wt-fusen-note');
-
-  await run('fusen: đọc, ghi frontmatter và thân giữ nguyên nhau', async () => {
-    const src = fz('sakura', 'true', '- [ ] a\n- [x] b\n\n```\n- [ ] trong code\n```\n- [ ] c', 'mood: tốt\n');
-    const r = readFusen(src);
-    eq([r.color, r.pinned, r.created], ['sakura', true, '2026-12-01'], 'đọc frontmatter');
-    eq(r.body.split('\n')[0], '- [ ] a', 'đọc thân');
-    const w = setFusenBody(src, 'mới\n\n');
-    ok(w.startsWith('---\ncolor: sakura\npinned: true\ncreated: 2026-12-01\nmood: tốt\n---\n\nmới\n'), `giữ nguyên frontmatter:\n${w}`);
-    eq(setFusenBody(w, readFusen(w).body) === w, true, 'ghi lại không đổi');
-    eq(readFusen('chỉ có chữ').color, 'washi', 'thiếu frontmatter thì màu washi');
-    eq(readFusen(fz('đỏ', 'false', 'x')).color, 'washi', 'màu lạ về washi');
-    eq(toggleNthTask(r.body, 2).split('\n').filter((l) => /\[x\]/.test(l)).length, 2, 'ô tích thứ 3 bỏ qua khối code');
-    ok(toggleNthTask(r.body, 2).endsWith('- [x] c'), 'đảo đúng ô');
-    ok(toggleNthTask(r.body, 1).includes('- [ ] b'), 'đảo ngược lại ô đã tích');
-    eq(nextFusenColor('sora'), 'washi', 'màu quay vòng');
-  });
-
-  await run('fusen: tạo, sửa tại chỗ, đổi màu, ghim', async () => {
-    const { app, view, j, fs } = await env();
-    ok(!!view.contentEl.querySelector('.wt-fusen'), 'panel hiện mặc định bên phải');
-    eq(view.contentEl.querySelector('.wt-fusen').querySelector('.wt-gh-mark').text, '付', 'tiêu đề có 付');
-    ok(view.contentEl.textAll().includes('Chưa có fusen nào. Ghi nhanh một ý ở đây.'), 'trạng thái trống');
-    await view.wtFusenNew();
-    const path = [...fs.keys()].find((p) => p.startsWith(`${SD}/`));
-    ok(/^tasks\/sticky\/fusen-\d{8}-\d{6}(-\d+)?\.md$/.test(path), `tên file: ${path}`);
-    eq(readFusen(fs.get(path)).color, 'washi', 'màu mặc định');
-    const ta = view.contentEl.querySelector('.wt-fusen-input');
-    ok(!!ta, 'vào chế độ sửa ngay');
-    ta.value = 'ý đầu tiên\n- [ ] việc nhỏ';
-    ta.fire('keydown', { key: 'Enter', ctrlKey: true });
-    await settle();
-    const t = fs.get(path);
-    ok(t.startsWith('---\ncolor: washi\npinned: false\ncreated:'), 'frontmatter còn nguyên sau khi sửa');
-    ok(t.endsWith('\n\nTạm\n'.replace('Tạm', 'ý đầu tiên\n- [ ] việc nhỏ') ) || t.endsWith('ý đầu tiên\n- [ ] việc nhỏ\n'), `ghi thân:\n${t}`);
-    ok(view.contentEl.querySelector('.wt-fusen-body').textAll().includes('ý đầu tiên'), 'hiện bản đã render');
-    ok(!view.contentEl.querySelector('.wt-fusen-input'), 'thoát chế độ sửa');
-    eq(view.wtFxs().timer == null, true, 'ghi của chính plugin không kích hoạt làm mới');
+  await run('đã bỏ fusen và brainstorming: không còn UI/lệnh/cài đặt, file cũ giữ nguyên', async () => {
+    const fus = '---\ncolor: sakura\npinned: true\n---\n\nghi chú cũ\n';
+    const bs = 'brainstroming/cu/brainstorming.md';
+    const { view, plugin, fs, app, j } = await env(
+      { 'tasks/sticky/fusen-20261201-090000.md': fus, [bs]: '# cũ\n' },
+      { stickySide: 'left', stickyOpen: true, brainstormFolder: 'brainstroming' },
+    );
+    ok(typeof readFusen === 'undefined', 'không còn code đọc fusen');
+    ok(!view.contentEl.querySelector('.wt-fusen') && !view.contentEl.querySelector('.wt-fusen-btn'), 'không còn panel/nút fusen');
+    ok(!plugin.cmds['new-brainstorm'] && typeof plugin.createBrainstorm === 'undefined', 'không còn lệnh brainstorming');
+    view.contentEl.fire('keydown', { key: 's' });
+    ok(!view.contentEl.querySelector('.wt-fusen'), 'phím s không mở fusen');
+    const st = new WashiSettings(app, plugin);
+    st.display();
+    ok(!st.containerEl.textAll().includes('fusen') && !st.containerEl.textAll().includes('brainstorming'), 'không còn cài đặt fusen/brainstorming');
+    eq(starterFiles(plugin.settings).map(([p]) => p), ['tasks/task-manager.md', '_templates/task.md'], 'khởi tạo chỉ tạo 2 file mẫu');
+    await plugin.captureInbox('ý mới');
+    eq(fs.get('tasks/sticky/fusen-20261201-090000.md'), fus, 'file fusen cũ trong vault giữ nguyên');
+    eq(fs.get(bs), '# cũ\n', 'file brainstorming cũ giữ nguyên');
     flush(j);
-    view.contentEl.querySelector('.wt-fusen-sw').click();
-    await settle();
-    ok(readFusen(fs.get(path)).color === 'sakura' && readFusen(fs.get(path)).body.startsWith('ý đầu tiên'), 'đổi màu giữ nguyên thân');
-    ok(view.contentEl.querySelector('.wt-fusen-note').hasClass('c-sakura'), 'giao diện đổi theo');
-    view.contentEl.querySelector('.wt-fusen-pin').click();
-    await settle();
-    eq(readFusen(fs.get(path)).pinned, true, 'ghim');
-    ok(view.contentEl.querySelector('.wt-fusen-note').hasClass('is-pinned'), 'đánh dấu đã ghim');
-    view.contentEl.querySelector('.wt-fusen-open').click();
-    eq(app.opened, path, 'mở file');
-  });
-
-  await run('fusen: tạo rồi để trống thì không để lại file; Esc huỷ sửa', async () => {
-    const { view, fs } = await env({ [`${SD}/a.md`]: fz('washi', 'false', 'giữ') });
-    await view.wtFusenNew();
-    const before = [...fs.keys()].filter((p) => p.startsWith(`${SD}/`)).length;
-    eq(before, 2, 'đã tạo file mới');
-    view.contentEl.querySelector('.wt-fusen-input').fire('keydown', { key: 'Enter', ctrlKey: true });
-    await settle();
-    eq([...fs.keys()].filter((p) => p.startsWith(`${SD}/`)), [`${SD}/a.md`], 'fusen trống bị bỏ');
-    view.contentEl.querySelector('.wt-fusen-body').click();
-    const ta = view.contentEl.querySelector('.wt-fusen-input');
-    ta.value = 'sẽ bỏ';
-    ta.fire('keydown', { key: 'Escape' });
-    await settle();
-    eq(readFusen(fs.get(`${SD}/a.md`)).body, 'giữ', 'Esc không lưu');
-  });
-
-  await run('fusen: xoá có xác nhận và hoàn tác', async () => {
-    const orig = fz('matcha', 'false', 'sẽ xoá', 'mood: giữ\n');
-    const { view, j, fs } = await env({ [`${SD}/x.md`]: orig });
-    view.contentEl.querySelector('.wt-fusen-del').click();
-    ok(fs.has(`${SD}/x.md`), 'chưa xoá khi mới bấm');
-    ok(view.contentEl.textAll().includes('Xoá fusen này?'), 'hỏi xác nhận');
-    view.contentEl.querySelector('.wt-fusen-yes').click();
-    await settle();
-    ok(!fs.has(`${SD}/x.md`), 'đã xoá file');
-    flush(j);
-    ok(NOTICES.some((n) => n.frag && n.msg.includes('Đã xoá một fusen')), 'có thông báo hoàn tác');
-    await j.undo();
-    await view.wtReload();
-    eq(fs.get(`${SD}/x.md`), orig, 'hoàn tác khôi phục đúng nội dung và frontmatter');
-    eq(notes(view).length, 1, 'panel hiện lại fusen');
-  });
-
-  await run('fusen: thứ tự ghim trước rồi mới sửa gần nhất', async () => {
-    const files = {
-      [`${SD}/old.md`]: fz('washi', 'false', 'cũ'), [`${SD}/new.md`]: fz('washi', 'false', 'mới'),
-      [`${SD}/pin.md`]: fz('sora', 'true', 'ghim cũ'), [`${SD}/mid.md`]: fz('washi', 'false', 'giữa'),
-    };
-    const app0 = makeApp(Object.assign({}, FIXTURES, files));
-    const mt = { old: 1, mid: 2, new: 3, pin: 0 };
-    for (const k of Object.keys(mt)) app0.F(`${SD}/${k}.md`).stat = { mtime: mt[k] };
-    const plugin = new WashiTasks(app0);
-    await plugin.onload();
-    Object.assign(plugin.settings, { lastDay: today() });
-    const view = new WashiBoard({ app: app0 }, plugin);
-    await view.onOpen();
-    eq(notes(view).map((n) => n.dataset.path.split('/').pop()), ['pin.md', 'new.md', 'mid.md', 'old.md'], 'thứ tự');
-    eq(notes(view).map((n) => n.hasClass('is-alt')), [false, true, false, true], 'xoay xen kẽ');
-  });
-
-  await run('fusen: file đổi từ bên ngoài thì panel tự làm mới', async () => {
-    const { app, view, fs } = await env({ [`${SD}/a.md`]: fz('washi', 'false', 'bản đầu') });
-    ok(view.contentEl.textAll().includes('bản đầu'), 'hiện bản đầu');
-    fs.set(`${SD}/a.md`, fz('washi', 'false', 'bản ngoài'));
-    app.emit('modify', app.F(`${SD}/a.md`));
-    app.emit('modify', app.F(`${SD}/a.md`));
-    await new Promise((r) => setTimeout(r, 350));
-    ok(view.contentEl.textAll().includes('bản ngoài'), 'hiện bản mới sau khi debounce');
-    fs.set(`${SD}/b.md`, fz('sora', 'false', 'file mới'));
-    app.emit('create', app.F(`${SD}/b.md`));
-    await new Promise((r) => setTimeout(r, 350));
-    eq(notes(view).length, 2, 'file mới xuất hiện');
-    fs.delete(`${SD}/b.md`);
-    app.emit('delete', { path: `${SD}/b.md` });
-    await new Promise((r) => setTimeout(r, 350));
-    eq(notes(view).length, 1, 'file xoá biến mất');
-  });
-
-  await run('fusen: bấm ô tích ghi vào file; ẩn/hiện bằng phím s', async () => {
-    const { view, fs } = await env({ [`${SD}/a.md`]: fz('washi', 'false', '- [ ] một\n- [ ] hai') });
-    const body = view.contentEl.querySelector('.wt-fusen-body');
-    const b1 = body.createEl('input', { cls: 'task-list-item-checkbox', type: 'checkbox' });
-    const b2 = body.createEl('input', { cls: 'task-list-item-checkbox', type: 'checkbox' });
-    void b1;
-    body.fire('click', { target: b2 });
-    await settle();
-    eq(readFusen(fs.get(`${SD}/a.md`)).body, '- [ ] một\n- [x] hai', 'ô tích thứ 2 được đảo trong file');
-    ok(!view.contentEl.querySelector('.wt-fusen-input'), 'bấm ô tích không vào chế độ sửa');
-    document.activeElement = null;
-    const key = (k) => view.wtKey({ key: k, preventDefault() {} });
-    key('s');
-    await settle();
-    ok(!view.contentEl.querySelector('.wt-fusen'), 's ẩn panel');
-    eq(view.plugin.settings.stickyOpen, false, 'lưu trạng thái mở/đóng, giữ nguyên bên đã chọn');
-    eq(view.plugin.settings.stickySide, 'right', 'không ghi đè vị trí bằng hidden');
-    key('s');
-    await settle();
-    ok(!!view.contentEl.querySelector('.wt-fusen'), 's hiện lại panel');
-    ok(view.contentEl.querySelector('.wt-head-act').querySelector('.wt-fusen-btn'), 'có nút ở đầu bảng');
-    view.plugin.settings.stickySide = 'left';
-    view.wtRender();
-    eq(view.contentEl.querySelector('.wt-shell').children[0].hasClass('wt-fusen'), true, 'bên trái thì panel đứng trước');
-  });
-
-  await run('fusen: bố cục theo bề rộng pane (lề / ngăn kéo / ẩn)', async () => {
-    const L = (o) => fusenLayout(Object.assign({ side: 'right', open: true, width: 2000, pageMax: 1152 }, o));
-    eq(L({}).mode, 'wide', 'pane rộng: nằm ở lề');
-    eq(L({}).w, 360, 'chiều rộng bị chặn ở 360');
-    eq(L({ width: 1750 }).w, 267, 'lề 299 trừ khoảng cách 32');
-    eq(L({ width: 1700 }).mode, 'drawer', 'lề không đủ 260 + 32 thì thành ngăn kéo');
-    eq(L({ width: 900 }).mode, 'drawer', 'pane hẹp');
-    eq(L({ width: 1750, open: false }).mode, 'none', 'đã tắt');
-    eq(L({ side: 'hidden' }).mode, 'none', 'cài đặt ẩn');
-    eq(L({ side: 'hidden', width: 900 }).mode, 'none', 'ẩn cả khi hẹp');
-    eq(L({ width: 0 }).mode, 'wide', 'chưa đo được thì coi là rộng');
-
-    const { view } = await env({});
-    view.contentEl.clientWidth = 2000;
-    view.wtRender();
-    const shell = () => view.contentEl.querySelector('.wt-shell');
-    ok(shell().hasClass('is-fx-wide'), 'rộng: shell có is-fx-wide');
-    ok(shell().getAttr('style').includes('--wt-fx-w:360px'), 'đặt biến bề rộng');
-    ok(!!view.contentEl.querySelector('.wt-fusen-empty'), 'trống vẫn hiện lời nhắn');
-    ok(!!view.contentEl.querySelector('.wt-fusen-add'), 'trống vẫn có nút fusen mới');
-    view.contentEl.clientWidth = 1200;
-    view.wtFusenResize();
-    ok(shell().hasClass('is-fx-drawer'), 'thu hẹp: chuyển sang ngăn kéo');
-    ok(!shell().hasClass('is-fx-wide'), 'không còn is-fx-wide');
-    view.plugin.settings.stickySide = 'left';
-    view.contentEl.clientWidth = 2000;
-    view.wtFusenResize();
-    ok(shell().hasClass('is-fx-wide') && view.contentEl.querySelector('.wt-fusen').hasClass('is-left'), 'bên trái ở lề trái');
-    view.plugin.settings.stickySide = 'hidden';
-    view.wtRender();
-    ok(!view.contentEl.querySelector('.wt-fusen'), 'hidden: không có panel');
-  });
-
-  await run('fusen: cài đặt cũ stickySide=hidden được khôi phục một lần', async () => {
-    const { app } = await env({});
-    const p = new WashiTasks(app);
-    p.loadData = async () => ({ stickySide: 'hidden' });
-    await p.onload();
-    eq(p.settings.stickySide, 'right', 'đưa về bên phải');
-    eq(p.settings.stickyMig, true, 'đánh dấu đã chuyển');
-  });
-
-  await run('fusen: kế hoạch kéo thả giữ nhóm ghim ở đầu', async () => {
-    const I = (path, pinned, order = null) => ({ path, pinned, order });
-    const base = [I('a', true), I('b', false), I('c', false), I('d', false)];
-    const r1 = planFusenMove(base, 'd', 1);
-    eq(r1.list.map((x) => x.path), ['a', 'd', 'b', 'c'], 'đưa d lên dưới a');
-    eq(r1.list.map((x) => x.order), [1, 2, 3, 4], 'đánh số lại 1..n');
-    eq(r1.list[1].pinned, false, 'thả dưới tờ ghim, trên tờ thường: giữ không ghim');
-    const r2 = planFusenMove(base, 'c', 0);
-    eq([r2.list[0].path, r2.list[0].pinned], ['c', true], 'thả lên trên tờ ghim thì ghim');
-    ok(r2.changes.find((x) => x.path === 'c').pinChanged, 'ghi lại cờ ghim');
-    const r3 = planFusenMove(base, 'a', 3);
-    eq([r3.list[3].path, r3.list[3].pinned], ['a', false], 'kéo tờ ghim xuống cuối thì bỏ ghim');
-    eq(planFusenMove(base, 'b', 1).changes.length, 0, 'thả về chỗ cũ không ghi gì');
-    eq(planFusenMove(base, 'x', 0).changes.length, 0, 'tờ lạ bỏ qua');
-    const done = [I('a', false, 1), I('b', false, 2), I('c', false, 3)];
-    eq(planFusenMove(done, 'c', 1).changes.map((x) => x.path), ['c', 'b'], 'chỉ ghi các tờ đổi số');
-    const s = sortFusen([I('o2', false, 2), I('new', false), I('o1', false, 1), I('p', true, 9)]);
-    eq(s.map((x) => x.path), ['p', 'new', 'o1', 'o2'], 'ghim, rồi tờ chưa xếp, rồi theo order');
-    eq(readFusen(fz('washi', 'false', 'x', 'order: 3\n')).order, 3, 'đọc order');
-  });
-
-  await run('fusen: kéo thả trên panel ghi order vào file và hoàn tác một lần', async () => {
-    const { view, j, fs } = await env({
-      [`${SD}/a.md`]: fz('washi', 'false', 'tờ A', 'order: 1\n'),
-      [`${SD}/b.md`]: fz('sora', 'false', 'tờ B', 'order: 2\n'),
-      [`${SD}/c.md`]: fz('matcha', 'false', 'tờ C', 'order: 3\n'),
-    });
-    const order = () => [...notes(view)].map((n) => n.dataset.path.slice(-4, -3));
-    eq(order(), ['a', 'b', 'c'], 'thứ tự ban đầu');
-    ok([...notes(view)].every((n) => n.getAttr('draggable') === 'true'), 'mọi tờ kéo được');
-    const list = view.contentEl.querySelector('.wt-fusen-list');
-    const ns = [...notes(view)];
-    ns.forEach((n, k) => { n.getBoundingClientRect = () => ({ left: 0, top: k * 100, bottom: k * 100 + 80, width: 300, height: 80 }); });
-    const dt = { setData() {}, effectAllowed: '', dropEffect: '' };
-    ns[2].fire('dragstart', { dataTransfer: dt });
-    ok(ns[2].hasClass('is-lifting'), 'tờ đang kéo mờ đi');
-    list.fire('dragover', { clientY: 10, dataTransfer: dt });
-    ok(ns[0].hasClass('is-drop-before'), 'vạch thả trước tờ A');
-    list.fire('drop', { clientY: 10, dataTransfer: dt });
-    await settle();
-    eq(order(), ['c', 'a', 'b'], 'C lên đầu');
-    eq([readFusen(fs.get(`${SD}/c.md`)).order, readFusen(fs.get(`${SD}/a.md`)).order, readFusen(fs.get(`${SD}/b.md`)).order], [1, 2, 3], 'order ghi vào frontmatter');
-    eq(readFusen(fs.get(`${SD}/a.md`)).body, 'tờ A', 'thân không đổi');
-    flush(j);
-    await j.undo();
-    await view.wtReload();
-    eq([readFusen(fs.get(`${SD}/a.md`)).order, readFusen(fs.get(`${SD}/c.md`)).order], [1, 3], 'một lần hoàn tác trả lại cả lượt');
-  });
-
-  await run('fusen: Alt+mũi tên đổi chỗ bằng bàn phím, không tooltip trên tờ', async () => {
-    const { view, fs } = await env({
-      [`${SD}/a.md`]: fz('washi', 'false', 'tờ A', 'order: 1\n'),
-      [`${SD}/b.md`]: fz('sora', 'false', 'tờ B', 'order: 2\n'),
-    });
-    const body = notes(view)[1].querySelector('.wt-fusen-body');
-    body.fire('keydown', { key: 'ArrowUp', altKey: true });
-    await settle();
-    eq([...notes(view)].map((n) => n.dataset.path), [`${SD}/b.md`, `${SD}/a.md`], 'B lên trên');
-    eq(readFusen(fs.get(`${SD}/b.md`)).order, 1, 'ghi order');
-    const fus = view.contentEl.querySelector('.wt-fusen');
-    eq(fus.labels().filter((l) => l !== 'Ẩn fusen (s)'), [], 'không còn aria-label (tooltip) trên tờ fusen');
-    ok(fus.querySelector('.wt-fusen-del').textAll().includes('Xoá'), 'nút vẫn có tên cho trình đọc màn hình');
-    const add = view.contentEl.querySelector('.wt-fusen-add');
-    ok(add.textAll().includes('Viết fusen mới'), 'nút tạo mới');
-    ok(add.hasClass('c-matcha'), 'cờ nút mang màu của tờ sắp tạo (tờ thứ 3)');
   });
 
   await run('các bước: đổi chỗ trong file, dòng con đi theo', async () => {
@@ -1017,7 +754,7 @@ async function run(name, fn) {
     const key = (k) => view.contentEl.fire('keydown', { key: k });
     key('f');
     ok(view.contentEl.hasClass('wt-zen'), 'bật bằng f');
-    ok(!view.contentEl.querySelector('.wt-inbox') && !view.contentEl.querySelector('.wt-week') && !view.contentEl.querySelector('.wt-fusen'), 'ẩn phần khác');
+    ok(!view.contentEl.querySelector('.wt-inbox') && !view.contentEl.querySelector('.wt-week'), 'ẩn phần khác');
     ok(!!view.contentEl.querySelector('.wt-card-now'), 'còn thẻ Làm ngay');
     const inp = view.contentEl.querySelector('.wt-zen-input');
     inp.value = 'ý chợt đến';
@@ -1080,53 +817,9 @@ async function run(name, fn) {
     ok(NOTICES.slice(n0).some((n) => String(n.msg).includes('đã có đủ')), 'bấm lại không nhân đôi');
   });
 
-  await run('fusen: nút × ẩn panel cả ở lề (desktop) lẫn ngăn kéo', async () => {
-    const { view, plugin } = await env();
-    plugin.settings.stickyOpen = true;
-    view.wtRender();
-    const x = view.contentEl.querySelector('.wt-fusen-close');
-    ok(!!x, 'có nút ×');
-    x.click();
-    await settle();
-    eq(plugin.settings.stickyOpen, false, 'ở lề: ẩn panel');
-    ok(!view.contentEl.querySelector('.wt-fusen-close'), 'panel đã ẩn');
-    plugin.settings.stickyOpen = true;
-    view.wtFxs().drawer = true;
-    view.wtRender();
-    view.contentEl.querySelector('.wt-fusen-close').click();
-    await settle();
-    eq([view.wtFxs().drawer, plugin.settings.stickyOpen], [false, true], 'ngăn kéo: chỉ đóng ngăn kéo');
-  });
-
   await run('Ctrl+Enter lưu ở mọi ô nhiều dòng, kể cả khi bộ gõ đang ghép chữ', async () => {
     const { view, fs } = await env();
     const press = (el, extra = {}) => el.fire('keydown', Object.assign({ key: 'Enter', ctrlKey: true }, extra));
-    // fusen: bộ gõ tiếng Việt đang ghép chữ
-    await view.wtFusenNew();
-    const path = [...fs.keys()].find((p) => p.startsWith(`${SD}/`));
-    let ta = view.contentEl.querySelector('.wt-fusen-input');
-    ta.value = 'ghi chú tiếng Việt';
-    press(ta, { isComposing: true });
-    await settle();
-    ok(readFusen(fs.get(path)).body.startsWith('ghi chú tiếng Việt'), 'fusen: lưu dù isComposing');
-    ok(!view.contentEl.querySelector('.wt-fusen-input'), 'fusen: thoát chế độ sửa');
-    // fusen: popup gợi ý đang mở thì Ctrl+Enter vẫn lưu, không chèn gợi ý
-    view.wtFxs().edit = path; view.wtFusenRedraw();
-    ta = view.contentEl.querySelector('.wt-fusen-input');
-    ta.value = 'xem [[TASK';
-    ta.selectionStart = ta.value.length;
-    ta.fire('input', {});
-    press(ta);
-    await settle();
-    eq(readFusen(fs.get(path)).body.trim(), 'xem [[TASK', 'fusen: không chọn gợi ý khi Ctrl+Enter');
-    // qua Scope của view: Obsidian bắt Mod+Enter trước ô nhập
-    view.wtFxs().edit = path; view.wtFusenRedraw();
-    ta = view.contentEl.querySelector('.wt-fusen-input');
-    ta.value = 'qua scope';
-    ta.focus();
-    eq(view.scope.press({ key: 'Enter', ctrlKey: true, preventDefault() {} }), false, 'scope của bảng nhận Mod+Enter');
-    await settle();
-    eq(readFusen(fs.get(path)).body.trim(), 'qua scope', 'fusen: lưu qua scope');
     // Cuối ngày
     const f = view.contentEl.querySelector('.wt-eod .wt-field-input');
     f.value = 'dòng một\ndòng hai';
@@ -1511,7 +1204,7 @@ async function run(name, fn) {
   });
 
   await run('khởi tạo vault mới: tạo file mẫu còn thiếu, không ghi đè, bảng chạy ngay', async () => {
-    const app = makeApp({ '_templates/brainstorming.md': 'MẪU RIÊNG' });
+    const app = makeApp({ '_templates/task.md': FIXTURES['_templates/task.md'] });
     const plugin = new WashiTasks(app);
     await plugin.onload();
     plugin.settings.lastDay = today();
@@ -1523,7 +1216,7 @@ async function run(name, fn) {
     await settle();
     const fs = app.fsys;
     ok(fs.has('tasks/task-manager.md') && fs.has('_templates/task.md'), 'tạo task-manager.md và mẫu task');
-    eq(fs.get('_templates/brainstorming.md'), 'MẪU RIÊNG', 'không ghi đè file có sẵn');
+    eq(fs.get('_templates/task.md'), FIXTURES['_templates/task.md'], 'không ghi đè file có sẵn');
     const t = fs.get('tasks/task-manager.md');
     const same = (a, b) => a.replace(/^updated: .*$/m, '') === b.replace(/^updated: .*$/m, '');
     ok(same(serializeManager(t, parseManager(t)), t), 'file mẫu đọc rồi ghi lại không đổi');
@@ -1534,7 +1227,7 @@ async function run(name, fn) {
     const f = [...fs.keys()].find((k) => /^tasks\/items\/TASK-001\.md$/.test(k));
     ok(!!f, 'tạo task đầu tiên');
     const tx = fs.get(f);
-    ok(tx.includes('# TASK-001 – Việc đầu tiên') && tx.includes('](../task-manager.md)') && tx.includes('📓 Nhật ký') && !tx.includes('{{date'), `task từ mẫu mới:\n${tx}`);
+    ok(tx.includes('# TASK-001 – Việc đầu tiên') && tx.includes('](../task-manager.md)') && !tx.includes('{{date'), `task từ mẫu mới:\n${tx}`);
     const again = await plugin.initVault();
     eq(again.made, [], 'chạy lại không tạo gì');
     flush(plugin.j);
@@ -1546,7 +1239,7 @@ async function run(name, fn) {
     await plugin.onload();
     Object.assign(plugin.settings, { managerPath: 'Work/Board.md', tasksFolder: 'Work/Tasks', templatePath: 'Mẫu/task.md' });
     const r = await plugin.initVault();
-    eq(r.made, ['Work/Board.md', 'Mẫu/task.md', 'Mẫu/brainstorming.md'], 'đúng đường dẫn trong cài đặt');
+    eq(r.made, ['Work/Board.md', 'Mẫu/task.md'], 'đúng đường dẫn trong cài đặt');
     ok(app.fsys.get('Mẫu/task.md').includes('](../Board.md)'), 'link về bảng theo thư mục task');
     plugin.j.close();
     await plugin.j.undo();
