@@ -54,6 +54,13 @@ class WashiSettings extends PluginSettingTab {
         this.plugin.settings[key] = v.trim() || DEFAULTS[key];
         await this.plugin.saveSettings();
       }));
+    const num = (name, desc, key, after) => new Setting(containerEl).setName(name).setDesc(desc)
+      .addText((t) => t.setValue(String(this.plugin.settings[key])).onChange(async (v) => {
+        const n = parseInt(v, 10);
+        this.plugin.settings[key] = Number.isFinite(n) && n >= 0 ? n : DEFAULTS[key];
+        await this.plugin.saveSettings();
+        if (after) after();
+      }));
     text('File quản lý task', 'Bảng đọc và ghi vào file này.', 'managerPath');
     text('Thư mục task', 'Nơi tạo các file TASK-xxx.md mới.', 'tasksFolder');
     text('Template task', 'File mẫu dùng khi tạo task mới.', 'templatePath');
@@ -82,28 +89,13 @@ class WashiSettings extends PluginSettingTab {
         this.plugin.settings.types = list.length ? list : DEFAULTS.types.slice();
         await this.plugin.saveSettings();
       }));
-    new Setting(containerEl).setName('Giữ việc đã xong trên bảng')
-      .setDesc('Số ngày. Việc xong lâu hơn được chuyển sang done-log.md khi bắt đầu ngày mới.')
-      .addText((t) => t.setValue(String(this.plugin.settings.doneKeepDays)).onChange(async (v) => {
-        const n = parseInt(v, 10);
-        this.plugin.settings.doneKeepDays = Number.isFinite(n) && n >= 0 ? n : DEFAULTS.doneKeepDays;
-        await this.plugin.saveSettings();
-      }));
-    new Setting(containerEl).setName('Sức trong ngày')
-      .setDesc('Số bước bạn thường làm được trong một ngày. Khi Làm ngay + Hôm nay còn nhiều bước hơn, bảng nhắc nhẹ. 0 để tắt.')
-      .addText((t) => t.setValue(String(this.plugin.settings.dayCapacity)).onChange(async (v) => {
-        const n = parseInt(v, 10);
-        this.plugin.settings.dayCapacity = Number.isFinite(n) && n >= 0 ? n : DEFAULTS.dayCapacity;
-        await this.plugin.saveSettings();
-        this.plugin.refreshViews();
-      }));
-    new Setting(containerEl).setName('Sao lưu tự động')
-      .setDesc('Số ngày giữ bản sao lưu. Trước khi ghi một file, plugin chép bản cũ vào thư mục sao lưu (mỗi file nhiều nhất một bản mỗi 5 phút). 0 để tắt. Khôi phục bằng lệnh "Khôi phục file đang mở từ bản sao lưu".')
-      .addText((t) => t.setValue(String(this.plugin.settings.backupDays)).onChange(async (v) => {
-        const n = parseInt(v, 10);
-        this.plugin.settings.backupDays = Number.isFinite(n) && n >= 0 ? n : DEFAULTS.backupDays;
-        await this.plugin.saveSettings();
-      }));
+    num('Giữ việc đã xong trên bảng', 'Số ngày. Việc xong lâu hơn được chuyển sang done-log.md khi bắt đầu ngày mới.', 'doneKeepDays');
+    num('Sức trong ngày',
+      'Số bước bạn thường làm được trong một ngày. Khi Làm ngay + Hôm nay còn nhiều bước hơn, bảng nhắc nhẹ. 0 để tắt.',
+      'dayCapacity', () => this.plugin.refreshViews());
+    num('Sao lưu tự động',
+      'Số ngày giữ bản sao lưu. Trước khi ghi một file, plugin chép bản cũ vào thư mục sao lưu (mỗi file nhiều nhất một bản mỗi 5 phút). 0 để tắt. Khôi phục bằng lệnh "Khôi phục file đang mở từ bản sao lưu".',
+      'backupDays');
     text('Thư mục sao lưu', 'Thư mục bắt đầu bằng dấu chấm sẽ ẩn khỏi danh sách file của Obsidian.', 'backupFolder');
     new Setting(containerEl).setName('Giao diện')
       .setDesc('Tự động theo theme của Obsidian, hoặc luôn sáng, luôn tối.')
@@ -344,7 +336,7 @@ module.exports = class WashiTasks extends Plugin {
     const dest = `${destFolder}/${f.name}`;
     if (f.path === dest) return f;
     if (this.app.vault.getAbstractFileByPath(dest)) { new Notice(`Đã có ${dest}, không chuyển ${f.name}.`); return null; }
-    if (!this.app.vault.getAbstractFileByPath(destFolder)) await this.app.vault.createFolder(destFolder);
+    if (!this.app.vault.getAbstractFileByPath(destFolder)) await (this.j ? this.j.ensureFolder(destFolder) : this.app.vault.createFolder(destFolder));
     const oldDir = dirOf(f.path);
     const oldPath = f.path;
     if (this.j) await this.j.snap(f);
@@ -397,19 +389,16 @@ module.exports = class WashiTasks extends Plugin {
 
   async createTaskFile(title, model) {
     const folder = normalizePath(this.settings.tasksFolder);
-    if (!this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
+    if (!this.app.vault.getAbstractFileByPath(folder)) await (this.j ? this.j.ensureFolder(folder) : this.app.vault.createFolder(folder));
     const id = this.nextTaskId(model);
 
     const type = (this.settings.types && this.settings.types[0]) || DEFAULTS.types[0];
     const tpl = this.app.vault.getAbstractFileByPath(normalizePath(this.settings.templatePath));
-    let content;
-    {
-      const raw = tpl instanceof TFile ? await this.app.vault.read(tpl) : starterTask(Object.assign({}, this.settings, { types: [type] }));
-      content = raw
-        .replace(/TASK-XXX/g, id)
-        .replace(/\{\{date(?::[^}]*)?\}\}/g, today())
-        .replace(/^(#\s+TASK-\d+\s*[–—-]\s*).*$/m, `$1${title}`);
-    }
+    const raw = tpl instanceof TFile ? await this.app.vault.read(tpl) : starterTask(Object.assign({}, this.settings, { types: [type] }));
+    const content = raw
+      .replace(/TASK-XXX/g, id)
+      .replace(/\{\{date(?::[^}]*)?\}\}/g, today())
+      .replace(/^(#\s+TASK-\d+\s*[–—-]\s*).*$/m, `$1${title}`);
     const file = await this.app.vault.create(`${folder}/${id}.md`, content);
     if (this.j) this.j.created(file.path);
     return file;

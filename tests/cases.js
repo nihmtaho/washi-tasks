@@ -1556,6 +1556,87 @@ async function run(name, fn) {
     ok(app.fsys.get(f.path).includes('🔗 Liên kết') && app.fsys.get(f.path).includes('# TASK-001 – Không mẫu'), 'không có mẫu thì dùng mẫu dựng sẵn đầy đủ');
   });
 
+  await run('mở lại việc đã xong từ danh sách Đã xong', async () => {
+    const { view, j, fs } = await env();
+    await view.wtComplete('TASK-002');
+    await settle();
+    flush(j);
+    ok(fs.has('tasks/items/archived/TASK-002.md'), 'đã vào lưu trữ');
+    const reopen = view.contentEl.querySelectorAll('.wt-chip').find((b) => b.text === 'mở lại');
+    ok(!!reopen, 'có nút mở lại');
+    reopen.click();
+    await settle();
+    eq(laneOf(view.model, 'TASK-002'), 'todo', 'trở lại Chờ làm');
+    ok(fs.has('tasks/items/TASK-002.md') && !fs.has('tasks/items/archived/TASK-002.md'), 'file về chỗ cũ');
+    ok(/status: Todo/.test(fs.get('tasks/items/TASK-002.md')), 'file ghi Todo');
+    flush(j);
+    await j.undo();
+    await view.wtReload();
+    ok(!view.model.tasks.has('TASK-002'), 'hoàn tác gỡ khỏi bảng');
+    ok(view.model.done.some((d) => d.id === 'TASK-002'), 'hoàn tác đưa lại Đã xong');
+    ok(fs.has('tasks/items/archived/TASK-002.md'), 'hoàn tác chuyển file lại lưu trữ');
+  });
+
+  await run('menu ⋯ chuyển việc sang Bị chặn rồi hoàn tác', async () => {
+    const { view, j, fs } = await env();
+    const card = view.contentEl.querySelector('.wt-card[data-key="TASK-002"]');
+    card.querySelector('.wt-more').click();
+    const menu = Menu.last;
+    const item = menu && menu.items.find((x) => x.title === 'Chuyển sang Bị chặn');
+    ok(!!item, 'menu có mục chuyển làn');
+    item.cb();
+    await settle();
+    eq(laneOf(view.model, 'TASK-002'), 'blocked', 'sang Bị chặn');
+    ok(/status: Blocked/.test(fs.get('tasks/items/TASK-002.md')), 'file ghi Blocked');
+    flush(j);
+    await j.undo();
+    await view.wtReload();
+    eq(laneOf(view.model, 'TASK-002'), 'todo', 'hoàn tác về Chờ làm');
+    ok(view.model.today.includes('TASK-002'), 'hoàn tác trả lại Hôm nay');
+  });
+
+  await run('nguồn: thêm link web, sửa, xoá và hoàn tác', async () => {
+    const { view, j, fs } = await env();
+    const count = () => parseManager(fs.get(MGR)).sources.length;
+    const before = count();
+    await view.wtAddSource('https://example.com/a?x=1');
+    await settle();
+    eq(count(), before + 1, 'thêm một nguồn');
+    ok(fs.get(MGR).includes('> - [example.com](https://example.com/a?x=1)'), 'ghi link dạng markdown');
+    flush(j);
+    const item = () => [...view.contentEl.querySelectorAll('.wt-src-item')].pop();
+    item().querySelectorAll('.wt-chip').find((b) => b.text === 'sửa').click();
+    const input = view.contentEl.querySelector('.wt-inline');
+    ok(!!input, 'mở ô sửa nguồn');
+    input.value = '[example.com](https://example.com/b)';
+    input.fire('keydown', { key: 'Enter' });
+    await settle();
+    eq(count(), before + 1, 'sửa không đổi số nguồn');
+    ok(fs.get(MGR).includes('https://example.com/b'), 'ghi nội dung mới');
+    flush(j);
+    item().querySelectorAll('.wt-chip').find((b) => b.text === 'xoá').click();
+    await settle();
+    eq(count(), before, 'xoá nguồn');
+    flush(j);
+    await j.undo();
+    await view.wtReload();
+    ok(view.model.sources.some((s) => s.includes('https://example.com/b')), 'hoàn tác trả lại nguồn đã xoá');
+  });
+
+  await run('lệnh chuyển task đã xong vào lưu trữ và sửa link', async () => {
+    const mgr = `---\nupdated: ${today()}\n---\n# Bảng\n\n> [!success]- ✅ Đã xong\n> - [x] ~~[TASK-020 – Việc xong](items/TASK-020.md)~~ · ${today()}\n`;
+    const { plugin, fs } = await env({
+      [MGR]: mgr,
+      'tasks/items/TASK-020.md': '---\nid: TASK-020\nstatus: Done\n---\n# TASK-020 – Việc xong\n',
+      'tasks/items/TASK-021.md': '---\nid: TASK-021\nstatus: Todo\n---\n# TASK-021 – Việc mở\n',
+    });
+    await plugin.archiveAllDone();
+    await settle();
+    ok(fs.has('tasks/items/archived/TASK-020.md') && !fs.has('tasks/items/TASK-020.md'), 'file Done vào lưu trữ');
+    ok(fs.has('tasks/items/TASK-021.md'), 'file Todo giữ nguyên');
+    ok(fs.get(MGR).includes('](items/archived/TASK-020.md)'), 'link trong bảng được sửa');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi

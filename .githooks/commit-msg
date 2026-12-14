@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+# Enforce the Conventional Commits subject recorded in docs/GIT.md.
+set -eu
+message=${1:?commit-msg: message file missing}
+subject=$(awk '!/^#/ && NF { sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print; exit }' "$message")
+
+case "$subject" in
+  'Merge '* | 'Revert '* | 'Reapply '* | 'amend!'* | 'fixup!'* | 'squash!'*) exit 0 ;;
+esac
+
+if ! printf '%s\n' "$subject" |
+  grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([A-Za-z0-9._/-]+\))?!?: [a-z0-9][^.]*$'; then
+  printf 'commit-msg: expected "type(scope): lower-case subject", got: %s\n' "${subject:-<empty>}" >&2
+  exit 1
+fi

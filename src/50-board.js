@@ -318,13 +318,18 @@ class WashiBoard extends ItemView {
     const plan = this.wtPlanMove(d, back);
     return this.wtCommit((m) => {
       m.done = m.done.filter((x) => x !== d);
-      const key = d.id && !m.tasks.has(d.id) ? d.id : `note-r${Date.now()}`;
-      m.tasks.set(key, { key, id: d.id, title: d.title, path: plan.path, urgent: false, due: '', waiting: '' });
-      m.lanes.todo.unshift(key);
+      m.lanes.todo.unshift(this.wtRestoredTask(m, d, plan.path));
     }, async () => {
       await this.wtSync(d, { status: 'Todo' }, (o) => { delete o.done; });
       if (plan.go) await this.plugin.moveTaskFile(plan.f, plan.dest);
     }, `Đã mở lại ${d.id || 'việc'}.`);
+  }
+
+  /* Đưa một mục Đã xong trở lại bảng: dùng lại mã cũ nếu chưa có task cùng mã. */
+  wtRestoredTask(m, d, path) {
+    const key = d.id && !m.tasks.has(d.id) ? d.id : `note-r${Date.now()}`;
+    m.tasks.set(key, { key, id: d.id, title: d.title, path, urgent: false, due: '', waiting: '' });
+    return key;
   }
 
   wtEdit(key, patch) {
@@ -450,7 +455,26 @@ class WashiBoard extends ItemView {
       wtLabelBtn(hact, 'minimize-2', 'Thoát tập trung', 'wt-btn wt-btn-quiet wt-zen-exit', () => this.wtSetZen(false));
       this.wtDrawZen(page);
     } else {
-    root.removeClass('wt-zen');
+      this.wtDrawBoard(page, shell, hact, lay);
+    }
+
+    if (root.querySelector) {
+      if (this.editReq) {
+        const r = this.editReq;
+        this.editReq = null;
+        const el = root.querySelector(`[data-key="${r.key}"] [data-edit="${r.field}"]`);
+        if (el) el.click();
+      } else if (this.refocus) {
+        const el = root.querySelector(this.refocus);
+        if (el) el.focus();
+      }
+    }
+    this.refocus = null;
+  }
+
+  /* Vẽ bảng đầy đủ (không ở chế độ tập trung). */
+  wtDrawBoard(page, shell, hact, lay) {
+    this.contentEl.removeClass('wt-zen');
     wtIconBtn(hact, 'focus', 'Chế độ tập trung (f)', 'wt-zen-btn', () => this.wtSetZen(true), 'target');
     const fxOn = lay.mode === 'wide' || (lay.mode === 'drawer' && this.wtFxs().drawer);
     const fb = wtIconBtn(hact, 'sticky-note', fxOn ? 'Ẩn fusen (s)' : 'Hiện fusen (s)', 'wt-fusen-btn' + (fxOn ? ' is-on' : ''), () => this.wtFusenToggle(), 'file-text');
@@ -481,20 +505,6 @@ class WashiBoard extends ItemView {
     });
     page.createEl('p', { cls: 'wt-version', text: `Washi Tasks v${(this.plugin.manifest && this.plugin.manifest.version) || ''}` });
     this.wtDrawFusen(shell, page, lay);
-    }
-
-    if (root.querySelector) {
-      if (this.editReq) {
-        const r = this.editReq;
-        this.editReq = null;
-        const el = root.querySelector(`[data-key="${r.key}"] [data-edit="${r.field}"]`);
-        if (el) el.click();
-      } else if (this.refocus) {
-        const el = root.querySelector(this.refocus);
-        if (el) el.focus();
-      }
-    }
-    this.refocus = null;
   }
 
   wtDrawNow(parent) {
@@ -594,10 +604,8 @@ class WashiBoard extends ItemView {
           const d = m.done.find((y) => y === x.doneRef || (x.id && y.id === x.id));
           if (!d) continue;
           m.done = m.done.filter((y) => y !== d);
-          const key = d.id && !m.tasks.has(d.id) ? d.id : `note-r${Date.now()}`;
           const back = this.wtPlanMove(d, this.wtInArchive(x.path) ? this.s.tasksFolder : null);
-          m.tasks.set(key, { key, id: d.id, title: d.title, path: back.path, urgent: false, due: '', waiting: '' });
-          m.lanes[x.file].unshift(key);
+          m.lanes[x.file].unshift(this.wtRestoredTask(m, d, back.path));
           if (back.go) moves.push(back);
           continue;
         }
@@ -1249,9 +1257,8 @@ class WashiBoard extends ItemView {
       b.dataset.edit = 'due';
       b.onclick = () => this.wtInline(b, t.due, (v) => this.wtEdit(t.key, { due: v }), { type: 'date', allowEmpty: true });
     }
-    const inf = from !== 'now' && this.info.get(t.key);
-    if (inf && inf.steps.length) meta.createSpan({ cls: 'wt-stepcount', text: `${inf.steps.filter((x) => x.done).length}/${inf.steps.length} bước` });
     const tinf = this.info.get(t.key);
+    if (from !== 'now' && tinf && tinf.steps.length) meta.createSpan({ cls: 'wt-stepcount', text: `${tinf.steps.filter((x) => x.done).length}/${tinf.steps.length} bước` });
     const rp = tinf && repeatText(tinf.repeat);
     if (rp) meta.createSpan({ cls: 'wt-repeat', text: `↻ ${rp}` });
     if (tinf && tinf.tags && tinf.tags.length) {
