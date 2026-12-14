@@ -962,9 +962,8 @@ class WashiBoard extends ItemView {
     const dl = sec.createEl('dl');
     const rows = [
       [['j', 'k'], 'chọn việc kế tiếp, việc trước đó'], [['Enter'], 'xem chi tiết việc đang chọn'], [['x'], 'đóng dấu xong'],
-      [['n'], 'đưa lên Làm ngay'], [['t'], 'thêm vào hoặc bỏ khỏi Hôm nay'], [['b'], 'chuyển sang Bị chặn'],
-      [['g'], 'bật hoặc tắt gấp'], [['e'], 'sửa tên'], [['i'], 'ghi vào Inbox'], [['a'], 'thêm task mới'],
-      [['u', 'Ctrl+Z'], 'hoàn tác thao tác vừa rồi'], [['f'], 'bật hoặc tắt chế độ tập trung'], [['d'], 'kết thúc ngày'], [['?'], 'ẩn bảng phím tắt'],
+      [['i'], 'ghi vào Inbox'], [['u', 'Ctrl+Z'], 'hoàn tác thao tác vừa rồi'], [['f'], 'bật hoặc tắt chế độ tập trung'],
+      [['d'], 'kết thúc ngày'], [['?'], 'xem hoặc ẩn bảng phím tắt'],
     ];
     for (const [keys, what] of rows) {
       const row = dl.createDiv({ cls: 'wt-keys-row' });
@@ -1166,11 +1165,7 @@ class WashiBoard extends ItemView {
     const meta = parent.createDiv({ cls: 'wt-meta' });
     if (t.urgent) meta.createSpan({ cls: 'wt-urgent', text: 'gấp' });
     const req = this.editReq && this.editReq.key === t.key ? this.editReq.field : '';
-    if (laneOf(this.model, t.key) === 'blocked') {
-      const w = meta.createEl('button', { cls: 'wt-chip', text: t.waiting ? `chờ ${t.waiting}` : 'chờ ai / cái gì?' });
-      w.dataset.edit = 'waiting';
-      w.onclick = () => this.wtInline(w, t.waiting, (v) => this.wtEdit(t.key, { waiting: v }), { allowEmpty: true, placeholder: 'Chờ ai / cái gì' });
-    } else if (t.due || req === 'due') {
+    if (laneOf(this.model, t.key) !== 'blocked' && (t.due || req === 'due')) {
       const dt = dueText(t.due) || { text: 'đặt hạn' };
       const b = meta.createEl('button', { cls: 'wt-chip wt-due' + (dt.late ? ' is-late' : ''), text: dt.text, attr: { title: 'Bấm để đổi hạn' } });
       b.dataset.edit = 'due';
@@ -1178,15 +1173,6 @@ class WashiBoard extends ItemView {
     }
     const tinf = this.info.get(t.key);
     if (from !== 'now' && tinf && tinf.steps.length) meta.createSpan({ cls: 'wt-stepcount', text: `${tinf.steps.filter((x) => x.done).length}/${tinf.steps.length} bước` });
-    const rp = tinf && repeatText(tinf.repeat);
-    if (rp) meta.createSpan({ cls: 'wt-repeat', text: `↻ ${rp}` });
-    if (tinf && tinf.tags && tinf.tags.length) {
-      const tg = tinf.tags;
-      meta.createSpan({
-        cls: 'wt-tags-mini', attr: { title: tg.map((x) => `#${x}`).join(' ') },
-        text: tg.slice(0, 2).map((x) => `#${x}`).join(' ') + (tg.length > 2 ? ` +${tg.length - 2}` : ''),
-      });
-    }
     if (!meta.childElementCount) meta.remove();
   }
 

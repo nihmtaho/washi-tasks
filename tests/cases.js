@@ -160,6 +160,9 @@ async function run(name, fn) {
     key('?');
     ok(!!view.contentEl.querySelector('.wt-head-act .wt-pop'), '? mở popover phím tắt cạnh nút trên đầu trang');
     ok(view.contentEl.querySelector('.wt-keys-btn').getAttr('aria-expanded') === 'true', 'nút phím tắt báo đang mở');
+    const keysText = view.contentEl.querySelector('.wt-keys').textAll();
+    ok(['j', 'k', 'Enter', 'x', 'i', 'u', 'f', 'd', '?'].every((k) => keysText.includes(k)), 'bảng phím tắt còn phím lõi');
+    ok(!keysText.includes('fusen') && !keysText.includes('thêm task mới') && !keysText.includes('đưa lên Làm ngay'), 'đã bỏ phím phụ khỏi bảng');
     document.activeElement = null;
     key('Escape');
     ok(!view.contentEl.querySelector('.wt-pop'), 'Esc đóng popover');
@@ -535,12 +538,51 @@ async function run(name, fn) {
     ok(fs.get('tasks/items/TASK-002.md').includes('# TASK-002 – Tên task văn phòng'), 'thân file không đổi');
   });
 
-  await run('thẻ trên bảng: hiện tối đa 2 tag rồi +n', async () => {
-    const src = FIXTURES['tasks/items/TASK-001.md'].replace('created: 2026-12-11\n---', 'created: 2026-12-11\ntags:\n  - a\n  - b\n  - c\n---');
+  await run('thẻ trên bảng gọn: không tag, lặp lại hay chip chờ', async () => {
+    const src = FIXTURES['tasks/items/TASK-001.md'].replace('created: 2026-12-11\n---', 'created: 2026-12-11\ntags:\n  - a\n  - b\nrepeat: daily\n---');
     const { view } = await env({ 'tasks/items/TASK-001.md': src });
-    const mini = view.contentEl.querySelector('.wt-tags-mini');
-    ok(!!mini, 'có tag trên thẻ');
-    eq(mini.text, '#a #b +1', 'tối đa 2 tag rồi +n');
+    const card = view.contentEl.querySelector('.wt-card[data-key="TASK-001"]');
+    ok(!!card, 'có thẻ TASK-001');
+    ok(!card.querySelector('.wt-tags-mini') && !card.querySelector('.wt-repeat'), 'không còn tag/lặp lại trên thẻ');
+    ok(!card.textAll().includes('#a') && !card.textAll().includes('↻'), 'không hiện tag/lặp lại');
+    await view.wtMove('TASK-002', 'today', 'blocked', 0);
+    await settle();
+    const blocked = view.contentEl.querySelector('.wt-card[data-key="TASK-002"]');
+    ok(!blocked.querySelector('[data-edit="waiting"]') && !blocked.textAll().includes('chờ ai'), 'không còn chip chờ trên thẻ');
+    view.wtOpenDetail(view.model.tasks.get('TASK-002'));
+    await view.detail.wtRefresh();
+    ok(!!view.detail.contentEl.querySelectorAll('button').find((b) => b.text === 'chờ ai / cái gì?'), 'vẫn sửa chờ trong hộp chi tiết');
+    view.detail.close();
+  });
+
+  await run('hộp chi tiết: metadata và Xong khi nằm trong Chi tiết khác gập sẵn', async () => {
+    const t2 = FIXTURES['tasks/items/TASK-002.md']
+      .replace(/^(type:.*)$/m, '$1\nrepeat: weekly')
+      .replace('created: 2026-12-11\n---', 'created: 2026-12-11\ntags:\n  - hoc\n---');
+    const { view, fs } = await env({ 'tasks/items/TASK-002.md': t2 });
+    view.wtOpenDetail(view.model.tasks.get('TASK-002'));
+    const md = view.detail;
+    await md.wtRefresh();
+    const more = md.contentEl.querySelector('details.wt-d-more');
+    ok(!!more && !more.open, 'Chi tiết khác gập sẵn');
+    eq(more.querySelector('summary').text, 'Chi tiết khác', 'đúng nhãn');
+    ok(!!more.querySelector('.wt-d-tags') && !!more.querySelector('.wt-d-parent') && !!more.querySelector('.wt-repeat-chip'), 'tag/task cha/lặp lại nằm trong fold');
+    ok(!!more.querySelector('.wt-d-goals') || more.textAll().includes('Chưa ghi khi nào'), 'Xong khi nằm trong fold');
+    ok(md.contentEl.querySelectorAll('button').find((b) => b.text === 'Office'), 'loại vẫn có trong fold');
+    ok(!!more.querySelectorAll('button').find((b) => b.text === '+ domain'), 'domain vẫn có trong fold');
+    more.open = true; more.fire('toggle');
+    md.wtDraw();
+    const more2 = md.contentEl.querySelector('details.wt-d-more');
+    ok(!!more2 && more2.open, 'nhớ trạng thái mở khi vẽ lại');
+    more2.querySelector('.wt-tag-add').click();
+    const input = md.contentEl.querySelector('.wt-d-tag-input');
+    ok(!!input && md.contentEl.querySelector('details.wt-d-more').contains(input), 'ô thêm tag nằm trong fold');
+    input.value = 'moi';
+    input.fire('keydown', { key: 'Enter' });
+    await settle();
+    ok(/tags:\n  - hoc\n  - moi\n/.test(fs.get('tasks/items/TASK-002.md')), 'sửa tag trong fold ghi đúng file');
+    ok(md.contentEl.querySelector('details.wt-d-more').open, 'vẫn mở sau khi ghi');
+    md.close();
   });
 
   await run('hộp chi tiết: panel Nhật ký thêm, sửa, xoá và hoàn tác', async () => {
@@ -711,7 +753,11 @@ async function run(name, fn) {
     const t2 = FIXTURES['tasks/items/TASK-002.md'].replace(/^(type:.*)$/m, '$1\nrepeat: weekly');
     const { view, plugin, j, fs } = await env({ 'tasks/items/TASK-002.md': t2 });
     const mgr = fs.get(MGR);
-    ok(view.contentEl.textAll().includes('↻ hằng tuần'), 'thẻ hiện ↻ hằng tuần');
+    ok(!view.contentEl.textAll().includes('↻ hằng tuần'), 'thẻ không còn hiện ↻');
+    view.wtOpenDetail(view.model.tasks.get('TASK-002'));
+    await view.detail.wtRefresh();
+    ok(view.detail.contentEl.querySelector('.wt-repeat-chip').textAll().includes('↻ hằng tuần'), 'chi tiết vẫn hiện ↻ hằng tuần');
+    view.detail.close();
     const nid = plugin.nextTaskId(view.model);
     await view.wtComplete('TASK-002');
     await settle();

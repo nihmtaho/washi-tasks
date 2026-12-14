@@ -652,6 +652,10 @@
 .wt .wt-d-co .wt-d-hint { margin-top: .35rem; }
 .wt .wt-d-other { margin-top: 1.5rem; font-size: .875rem; color: var(--wt-ink-soft); }
 .wt .wt-d-other summary { cursor: pointer; }
+.wt .wt-d-more { margin-top: 1.5rem; }
+.wt .wt-d-more > summary { cursor: pointer; font-size: .875rem; color: var(--wt-ink-soft); }
+.wt .wt-d-more-body { margin-top: .75rem; }
+.wt .wt-d-more-meta { margin-bottom: .5rem; }
 .wt .wt-d-domedit { display: flex; flex-direction: column; gap: .2rem; min-width: min(100%, 22rem); }
 .wt .wt-d-resolved { display: flex; align-items: center; gap: .35rem; font-size: .8125rem; color: var(--wt-ink-soft); }
 .wt .wt-d-resolved.is-ok { color: var(--wt-copper-ink); }
@@ -912,7 +916,6 @@
 .wt button.wt-tag-add { height: auto; padding: 0; border: 0; background: transparent; box-shadow: none; font: inherit; font-size: .8125rem; font-style: italic; color: var(--wt-ink-soft); cursor: pointer; }
 .wt button.wt-tag-add:hover { color: var(--wt-copper-ink); }
 .wt input.wt-d-tag-input { width: 9rem; font-size: .875rem; }
-.wt .wt-tags-mini { color: var(--wt-ink-soft); }
 
 @media (max-width: 760px) {
   .wt.wt-modal .modal-content { overflow-y: auto; }
@@ -983,8 +986,8 @@
 .wt .wt-card.has-due-today::after { background: transparent; box-shadow: inset 0 0 0 1px var(--wt-copper); }
 .wt .wt-card-now.has-due-late::after,
 .wt .wt-card-now.has-due-today::after { top: .2rem; height: 1.6rem; }
-.wt .wt-repeat, .wt .wt-repeat-chip.is-on { color: var(--wt-copper-ink); font-variant-numeric: tabular-nums; }
-.wt-dark .wt-repeat, .wt-dark .wt-repeat-chip.is-on, .wt-dark .wt-nudge-go { color: var(--wt-copper); }
+.wt .wt-repeat-chip.is-on { color: var(--wt-copper-ink); font-variant-numeric: tabular-nums; }
+.wt-dark .wt-repeat-chip.is-on, .wt-dark .wt-nudge-go { color: var(--wt-copper); }
 
 /* ================= 0.14: hẹn giờ gắn với bước ================= */
 .wt .wt-timer-step { color: var(--wt-ink); font-weight: 500; }

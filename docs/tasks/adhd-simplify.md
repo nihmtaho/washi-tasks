@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_adhd-simplify.md
 ---
 # Tinh gọn Washi Tasks cho người ADHD
 
-Stopped at: T3 xong; chuẩn bị làm T4.
+Stopped at: T4 xong; chuẩn bị làm T5.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/adhd-simplify.md docs/plans/2026-12-15_adhd-simplify.md docs/tasks/adhd-simplify.md docs/PROJECT.md`.
@@ -24,7 +24,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/50-board.js`, `src/52-day.js`, `src/76-eod.js`, `src/00-header.js`, `src/80-plugin.js`, `styles.css`, `tests/cases.js`
       Depends on: T2
       Detail: [T3](../plans/2026-12-15_adhd-simplify.md#task-3)
-- [ ] **T4 — Làm sạch thẻ và hộp chi tiết**
+- [x] **T4 — Làm sạch thẻ và hộp chi tiết**
       Done means: thẻ không còn tag/lặp lại/chờ; modal gom type/domain/tag/task cha/lặp lại/Xong khi vào `<details class="wt-d-more">` đóng sẵn và sửa được sau khi mở fold; bảng phím tắt chỉ còn phím lõi; suite xanh.
       Touches: `src/50-board.js`, `src/70-modal.js`, `src/73-modal-pickers.js`, `styles.css`, `tests/cases.js`
       Depends on: T3
