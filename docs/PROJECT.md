@@ -35,6 +35,7 @@ updated: 2026-12-13
 | Ngày mới, Kết thúc ngày 60 giây, `daily-log.md` và `done-log.md` | done | | [CHANGELOG](../CHANGELOG.md) |
 | Ghi nhanh vào Inbox từ mọi nơi, gồm cả đoạn đang chọn | done | | [CHANGELOG](../CHANGELOG.md) |
 | Phát hành theo tag: `bump.py`, `build.py --release`, CI và GitHub Release | done | | [RELEASE.md](RELEASE.md) · [CHANGELOG](../CHANGELOG.md) |
+| Tinh gọn cho người ADHD: bỏ fusen/brainstorming/nguồn/sức trong ngày/đếm ngược, gập metadata, báo hết giờ, ngày mới tự chọn việc | in progress | T2 xong | [spec](specs/adhd-simplify.md) · [task](tasks/adhd-simplify.md) |
 
 ## Decisions
 - Markdown trong vault là nguồn dữ liệu duy nhất; không có database, để Obsidian Sync/iCloud/git tiếp tục là cách đồng bộ.
