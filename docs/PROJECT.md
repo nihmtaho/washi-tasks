@@ -53,6 +53,6 @@ updated: 2026-12-15
 
 ## Next
 1. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
-2. Cài bản 1.1.0 vào vault `nihmtaho-vault` và chạy thử trên Obsidian thật (gồm lọc Backlog, thông báo hết giờ và thanh trạng thái), rồi ghi lại kết quả; hiện chỉ có test bằng mock.
+2. Cài bản 0.19.0 vào vault `nihmtaho-vault` và chạy thử trên Obsidian thật (gồm lọc Backlog, thông báo hết giờ và thanh trạng thái), rồi ghi lại kết quả; hiện chỉ có test bằng mock.
 3. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
 4. Cân nhắc bỏ làn "Đang làm" nếu vẫn thấy trùng với Làm ngay (spec `docs/specs/adhd-simplify.md` để ngoài phạm vi); cần migration trạng thái trước khi sửa.
