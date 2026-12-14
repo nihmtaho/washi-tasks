@@ -1,5 +1,8 @@
 /* Giả lập đủ phần Obsidian API mà plugin dùng, để chạy test bằng node. */
 const NOTICES = [];
+const NOTIFICATIONS = [];
+function Notification(title, opts) { NOTIFICATIONS.push({ title, body: opts && opts.body }); }
+Notification.permission = 'granted';
 const document = { body: null, activeElement: null };
 const window = { innerWidth: 1600, innerHeight: 900, setInterval: () => 0, open() {}, matchMedia: () => ({ matches: true }) };
 
@@ -135,6 +138,7 @@ class Plugin {
   async saveData(d) { this.data = JSON.parse(JSON.stringify(d)); }
   registerView() {} addRibbonIcon() {} addSettingTab() {}
   addCommand(c) { this.cmds[c.id] = c; }
+  addStatusBarItem() { if (!this._sb) this._sb = new El('div'); return this._sb; }
 }
 class PluginSettingTab { constructor(app) { this.app = app; this.containerEl = new El('div'); } }
 class Setting { constructor() {} setName() { return this; } setDesc() { return this; } addText() { return this; } addToggle() { return this; } addDropdown() { return this; } }

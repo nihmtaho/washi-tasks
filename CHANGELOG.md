@@ -6,6 +6,21 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 ## [Unreleased]
 
+Tinh gọn Washi Tasks cho người ADHD.
+
+### Added
+- Thông báo hệ thống khi hết hẹn giờ tập trung (nếu trình duyệt/Electron đã cho phép) và thời gian còn lại hiện trên thanh trạng thái.
+- Ngày mới tự đưa việc "Mai làm đầu tiên" vào Làm ngay khi ô đó đang trống và việc còn được giữ trong Hôm nay.
+
+### Changed
+- **Tinh gọn cho người ADHD**: bảng chính chỉ còn Làm ngay, Hôm nay, Inbox, Backlog, nút Kết thúc ngày và Review tuần gập sẵn; hộp chi tiết gập loại/domain/tag/task cha/lặp lại/Xong khi trong "Chi tiết khác"; thẻ chỉ còn gấp, hạn và tiến độ bước; bảng phím tắt chỉ liệt kê phím lõi.
+- Kết thúc ngày chỉ còn một chỗ trong hộp thoại, bỏ đồng hồ đếm ngược 60 giây, lưu được khi bỏ trống.
+- Bỏ cài đặt `focusLog`, `dayCapacity`, `loadOk`; việc lưu test của các tính năng đã bỏ làm suite còn 460 kiểm tra (từ 532), vẫn `0 lỗi`.
+
+### Removed
+- Fusen (panel ghi chú dán), lệnh/template brainstorming, mục Domains & nguồn trên bảng, nút điền gợi ý Review tuần, đoạn hint dài và footer phiên bản trên bảng.
+- Dữ liệu cũ trong vault (file fusen, brainstorming, mục nguồn, Review tuần, Xong khi) vẫn được giữ nguyên khi đọc/ghi lại.
+
 ## [0.18.1] - 2026-12-13
 
 - Release có thêm `washi-tasks-<version>.zip` (thư mục `washi-tasks/` gồm 3 file) để cài tay: giải nén vào `<vault>/.obsidian/plugins/`. 3 file rời vẫn giữ cho BRAT và Obsidian.
