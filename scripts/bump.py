@@ -55,10 +55,10 @@ def changelog(text, old, new, date, force):
         raise SystemExit("CHANGELOG.md thiếu mục '## [Unreleased]'.")
     if re.search(rf"^## \[{re.escape(new)}\]", text, flags=re.M):
         raise SystemExit(f"CHANGELOG.md đã có mục {new}.")
-    body = m.group(1).strip()
+    body = re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S).strip()
     if not body and not force:
         raise SystemExit("Mục Unreleased trong CHANGELOG.md đang trống. Ghi vài dòng thay đổi trước (hoặc thêm --force).")
-    block = f"## [Unreleased]\n\n## [{new}] - {date}\n\n{body or '- Sửa lỗi nhỏ.'}\n\n"
+    block = f"## [Unreleased]\n\n<!-- Chưa có thay đổi. -->\n\n## [{new}] - {date}\n\n{body or '- Sửa lỗi nhỏ.'}\n\n"
     text = text[: m.start()] + block + text[m.end():]
     links = f"[Unreleased]: {REPO_URL}/compare/{new}...HEAD\n[{new}]: {REPO_URL}/compare/{old}...{new}\n"
     if re.search(r"^\[Unreleased\]:.*$", text, flags=re.M):

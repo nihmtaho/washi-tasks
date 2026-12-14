@@ -694,6 +694,9 @@ async function run(name, fn) {
     const { app, plugin, view } = await env();
     ok(!view.contentEl.querySelector('.wt-version'), 'bảng không còn footer');
     ok(!view.contentEl.querySelector('.wt-hint'), 'bảng không còn đoạn hint dài');
+    const st0 = new WashiSettings(app, plugin);
+    st0.display();
+    eq(st0.containerEl.children[0].textAll().replace(/\s+/g, ' ').trim(), 'Washi Tasks v0.18.1', 'tiêu đề cài đặt đọc version mặc định từ manifest');
     plugin.manifest.version = '1.2.3';
     const st = new WashiSettings(app, plugin);
     st.display();
