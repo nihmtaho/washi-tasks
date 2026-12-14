@@ -7,7 +7,7 @@ updated: 2026-12-15
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-15: `460 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 225 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-15: `461 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 225 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
@@ -51,6 +51,6 @@ updated: 2026-12-15
 
 ## Next
 1. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
-2. Cài bản 0.18.1 vào vault `nihmtaho-vault` và chạy thử luồng khởi tạo vault/bảng task trên Obsidian thật, rồi ghi lại kết quả; hiện chỉ có test bằng mock.
+2. Cài bản 1.0.0 vào vault `nihmtaho-vault` và chạy thử luồng tinh gọn trên Obsidian thật (gồm thông báo hết giờ và thanh trạng thái), rồi ghi lại kết quả; hiện chỉ có test bằng mock.
 3. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
-4. Review và merge nhánh `feat/adhd-simplify` vào `dev`, rồi mở PR phát hành từ `dev` vào `main`.
+4. Cân nhắc bỏ làn "Đang làm" nếu vẫn thấy trùng với Làm ngay (spec `docs/specs/adhd-simplify.md` để ngoài phạm vi); cần migration trạng thái trước khi sửa.

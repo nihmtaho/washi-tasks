@@ -6,6 +6,10 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 ## [Unreleased]
 
+<!-- Chưa có thay đổi. -->
+
+## [1.0.0] - 2026-12-15
+
 Tinh gọn Washi Tasks cho người ADHD.
 
 ### Added
@@ -15,7 +19,8 @@ Tinh gọn Washi Tasks cho người ADHD.
 ### Changed
 - **Tinh gọn cho người ADHD**: bảng chính chỉ còn Làm ngay, Hôm nay, Inbox, Backlog, nút Kết thúc ngày và Review tuần gập sẵn; hộp chi tiết gập loại/domain/tag/task cha/lặp lại/Xong khi trong "Chi tiết khác"; thẻ chỉ còn gấp, hạn và tiến độ bước; bảng phím tắt chỉ liệt kê phím lõi.
 - Kết thúc ngày chỉ còn một chỗ trong hộp thoại, bỏ đồng hồ đếm ngược 60 giây, lưu được khi bỏ trống.
-- Bỏ cài đặt `focusLog`, `dayCapacity`, `loadOk`; việc lưu test của các tính năng đã bỏ làm suite còn 460 kiểm tra (từ 532), vẫn `0 lỗi`.
+- Bỏ cài đặt `focusLog`, `dayCapacity`, `loadOk`; bỏ test của các tính năng đã xoá, suite còn 461 kiểm tra, vẫn `0 lỗi`.
+- Cài đặt cũ không cần migration; file `task-manager.md`, file task và dữ liệu cũ trong vault giữ nguyên.
 
 ### Removed
 - Fusen (panel ghi chú dán), lệnh/template brainstorming, mục Domains & nguồn trên bảng, nút điền gợi ý Review tuần, đoạn hint dài và footer phiên bản trên bảng.
@@ -120,7 +125,8 @@ Tinh gọn Washi Tasks cho người ADHD.
 
 - Bảng đọc / ghi `task-manager.md`, kéo thả giữa Làm ngay, Hôm nay, các làn và Đã xong; sửa tại chỗ; Inbox; tạo task từ mẫu; checklist các bước; lưu trữ task đã xong; hộp chi tiết task; giao diện washi sáng / mực đêm tối.
 
-[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.18.1...HEAD
+[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/nihmtaho/washi-tasks/compare/0.18.1...1.0.0
 [0.18.1]: https://github.com/nihmtaho/washi-tasks/compare/0.18.0...0.18.1
 [0.18.0]: https://github.com/nihmtaho/washi-tasks/compare/0.17.0...0.18.0
 [0.17.0]: https://github.com/nihmtaho/washi-tasks/releases/tag/0.17.0
