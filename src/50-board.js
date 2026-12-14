@@ -26,6 +26,7 @@ class WashiBoard extends ItemView {
     this.editReq = null;
     this.addingTask = false;
     this.doneOpen = false;
+    this.wtBacklogQuery = '';
   }
 
   getViewType() { return VIEW_TYPE; }
@@ -947,7 +948,7 @@ class WashiBoard extends ItemView {
       return;
     }
     if (mod || e.altKey) return;
-    const cards = Array.from(this.contentEl.querySelectorAll('.wt-card[data-key]'));
+    const cards = Array.from(this.contentEl.querySelectorAll('.wt-card[data-key]')).filter((c) => !c.hidden);
     const cur = a && a.closest ? a.closest('.wt-card[data-key]') : null;
     const key = cur ? cur.dataset.key : null;
     const go = (d) => {
@@ -1114,20 +1115,62 @@ class WashiBoard extends ItemView {
     const sec = page.createEl('section', { cls: 'wt-backlog' });
     const total = LANES.reduce((n, l) => n + m.lanes[l.key].length, 0);
     this.wtHeading(sec, { mark: '帳', text: 'Backlog', count: String(total), region: true });
+    const filter = sec.createEl('input', {
+      type: 'search', cls: 'wt-input wt-backlog-filter', value: this.wtBacklogQuery,
+      attr: { placeholder: 'Lọc nhanh trong Backlog…', 'aria-label': 'Lọc nhanh trong Backlog', autocomplete: 'off', spellcheck: 'false' },
+    });
+    filter.addEventListener('input', () => { this.wtBacklogQuery = filter.value; this.wtFilterBacklog(sec); });
+    filter.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'Escape' && filter.value) {
+        e.preventDefault();
+        e.stopPropagation();
+        filter.value = '';
+        this.wtBacklogQuery = '';
+        this.wtFilterBacklog(sec);
+      }
+    });
     const lanes = sec.createDiv({ cls: 'wt-lanes' });
     for (const l of LANES) {
       const col = lanes.createDiv({ cls: `wt-lane is-${l.key}` });
+      col.dataset.lane = l.key;
       const h = col.createDiv({ cls: 'wt-lane-head' });
       h.createEl('h3', { cls: 'wt-lane-title', text: l.label });
       h.createSpan({ cls: 'wt-count', text: String(m.lanes[l.key].length) });
       const ul = col.createEl('ul', { cls: 'wt-zone wt-list' });
       this.wtDropZone(ul, l.key);
-      if (!m.lanes[l.key].length) {
-        ul.createEl('li', { cls: 'wt-empty wt-placeholder', text: l.key === 'blocked' ? 'Không có gì bị chặn.' : 'Trống.' });
-      }
+      ul.createEl('li', { cls: 'wt-empty wt-placeholder wt-lane-empty' });
       for (const k of m.lanes[l.key]) this.wtDrawCard(ul, k, l.key);
       if (l.key === 'todo') this.wtDrawAdd(col);
     }
+    this.wtFilterBacklog(sec);
+  }
+
+  wtFilterBacklog(sec) {
+    const q = foldVi(this.wtBacklogQuery.trim());
+    let total = 0;
+    let matched = 0;
+    for (const col of sec.querySelectorAll('.wt-lane')) {
+      const cards = col.querySelectorAll('.wt-card');
+      let shown = 0;
+      for (const card of cards) {
+        total++;
+        const t = this.model.tasks.get(card.dataset.key);
+        const hit = !q || (!!t && foldVi(`${t.id || ''} ${t.title || ''}`).includes(q));
+        card.hidden = !hit;
+        if (hit) shown++;
+      }
+      matched += shown;
+      const count = col.querySelector('.wt-count');
+      if (count) count.setText(q && cards.length ? `${shown}/${cards.length}` : String(cards.length));
+      const empty = col.querySelector('.wt-lane-empty');
+      if (empty) {
+        empty.hidden = shown > 0;
+        empty.setText(q && cards.length ? 'Không có việc khớp.' : (col.dataset.lane === 'blocked' ? 'Không có gì bị chặn.' : 'Trống.'));
+      }
+    }
+    const head = sec.querySelector('.wt-gh .wt-count');
+    if (head) head.setText(q ? `${matched}/${total}` : String(total));
   }
 
   wtDrawAdd(col) {

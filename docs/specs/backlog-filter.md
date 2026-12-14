@@ -27,9 +27,9 @@ Backlog có ba làn và có thể dài dần theo thời gian. Người dùng c�
 - `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/backlog-filter.md docs/plans/2026-12-15_backlog-filter.md docs/tasks/backlog-filter.md docs/PROJECT.md README.md CHANGELOG.md` — không FAIL.
 
 ## Acceptance criteria
-- [ ] Có một ô lọc/tìm nhanh trong Backlog; gõ tên hoặc mã task (không phân biệt dấu/hoa thường) thì chỉ thẻ khớp hiện, số đếm tiêu đề/làn và "Không có việc khớp." đúng.
-- [ ] Esc hoặc xoá nội dung hiện lại toàn bộ Backlog; từ khoá còn khi bảng vẽ lại trong phiên; `j`/`k` bỏ qua thẻ bị ẩn.
-- [ ] Không đổi markdown, file hay trạng thái task; suite in `0 lỗi`; tài liệu khớp hành vi.
+- [x] Có một ô lọc/tìm nhanh trong Backlog; gõ tên hoặc mã task (không phân biệt dấu/hoa thường) thì chỉ thẻ khớp hiện, số đếm tiêu đề/làn và "Không có việc khớp." đúng.
+- [x] Esc hoặc xoá nội dung hiện lại toàn bộ Backlog; từ khoá còn khi bảng vẽ lại trong phiên; `j`/`k` bỏ qua thẻ bị ẩn.
+- [x] Không đổi markdown, file hay trạng thái task; suite in `0 lỗi`; tài liệu khớp hành vi.
 
 ## Out of scope
 - Lọc các mục ngoài Backlog (Làm ngay, Hôm nay, Inbox, Đã xong).

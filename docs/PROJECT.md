@@ -7,7 +7,7 @@ updated: 2026-12-15
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-15: `461 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 225 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-15: `480 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 227 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
@@ -35,7 +35,7 @@ updated: 2026-12-15
 | Ghi nhanh vào Inbox từ mọi nơi, gồm cả đoạn đang chọn | done | | [CHANGELOG](../CHANGELOG.md) |
 | Phát hành theo tag: `bump.py`, `build.py --release`, CI và GitHub Release | done | | [RELEASE.md](RELEASE.md) · [CHANGELOG](../CHANGELOG.md) |
 | Tinh gọn cho người ADHD: bỏ fusen/brainstorming/nguồn/sức trong ngày/đếm ngược, gập metadata, báo hết giờ, ngày mới tự chọn việc | done | | [spec](specs/adhd-simplify.md) · [task](tasks/adhd-simplify.md) |
-| Lọc/tìm nhanh trong Backlog theo tên hoặc mã task | in progress | đang làm T1 | [spec](specs/backlog-filter.md) · [task](tasks/backlog-filter.md) |
+| Lọc/tìm nhanh trong Backlog theo tên hoặc mã task | done | | [spec](specs/backlog-filter.md) · [task](tasks/backlog-filter.md) |
 
 ## Decisions
 - Markdown trong vault là nguồn dữ liệu duy nhất; không có database, để Obsidian Sync/iCloud/git tiếp tục là cách đồng bộ.
@@ -49,6 +49,7 @@ updated: 2026-12-15
 - `main` chỉ nhận PR với CI xanh và lịch sử thẳng; `dev` là nhánh làm việc hằng ngày, ruleset nằm trong `.github/rulesets/`; quy trình đầy đủ ở [GIT.md](GIT.md).
 - Quy ước tiền tố `wt` áp dụng cho mọi thành viên mới trên lớp Obsidian; việc đổi tên các thuộc tính cũ của `WashiBoard` được tách thành task riêng để giữ diff nhỏ và test xanh.
 - Bỏ giao diện của fusen, brainstorming, Domains & nguồn, Sức trong ngày và Xong khi nổi bật không xoá dữ liệu cũ: parser/serializer vẫn đọc và ghi lại nguyên vẹn các phần đó trong vault.
+- Lọc Backlog là trạng thái tạm trên view (không ghi cài đặt hay markdown); thẻ không khớp chỉ bị ẩn bằng thuộc tính `hidden`, từ khoá giữ trong phiên xem.
 
 ## Next
 1. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.

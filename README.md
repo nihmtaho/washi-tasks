@@ -41,6 +41,10 @@ Có thể đặt biến môi trường `WASHI_PLUGIN_DIR` để chỉ cần gõ 
 
 Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa từ Obsidian (`ItemView`, `Modal`) bắt đầu bằng `wt`, để không trùng tên với Obsidian.
 
+## Lọc nhanh trong Backlog
+
+Ô lọc đầu mục Backlog tìm theo tên hoặc mã task, không phân biệt dấu và hoa thường; chỉ ẩn/hiện thẻ trong lúc xem, không ghi vào file hay cài đặt. Số đếm tiêu đề và từng làn cập nhật theo kết quả; Esc hoặc xoá ô lọc để hiện lại tất cả; từ khoá còn khi bảng vẽ lại trong phiên.
+
 ## Hộp chi tiết task
 
 - **4 callout** (Chi tiết, Liên kết, Bị chặn, Nhật ký) mỗi cái có ô sửa riêng; chỉ phần thân được sửa, tiền tố `> ` tự thêm/bỏ, tiêu đề và thứ tự giữ nguyên. Thiếu callout thì tạo theo thứ tự mẫu khi có nội dung. Mục lạ ngoài 4 callout giữ nguyên (hiện chỉ đọc). Ctrl/Cmd+Enter hoặc rời ô = lưu, Esc = huỷ. Nhật ký có nút "+ ghi một dòng" thêm `- YYYY-MM-DD: ...`.

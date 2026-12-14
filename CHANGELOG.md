@@ -6,7 +6,10 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 ## [Unreleased]
 
-<!-- Chưa có thay đổi. -->
+Lọc nhanh trong Backlog.
+
+### Added
+- Ô lọc/tìm nhanh trong Backlog: lọc theo tên hoặc mã task (không phân biệt dấu/hoa thường), đếm kết quả ở tiêu đề và từng làn, báo "Không có việc khớp.", giữ từ khoá khi bảng vẽ lại và Esc để xoá lọc; `j`/`k` bỏ qua thẻ đang ẩn.
 
 ## [1.0.0] - 2026-12-15
 
