@@ -8,6 +8,13 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 <!-- Chưa có thay đổi. -->
 
+## [1.1.0] - 2026-12-15
+
+Lọc nhanh trong Backlog.
+
+### Added
+- Ô lọc/tìm nhanh trong Backlog: lọc theo tên hoặc mã task (không phân biệt dấu/hoa thường), đếm kết quả ở tiêu đề và từng làn, báo "Không có việc khớp.", giữ từ khoá khi bảng vẽ lại và Esc để xoá lọc; `j`/`k` bỏ qua thẻ đang ẩn.
+
 ## [1.0.0] - 2026-12-15
 
 Tinh gọn Washi Tasks cho người ADHD.
@@ -125,7 +132,8 @@ Tinh gọn Washi Tasks cho người ADHD.
 
 - Bảng đọc / ghi `task-manager.md`, kéo thả giữa Làm ngay, Hôm nay, các làn và Đã xong; sửa tại chỗ; Inbox; tạo task từ mẫu; checklist các bước; lưu trữ task đã xong; hộp chi tiết task; giao diện washi sáng / mực đêm tối.
 
-[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/nihmtaho/washi-tasks/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/nihmtaho/washi-tasks/compare/0.18.1...1.0.0
 [0.18.1]: https://github.com/nihmtaho/washi-tasks/compare/0.18.0...0.18.1
 [0.18.0]: https://github.com/nihmtaho/washi-tasks/compare/0.17.0...0.18.0

@@ -237,6 +237,55 @@ async function run(name, fn) {
     ok(!view.contentEl.querySelector('.wt-pop'), 'bấm ra ngoài đóng popover');
   });
 
+  await run('Backlog: ô lọc nhanh tìm theo tên/mã, bỏ dấu, Esc xoá lọc', async () => {
+    const { view, fs } = await env();
+    const mgr = fs.get(MGR);
+    const backlog = view.contentEl.querySelector('.wt-backlog');
+    const filter = backlog.querySelector('.wt-backlog-filter');
+    const card = (key) => backlog.querySelector(`.wt-card[data-key="${key}"]`);
+    const lane = (key) => backlog.querySelector(`.wt-lane[data-lane="${key}"]`);
+    const count = () => backlog.querySelector('.wt-gh').querySelector('.wt-count');
+    ok(!!filter && filter.tag === 'input' && filter.getAttr('type') === 'search' && filter.getAttr('placeholder') === 'Lọc nhanh trong Backlog…', 'có ô lọc trong Backlog');
+    eq(count().text, '2', 'ban đầu đếm đủ 2 việc');
+    ok(!card('TASK-001').hidden && !card('TASK-002').hidden, 'ban đầu thấy đủ thẻ Backlog');
+    eq(lane('blocked').querySelector('.wt-lane-empty').text, 'Không có gì bị chặn.', 'làn trống giữ lời nhắc cũ');
+    filter.value = 'van phong';
+    filter.fire('input');
+    ok(card('TASK-001').hidden && !card('TASK-002').hidden, 'lọc theo tên không dấu, không phân biệt hoa thường');
+    eq(count().text, '1/2', 'đếm kết quả ở tiêu đề Backlog');
+    eq([lane('doing').querySelector('.wt-count').text, lane('todo').querySelector('.wt-count').text, lane('blocked').querySelector('.wt-count').text], ['0/1', '1/1', '0'], 'đếm theo từng làn');
+    ok(!lane('doing').querySelector('.wt-lane-empty').hidden && lane('doing').querySelector('.wt-lane-empty').text === 'Không có việc khớp.', 'làn có việc nhưng không khớp báo rõ');
+    ok(lane('todo').querySelector('.wt-lane-empty').hidden, 'làn có kết quả thì ẩn lời nhắc');
+    filter.value = 'task-002';
+    filter.fire('input');
+    ok(card('TASK-001').hidden && !card('TASK-002').hidden, 'tìm theo mã task');
+    filter.value = 'khong co gi';
+    filter.fire('input');
+    ok(card('TASK-001').hidden && card('TASK-002').hidden, 'không khớp thì ẩn hết');
+    eq(count().text, '0/2', 'đếm 0 kết quả');
+    filter.fire('keydown', { key: 'Escape' });
+    eq(filter.value, '', 'Esc xoá ô lọc');
+    ok(!card('TASK-001').hidden && !card('TASK-002').hidden, 'Esc hiện lại tất cả');
+    eq(count().text, '2', 'đếm lại đủ');
+    eq(fs.get(MGR), mgr, 'lọc không ghi file');
+  });
+
+  await run('Backlog: giữ từ khoá khi vẽ lại và j bỏ qua thẻ đang ẩn', async () => {
+    const { view } = await env();
+    const backlog = () => view.contentEl.querySelector('.wt-backlog');
+    let filter = backlog().querySelector('.wt-backlog-filter');
+    filter.value = 'van phong';
+    filter.fire('input');
+    view.wtRender();
+    filter = backlog().querySelector('.wt-backlog-filter');
+    eq(filter.value, 'van phong', 'vẽ lại vẫn giữ từ khoá');
+    ok(backlog().querySelector('.wt-card[data-key="TASK-001"]').hidden, 'vẽ lại vẫn áp lọc');
+    const key = (k) => view.contentEl.fire('keydown', { key: k });
+    document.activeElement = null;
+    key('j'); key('j'); key('j');
+    ok(document.activeElement && document.activeElement.closest('.wt-backlog') && document.activeElement.dataset.key === 'TASK-002', 'j bỏ qua thẻ bị ẩn bởi lọc');
+  });
+
   await run('gợi ý @tên', async () => {
     const { view } = await env({ 'tasks/items/TASK-002.md': FIXTURES['tasks/items/TASK-002.md'] + '\n- [ ] hỏi @Tuấn và @Tuấn về DB, @Hà\n' });
     eq([...view.people.keys()].sort(), ['Hà', 'Tuấn'], 'gom tên');
@@ -696,7 +745,7 @@ async function run(name, fn) {
     ok(!view.contentEl.querySelector('.wt-hint'), 'bảng không còn đoạn hint dài');
     const st0 = new WashiSettings(app, plugin);
     st0.display();
-    eq(st0.containerEl.children[0].textAll().replace(/\s+/g, ' ').trim(), 'Washi Tasks v1.0.0', 'tiêu đề cài đặt đọc version mặc định từ manifest');
+    eq(st0.containerEl.children[0].textAll().replace(/\s+/g, ' ').trim(), 'Washi Tasks v1.1.0', 'tiêu đề cài đặt đọc version mặc định từ manifest');
     plugin.manifest.version = '1.2.3';
     const st = new WashiSettings(app, plugin);
     st.display();

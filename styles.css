@@ -238,6 +238,9 @@
 
 /* ================= backlog ================= */
 .wt .wt-backlog { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--wt-rule); }
+.wt .wt-backlog .wt-gh.is-region { margin-bottom: 1rem; }
+.wt input.wt-backlog-filter { max-width: 24rem; margin-bottom: 1.5rem; }
+.wt .wt-backlog [hidden] { display: none; }
 .wt .wt-lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.25rem; }
 .wt .wt-lane .wt-zone { min-height: 3.25rem; }
 .wt .wt-lane .wt-row-title { font-size: 1rem; }
