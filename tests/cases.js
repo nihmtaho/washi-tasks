@@ -1509,6 +1509,27 @@ async function run(name, fn) {
     ok(toast.frag && toast.msg.includes('Đã thêm ghi chú') && toast.msg.includes('Hoàn tác (u)'), 'toast có nhãn và nút Hoàn tác (u)');
   });
 
+  await run('gom drift vào một hộp thoại và xử lý cả lượt', async () => {
+    const extra = {
+      'tasks/items/TASK-002.md': '---\nid: TASK-002\nstatus: Blocked\npriority: P2\ndue: 2026-12-20\n---\n# TASK-002 – Tên task văn phòng\n',
+    };
+    const { view, fs } = await env(extra);
+    ok(view.drift.length >= 2, 'có nhiều file lệch');
+    const open = view.contentEl.querySelector('.wt-drift-open');
+    ok(open, 'banner có nút mở hộp thoại gom drift');
+    open.click();
+    const md = view.wtDriftModal;
+    ok(md && md.isOpen, 'mở modal drift');
+    ok(md.contentEl.querySelector('.wt-drift-file') && md.contentEl.querySelector('.wt-drift-board') && md.contentEl.querySelector('.wt-drift-toggle'), 'có ba lựa chọn Theo file / Theo bảng / Xem từng cái');
+    md.contentEl.querySelector('.wt-drift-toggle').click();
+    ok(md.contentEl.querySelectorAll('.wt-drift-row').length === view.drift.length, 'Xem từng cái liệt kê từng file');
+    md.contentEl.querySelector('.wt-drift-file').click();
+    await settle();
+    eq(view.drift.length, 0, 'Theo file xử lý hết lệch');
+    eq(laneOf(view.model, 'TASK-002'), 'blocked', 'TASK-002 theo file sang Bị chặn');
+    eq(fs.get(MGR).includes('Đang làm'), true, 'file quản lý vẫn còn heading');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi

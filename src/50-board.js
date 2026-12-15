@@ -561,8 +561,7 @@ class WashiBoard extends ItemView {
       const lines = d.slice(0, 3).map((x) => `${x.id || 'Một việc'}: file ghi ${LANE_NAME[x.file]}, bảng ghi ${LANE_NAME[x.board]}`);
       row.createEl('p', { text: `Trạng thái khác nhau. ${lines.join('; ')}${d.length > 3 ? `; và ${d.length - 3} việc khác` : ''}.` });
       const act = row.createDiv({ cls: 'wt-banner-act' });
-      wtLabelBtn(act, 'file-down', 'Theo file', 'wt-btn wt-btn-quiet', () => this.wtFixDrift(d, 'file'));
-      wtLabelBtn(act, 'layout-dashboard', 'Theo bảng', 'wt-btn wt-btn-quiet', () => this.wtFixDrift(d, 'board'));
+      wtLabelBtn(act, 'git-compare', 'Xem và xử lý', 'wt-btn wt-btn-quiet wt-drift-open', () => this.wtOpenDriftDialog());
     }
   }
 

@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_board-ux.md
 ---
 # Cải thiện trải nghiệm bảng task
 
-Stopped at: T1 xong.
+Stopped at: T2 xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/board-ux.md docs/plans/2026-12-15_board-ux.md docs/tasks/board-ux.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -15,7 +15,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Done means: lỗi ghi hiện Notice tiếng Việt nêu file, có nút *Thử lại*, model giữ thay đổi và thử lại ghi được; commit thành công có toast *Hoàn tác* kèm nhãn; suite in `0 lỗi`.
       Touches: `src/50-board.js`, `src/60-ui.js`, `src/35-journal.js`, `tests/cases.js`, `CHANGELOG.md`
       Detail: [T1](../plans/2026-12-15_board-ux.md#task-1)
-- [ ] **T2 — Gom drift thành một hộp thoại**
+- [x] **T2 — Gom drift thành một hộp thoại**
       Done means: nhiều file lệch mở một modal `WashiDriftModal` với *Theo file*, *Theo bảng*, *Xem từng cái*; chọn theo file/bảng xử lý hết lệch; suite in `0 lỗi`.
       Touches: `src/50-board.js`, `src/77-drift.js`, `tests/cases.js`, `README.md`, `CHANGELOG.md`, `docs/PROJECT.md`
       Depends on: T1
