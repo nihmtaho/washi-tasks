@@ -1530,6 +1530,26 @@ async function run(name, fn) {
     eq(fs.get(MGR).includes('Đang làm'), true, 'file quản lý vẫn còn heading');
   });
 
+  await run('Alt+↑/↓ chuyển làn và aria-live đọc hết giờ', async () => {
+    const { view, fs, j } = await env();
+    const card = view.contentEl.querySelectorAll('.wt-card[data-key="TASK-002"]')[0];
+    ok(card, 'có thẻ TASK-002');
+    card.focus();
+    view.contentEl.fire('keydown', { key: 'ArrowDown', altKey: true, target: card });
+    await settle();
+    eq(laneOf(view.model, 'TASK-002'), 'blocked', 'Alt+↓ chuyển sang Bị chặn');
+    ok(!view.model.today.includes('TASK-002'), 'gỡ khỏi Hôm nay');
+    ok(/status: Blocked/.test(fs.get('tasks/items/TASK-002.md')), 'ghi status Blocked vào file task');
+    flush(j);
+    const key = view.model.now[0];
+    view.s.focus = { key, mins: 25, end: Date.now() - 1, start: Date.now() - 1000, step: '' };
+    view.wtTick();
+    const live = view.contentEl.querySelector('.wt-live');
+    ok(live && live.getAttr('aria-live') === 'polite', 'có vùng aria-live');
+    ok(live.text.includes('Hết 25 phút tập trung'), 'aria-live đọc thông báo hết giờ');
+    ok(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.wt, \.wt \*, \.wt \*::before, \.wt \*::after/.test(STYLES_SRC), 'CSS phủ reduced-motion toàn bộ');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi

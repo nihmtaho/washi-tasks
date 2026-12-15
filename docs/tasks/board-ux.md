@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_board-ux.md
 ---
 # Cải thiện trải nghiệm bảng task
 
-Stopped at: T2 xong.
+Stopped at: T3 xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/board-ux.md docs/plans/2026-12-15_board-ux.md docs/tasks/board-ux.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -20,7 +20,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/50-board.js`, `src/77-drift.js`, `tests/cases.js`, `README.md`, `CHANGELOG.md`, `docs/PROJECT.md`
       Depends on: T1
       Detail: [T2](../plans/2026-12-15_board-ux.md#task-2)
-- [ ] **T3 — Bàn phím, aria-live và reduced-motion**
+- [x] **T3 — Bàn phím, aria-live và reduced-motion**
       Done means: Alt+↑/↓ chuyển task đang chọn sang làn kế cận; vùng `aria-live` đổi text khi hết giờ; CSS có reduced-motion phủ mọi animation/transition; suite in `0 lỗi`.
       Touches: `src/50-board.js`, `styles.css`, `tests/cases.js`
       Depends on: T2
