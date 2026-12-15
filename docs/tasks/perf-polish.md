@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_perf-polish.md
 ---
 # Tối ưu hiệu năng và hoạt cảnh
 
-Stopped at: T4 xong.
+Stopped at: hoàn tất; chờ review và merge.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/perf-polish.md docs/plans/2026-12-15_perf-polish.md docs/tasks/perf-polish.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -30,7 +30,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/50-board.js`, `src/36-backup.js`, `tests/cases.js`, `tests/mock.js`
       Depends on: T3
       Detail: [T4](../plans/2026-12-15_perf-polish.md#task-4)
-- [ ] **T5 — Token hoạt cảnh, reduced-motion và tách helper bảng**
+- [x] **T5 — Token hoạt cảnh, reduced-motion và tách helper bảng**
       Done means: CSS có token thời lượng/easing, transition gập/mở/đổi làn, reduced-motion toàn cục; helper tách sang `src/51-board-util.js` và test xanh; tài liệu khớp.
       Touches: `src/50-board.js`, `src/51-board-util.js`, `styles.css`, `tests/cases.js`, `README.md`, `CHANGELOG.md`, `docs/PROJECT.md`, `docs/specs/perf-polish.md`, `docs/tasks/perf-polish.md`
       Depends on: T4

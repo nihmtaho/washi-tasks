@@ -1843,6 +1843,21 @@ async function run(name, fn) {
     ok(calls > base, 'save mới xoá cache sao lưu');
   });
 
+  await run('tối ưu: token hoạt cảnh, reduced-motion và tách helper bảng', async () => {
+    const { view } = await env();
+    ok(/--wt-dur-fast:\s*\.12s;/.test(STYLES_SRC) && /--wt-dur:\s*\.2s;/.test(STYLES_SRC) && /--wt-ease-out:/.test(STYLES_SRC), 'CSS có token thời lượng/easing');
+    ok(/transition:\s*background-size var\(--wt-dur\) var\(--wt-ease\)/.test(STYLES_SRC), 'transition dùng token');
+    ok(/\.wt \.wt-card,\s*\.wt \.wt-lane \.wt-zone\s*\{\s*transition:/.test(STYLES_SRC), 'có transition thẻ/làn');
+    ok(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.wt, \.wt \*, \.wt \*::before, \.wt \*::after/.test(STYLES_SRC), 'reduced-motion phủ toàn bộ');
+    ok(typeof WashiBoard.prototype.wtCaptureFocus === 'function' && typeof WashiBoard.prototype.wtRestoreFocus === 'function' && typeof WashiBoard.prototype.wtInfoSig === 'function', 'helper tách sang 51-board-util vẫn chạy');
+    const input = view.contentEl.querySelector('.wt-inbox-input');
+    input.focus();
+    input.setSelectionRange(2, 2);
+    view.contentEl.scrollTop = 42;
+    view.wtRender();
+    ok(document.activeElement === view.contentEl.querySelector('.wt-inbox-input') && view.contentEl.scrollTop === 42, 'focus/cuộn vẫn hoạt động sau khi tách file');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi
