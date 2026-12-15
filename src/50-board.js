@@ -550,6 +550,9 @@ class WashiBoard extends ItemView {
     ok.onclick = () => this.wtComplete(key, card);
     const stop = act.createEl('button', { cls: 'wt-btn wt-btn-quiet', text: 'Đang bị chặn' });
     stop.onclick = () => this.wtMove(key, 'now', 'blocked', 0);
+    const move = act.createEl('button', { cls: 'wt-chip wt-lane-move', text: 'Chuyển làn', attr: { type: 'button', 'aria-label': `Chuyển ${t.id || t.title} sang làn kế cận` } });
+    move.dataset.key = key;
+    move.onclick = (e) => { e.stopPropagation(); this.wtMoveLaneNext(key); };
     const more = act.createEl('button', { cls: 'wt-more', text: '⋯', attr: { 'aria-label': 'Thao tác khác' } });
     more.onclick = (e) => this.wtMenu(e, key, 'now');
     this.wtDrawTimer(card, key);
@@ -579,6 +582,16 @@ class WashiBoard extends ItemView {
   wtFromOf(key) {
     const m = this.model;
     return m.now.includes(key) ? 'now' : m.today.includes(key) ? 'today' : laneOf(m, key);
+  }
+
+  wtMoveLaneNext(key) {
+    const t = this.model && this.model.tasks.get(key);
+    if (!t) return;
+    const cur = laneOf(this.model, key);
+    const i = LANES.findIndex((l) => l.key === cur);
+    const to = LANES[(i + 1) % LANES.length].key;
+    this.refocus = `.wt-card[data-key="${key}"]`;
+    return this.wtMove(key, this.wtFromOf(key), to, 0);
   }
 
   wtInArchive(path) {
@@ -1260,6 +1273,9 @@ class WashiBoard extends ItemView {
     this.wtDrawId(p, t);
     this.wtDrawTitle(p, t);
     this.wtDrawChips(main, t, from);
+    const move = li.createEl('button', { cls: 'wt-chip wt-lane-move', text: 'Chuyển làn', attr: { type: 'button', 'aria-label': `Chuyển ${t.id || t.title} sang làn kế cận` } });
+    move.dataset.key = key;
+    move.onclick = (e) => { e.stopPropagation(); this.wtMoveLaneNext(key); };
     const more = li.createEl('button', { cls: 'wt-more', text: '⋯', attr: { 'aria-label': 'Thao tác khác' } });
     more.onclick = (e) => this.wtMenu(e, key, from);
     li.addEventListener('contextmenu', (e) => { e.preventDefault(); this.wtMenu(e, key, from); });
@@ -1520,6 +1536,7 @@ class WashiBoard extends ItemView {
 
   /* ---------- kéo thả ---------- */
   wtDraggable(el, key, from) {
+    if (window.innerWidth && window.innerWidth <= 600) return;
     el.setAttr('draggable', 'true');
     el.addEventListener('dragstart', (e) => {
       if (e.target !== el) return;

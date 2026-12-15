@@ -1571,6 +1571,21 @@ async function run(name, fn) {
     ok(missing.view.contentEl.textAll().includes(`Chưa có file ${MGR}`), 'thiếu file báo đúng');
   });
 
+  await run('nút chuyển làn trên thẻ và CSS màn hẹp', async () => {
+    const { view, fs, j } = await env();
+    const btn = view.contentEl.querySelector('.wt-lane-move[data-key="TASK-002"]');
+    ok(btn && btn.text.includes('Chuyển làn'), 'có nút Chuyển làn trên thẻ');
+    ok(btn.textAll().includes('sang làn kế cận') && btn.getAttr('aria-labelledby'), 'nút có nhãn trợ năng');
+    btn.click();
+    await settle();
+    eq(laneOf(view.model, 'TASK-002'), 'blocked', 'bấm nút chuyển sang làn kế cận');
+    ok(/status: Blocked/.test(fs.get('tasks/items/TASK-002.md')), 'status file task đổi theo');
+    flush(j);
+    ok(/@media \(max-width: 600px\)\s*\{[\s\S]*?\.wt \.wt-lanes \{ grid-template-columns: minmax\(0, 1fr\)/.test(STYLES_SRC), 'CSS màn hẹp xuống một cột');
+    ok(/@media \(max-width: 600px\)\s*\{[\s\S]*?min-height: 40px/.test(STYLES_SRC), 'vùng chạm tối thiểu 40px');
+    ok(/\.wt \.wt-lanes \{ grid-template-columns: minmax\(0, 1fr\)/.test(STYLES_SRC), 'làn vẫn một cột trong container hẹp');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi
