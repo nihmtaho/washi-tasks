@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_perf-polish.md
 ---
 # Tối ưu hiệu năng và hoạt cảnh
 
-Stopped at: T2 xong.
+Stopped at: T3 xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/perf-polish.md docs/plans/2026-12-15_perf-polish.md docs/tasks/perf-polish.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -20,7 +20,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/50-board.js`, `tests/cases.js`, `tests/mock.js`, `CHANGELOG.md`
       Depends on: T1
       Detail: [T2](../plans/2026-12-15_perf-polish.md#task-2)
-- [ ] **T3 — Debounce và cache gợi ý**
+- [x] **T3 — Debounce và cache gợi ý**
       Done means: gợi ý debounce 80ms, cache danh sách note/người, xoá cache khi vault đổi; test timer giả chứng minh gõ nhanh chỉ cập nhật một lần; suite in `0 lỗi`.
       Touches: `src/40-suggest.js`, `src/80-plugin.js`, `tests/cases.js`, `tests/mock.js`
       Depends on: T2

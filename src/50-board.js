@@ -38,6 +38,7 @@ class WashiBoard extends ItemView {
 
   async onOpen() {
     const onFile = (f) => {
+      wtInvalidateSuggestCache();
       if (!f || !f.path) return;
       if (f.path === normalizePath(this.s.managerPath)) this.wtSchedule(true);
       else if (f.path.startsWith(normalizePath(this.s.tasksFolder) + '/')) {
