@@ -51,7 +51,7 @@ Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa t�
 
 ## 0.20.0: ghi nhanh, hoàn tác, nhắc hạn, tìm kiếm, sao lưu
 
-- **Ghi nhanh có cú pháp**: trong dòng Inbox hoặc task mới, `#tag`, `!P1`, `@YYYY-MM-DD` và `@mai`/`@tomorrow` được tách thành tags/priority/due khi tạo task; `@Tên` và token sai giữ nguyên trong tiêu đề.
+- **Ghi nhanh có cú pháp**: trong dòng Inbox hoặc task mới, `#tag`, `!P1`, `@YYYY-MM-DD` và `@mai`/`@tomorrow` được tách thành tags/priority/due khi tạo task; `@Tên` và token sai giữ nguyên trong tiêu đề. Inbox trống hiện đúng một dòng mẹo nhắc cú pháp này, làn backlog trống có dòng dẫn kéo việc.
 - **Lịch sử hoàn tác**: nút *Lịch sử* mở danh sách thao tác gần đây, hoàn tác tới bước chọn, làm lại bằng nút hoặc `Mod+Shift+Z`; thao tác mới xoá redo.
 - **Nhắc hạn**: task trễ/đến hạn hiện thông báo hệ thống (nếu được phép) và Notice có *Để sau 1 giờ*, *Tối nay*, *Mai*; lựa chọn hoãn được nhớ.
 - **Tìm kiếm**: `Mod+K` tìm theo tiêu đề, bước, callout, nhật ký và Inbox (không phân biệt dấu/hoa thường); từ khoá được tô sáng trong dòng kết quả, dòng dài lấy đoạn quanh chỗ khớp.

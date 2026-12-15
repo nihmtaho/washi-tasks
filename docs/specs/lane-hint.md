@@ -32,6 +32,6 @@ Theo `src/50-board.js` xung quanh: UI qua `createEl` với class có sẵn, ch�
 - Rủi ro: chữ của `.wt-lane-empty` hiện được `wtFilterBacklog` ghi mỗi lần vẽ — đổi chữ phải nằm đúng ở đó (một nguồn chữ), nếu không sẽ bị ghi đè ngay trong cùng lần vẽ.
 
 ## Acceptance criteria
-- [ ] Inbox trống hiện đúng một dòng mẹo cú pháp; có ghi chú thì mẹo biến mất sau khi vẽ lại; không ghi file.
-- [ ] Ba làn backlog trống có chữ dẫn riêng (Bị chặn giữ "Không có gì bị chặn."); làn có thẻ không hiện chữ; chữ khi lọc và các làn đã có chữ dẫn không đổi.
-- [ ] Kéo thả vào làn và placeholder hoạt động như trước; suite in `0 lỗi`; `check-docs.sh` sạch.
+- [x] Inbox trống hiện đúng một dòng mẹo cú pháp; có ghi chú thì mẹo biến mất sau khi vẽ lại; không ghi file.
+- [x] Ba làn backlog trống có chữ dẫn riêng (Bị chặn giữ "Không có gì bị chặn."); làn có thẻ không hiện chữ; chữ khi lọc và các làn đã có chữ dẫn không đổi.
+- [x] Kéo thả vào làn và placeholder hoạt động như trước; suite in `0 lỗi`; `check-docs.sh` sạch.
