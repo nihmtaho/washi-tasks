@@ -1692,6 +1692,34 @@ async function run(name, fn) {
     if (view.detail) view.detail.close();
   });
 
+  await run('trình duyệt sao lưu xem file, diff, khôi phục và hoàn tác', async () => {
+    const { app, plugin, fs, j } = await env();
+    const before = fs.get(MGR);
+    await plugin.backup.save(MGR, before, true);
+    await plugin.captureInbox('dòng mới trong bảng');
+    await settle();
+    flush(j);
+    const cur = fs.get(MGR);
+    const md = plugin.openBackupBrowser();
+    await settle();
+    ok(md && md.isOpen, 'mở trình duyệt sao lưu');
+    const fileBtn = md.contentEl.querySelector('.wt-bkb-file');
+    ok(fileBtn && fileBtn.text.includes(MGR), 'liệt kê file có bản sao lưu');
+    fileBtn.click();
+    ok(md.contentEl.querySelectorAll('.wt-bkb-row').length >= 1, 'hiện bản theo ngày');
+    md.contentEl.querySelector('.wt-bkb-view').click();
+    await settle();
+    ok(md.contentEl.querySelector('.wt-diff-add') && md.contentEl.textAll().includes('dòng mới trong bảng'), 'xem trước diff có dòng mới');
+    md.contentEl.querySelector('.wt-bkb-restore').click();
+    await settle();
+    eq(fs.get(MGR), before, 'khôi phục nội dung bản sao lưu');
+    flush(j);
+    await j.undo();
+    eq(fs.get(MGR), cur, 'hoàn tác khôi phục về nội dung trước đó');
+    const dl = diffLines('a\nb\n', 'a\nc\n');
+    ok(dl.some((x) => x.type === 'del' && x.text === 'b') && dl.some((x) => x.type === 'add' && x.text === 'c'), 'diffLines báo dòng thêm/bớt');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi

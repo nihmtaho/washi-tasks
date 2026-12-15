@@ -156,6 +156,9 @@ module.exports = class WashiTasks extends Plugin {
       },
     });
     this.addCommand({
+      id: 'backup-browser', name: 'Trình duyệt sao lưu…', callback: () => this.openBackupBrowser(),
+    });
+    this.addCommand({
       id: 'clean-done', name: 'Dọn mục Đã xong (chuyển việc cũ sang done-log.md)', callback: async () => {
         const view = await this.activate();
         if (!view || !view.model) return;
@@ -215,6 +218,14 @@ module.exports = class WashiTasks extends Plugin {
 
   openBackups(file) {
     const md = new WashiBackupModal(this, file);
+    md.open();
+    return md;
+  }
+
+  openBackupBrowser() {
+    if (this.backupBrowser && this.backupBrowser.isOpen) return this.backupBrowser;
+    const md = new WashiBackupBrowser(this);
+    this.backupBrowser = md;
     md.open();
     return md;
   }
