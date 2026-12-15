@@ -20,6 +20,9 @@ Thay đổi cho bản 0.20.0.
 - Tìm kiếm toàn cục `Mod+K`: tìm theo tiêu đề, bước, callout, nhật ký và Inbox (không phân biệt dấu/hoa thường), chọn kết quả task mở hộp chi tiết; có lệnh *Tìm kiếm task*.
 - Trình duyệt sao lưu (*Trình duyệt sao lưu…*): chọn file có bản sao lưu, xem các bản theo ngày, xem trước diff so với file hiện tại và khôi phục (hoàn tác được).
 
+### Changed
+- `wtLoadInfo` cache theo đường dẫn + mtime/kích thước của file task, chỉ đọc lại file đã đổi (fallback đọc lại khi adapter không có `stat`); commit không vẽ lại bảng lần hai khi thông tin không đổi.
+
 ## [0.19.0] - 2026-12-15
 
 Tinh gọn Washi Tasks cho người ADHD và thêm lọc nhanh trong Backlog.

@@ -1720,6 +1720,32 @@ async function run(name, fn) {
     ok(dl.some((x) => x.type === 'del' && x.text === 'b') && dl.some((x) => x.type === 'add' && x.text === 'c'), 'diffLines báo dòng thêm/bớt');
   });
 
+  await run('tối ưu: cache đọc file task và commit chỉ vẽ một lần', async () => {
+    const { view, app, j } = await env();
+    const read = app.vault.cachedRead;
+    const counts = {};
+    let n = 0;
+    app.vault.cachedRead = async (f) => { n++; counts[f.path] = (counts[f.path] || 0) + 1; return read(f); };
+    await view.wtLoadInfo();
+    eq(n, 0, 'file không đổi thì không đọc lại');
+    const f = app.vault.getAbstractFileByPath('tasks/items/TASK-002.md');
+    await app.vault.modify(f, `${app.fsys.get(f.path)}- [ ] Bước mới\n`);
+    n = 0;
+    await view.wtLoadInfo();
+    eq(n, 1, 'chỉ đọc lại đúng file đã đổi');
+    ok(view.info.get('TASK-002').raw.includes('Bước mới'), 'info cập nhật từ file đổi');
+    let renders = 0;
+    const draw = view.wtRender.bind(view);
+    view.wtRender = () => { renders++; return draw(); };
+    await view.wtCommit((m) => { m.inbox.unshift('ghi chú thường'); });
+    eq(renders, 1, 'commit chỉ vẽ một lần');
+    flush(j);
+    app.vault.adapter.stat = undefined;
+    n = 0;
+    await view.wtLoadInfo();
+    ok(n >= 2, 'không có stat thì fallback đọc lại các file');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi
