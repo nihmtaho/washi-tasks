@@ -6,12 +6,12 @@ plan: ../plans/2026-12-15_board-features.md
 ---
 # Tính năng mới cho bảng task
 
-Stopped at: chưa bắt đầu.
+Stopped at: T1 xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/board-features.md docs/plans/2026-12-15_board-features.md docs/tasks/board-features.md docs/PROJECT.md README.md CHANGELOG.md`.
 
-- [ ] **T1 — Token ghi nhanh**
+- [x] **T1 — Token ghi nhanh**
       Done means: `parseCaptureTokens` tách `#tag`, `!P1`, `@mai`/`@YYYY-MM-DD`; `wtNewTask` tạo task có title/frontmatter đúng; `@Tên` và token sai giữ nguyên; suite in `0 lỗi`.
       Touches: `src/10-util.js`, `src/50-board.js`, `tests/cases.js`, `README.md`, `CHANGELOG.md`
       Detail: [T1](../plans/2026-12-15_board-features.md#task-1)
