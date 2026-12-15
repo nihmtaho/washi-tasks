@@ -353,14 +353,22 @@ class WashiBoard extends ItemView {
   }
 
   async wtNewTask(title, inboxIndex) {
-    title = clean(title);
+    const tok = parseCaptureTokens(title);
+    title = clean(tok.title);
     if (!title || !this.file) return;
     try {
       const file = await this.plugin.createTaskFile(title, this.model);
+      if (tok.tags.length || tok.priority || tok.due) {
+        await this.app.fileManager.processFrontMatter(file, (o) => {
+          if (tok.tags.length) o.tags = tok.tags;
+          if (tok.priority) o.priority = tok.priority;
+          if (tok.due) o.due = tok.due;
+        });
+      }
       const id = file.basename.match(/^TASK-\d+/i)[0].toUpperCase();
       const path = relPath(dirOf(this.file.path), file.path);
       await this.wtCommit((m) => {
-        m.tasks.set(id, { key: id, id, title, path, urgent: false, due: '', waiting: '' });
+        m.tasks.set(id, { key: id, id, title, path, urgent: tok.priority === 'P1', due: tok.due, waiting: '' });
         m.lanes.todo.unshift(id);
         if (inboxIndex != null) m.inbox.splice(inboxIndex, 1);
       }, null, `Đã tạo ${id}.`);

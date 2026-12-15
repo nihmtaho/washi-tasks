@@ -1586,6 +1586,24 @@ async function run(name, fn) {
     ok(/\.wt \.wt-lanes \{ grid-template-columns: minmax\(0, 1fr\)/.test(STYLES_SRC), 'làn vẫn một cột trong container hẹp');
   });
 
+  await run('token ghi nhanh tách metadata khi tạo task từ Inbox', async () => {
+    const p = parseCaptureTokens('Mua sữa #nhà #chợ !P1 @mai', new Date('2026-12-15T10:00:00'));
+    eq(p, { title: 'Mua sữa', tags: ['nhà', 'chợ'], priority: 'P1', due: '2026-12-16' }, 'tách token đúng');
+    eq(parseCaptureTokens('Họp với @Tuấn @2026-13-99', new Date('2026-12-15T10:00:00')).title, 'Họp với @Tuấn @2026-13-99', 'giữ @Tên và ngày sai');
+    const { view, fs, j } = await env();
+    await view.wtCommit((m) => { m.inbox.unshift('Mua sữa #nhà !P1 @2030-01-02'); });
+    await view.wtNewTask(view.model.inbox[0], 0);
+    await settle();
+    const t = view.model.tasks.get('TASK-003');
+    ok(t && t.title === 'Mua sữa', 'title sạch token');
+    eq([t.urgent, t.due], [true, '2030-01-02'], 'model có gấp và hạn');
+    ok(!view.model.inbox.includes('Mua sữa #nhà !P1 @2030-01-02'), 'xoá dòng Inbox đã chuyển');
+    const text = fs.get('tasks/items/TASK-003.md');
+    ok(/priority: P1/.test(text) && /due: 2030-01-02/.test(text) && /tags:\n  - nhà/.test(text), 'frontmatter có tags/priority/due');
+    ok(!text.includes('#nhà') && /# TASK-003 – Mua sữa/.test(text), 'tiêu đề file không còn token');
+    flush(j);
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi

@@ -14,6 +14,7 @@ Thay đổi cho bản 0.20.0.
 - Bàn phím: Alt+↑/↓ chuyển task đang chọn sang làn kế cận; vùng `aria-live` đọc thông báo hết hẹn giờ; `prefers-reduced-motion` tắt mọi hoạt cảnh trong bảng và hộp thoại.
 - Bảng có trạng thái *Đang đọc…* khi tải file và phân biệt rõ chưa có file, file rỗng chưa có việc, đang tải.
 - Màn hẹp ≤600px: bảng xuống một cột, mỗi thẻ có nút *Chuyển làn* thay kéo thả (Alt+↑/↓ cũng chuyển làn), vùng chạm tối thiểu 40px.
+- Ghi nhanh có cú pháp: `#tag`, `!P1`, `@YYYY-MM-DD` hoặc `@mai`/`@tomorrow` trong dòng Inbox/task mới được tách thành tags/priority/due khi tạo task; `@Tên` và token sai giữ nguyên trong tiêu đề.
 
 ## [0.19.0] - 2026-12-15
 
