@@ -1,3 +1,35 @@
+/* Cache danh sách note/người cho gợi ý; xoá khi vault đổi. */
+const WT_SUGGEST_MS = 80;
+const wtSuggestCache = { files: null, peopleMap: null, peopleList: null };
+function wtInvalidateSuggestCache() {
+  wtSuggestCache.files = null;
+  wtSuggestCache.peopleMap = null;
+  wtSuggestCache.peopleList = null;
+}
+function wtSuggestFiles(app) {
+  if (!wtSuggestCache.files) wtSuggestCache.files = app.vault.getMarkdownFiles();
+  return wtSuggestCache.files;
+}
+function wtSuggestPeople(view) {
+  const map = view.people || new Map();
+  if (wtSuggestCache.peopleMap !== map) {
+    wtSuggestCache.peopleMap = map;
+    wtSuggestCache.peopleList = [...map.entries()].map(([name, count]) => ({ name, count }));
+  }
+  return wtSuggestCache.peopleList;
+}
+function rankCachedPeople(list, q, limit = 8) {
+  const fq = foldVi(q);
+  const out = [];
+  for (const it of list) {
+    const f = foldVi(it.name);
+    const sc = !fq ? 1 : f.startsWith(fq) ? 0 : f.includes(fq) ? 1 : -1;
+    if (sc >= 0 && it.name !== q) out.push({ name: it.name, count: it.count, sc });
+  }
+  out.sort((a, b) => a.sc - b.sc || b.count - a.count || a.name.localeCompare(b.name));
+  return out.slice(0, limit);
+}
+
 /* ================= gợi ý link ================= */
 /* Xác định người dùng đang gõ link gì ở trước con trỏ. */
 function linkContext(before, allowWhole) {
@@ -71,14 +103,25 @@ class ListSuggest {
     this.items = [];
     this.sel = 0;
     this.el = null;
+    this.wtTimer = null;
     input.setAttr('aria-autocomplete', 'list');
     input.addEventListener('keydown', (e) => this.onKey(e));
-    input.addEventListener('input', () => this.update());
+    input.addEventListener('input', () => this.wtSchedule());
     input.addEventListener('focus', () => this.update());
     input.addEventListener('blur', () => this.close());
   }
 
+  wtSchedule() {
+    if (this.wtTimer) clearTimeout(this.wtTimer);
+    this.wtTimer = setTimeout(() => { this.wtTimer = null; this.update(); }, WT_SUGGEST_MS);
+  }
+
+  wtCancel() {
+    if (this.wtTimer) { clearTimeout(this.wtTimer); this.wtTimer = null; }
+  }
+
   update() {
+    this.wtCancel();
     let items = [];
     try { items = this.getItems(this.input.value) || []; } catch (err) { console.error('[washi-tasks]', err); }
     if (!items.length) return this.close();
@@ -119,6 +162,7 @@ class ListSuggest {
   }
 
   onKey(e) {
+    if (this.wtTimer) this.update();
     if (!this.el || e.isComposing) return;
     if (wtIsModEnter(e)) { this.close(); return; }
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
@@ -138,6 +182,7 @@ class ListSuggest {
   }
 
   close() {
+    this.wtCancel();
     if (this.el) { this.el.remove(); this.el = null; }
     this.items = [];
     this.sel = 0;
@@ -156,22 +201,33 @@ class LinkSuggest {
     this.sel = 0;
     this.ctx = null;
     this.el = null;
+    this.wtTimer = null;
     input.setAttr('aria-autocomplete', 'list');
     input.addEventListener('keydown', (e) => this.onKey(e));
-    input.addEventListener('input', () => this.update());
-    input.addEventListener('keyup', (e) => { if (/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) this.update(); });
+    input.addEventListener('input', () => this.wtSchedule());
+    input.addEventListener('keyup', (e) => { if (/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) this.wtSchedule(); });
     input.addEventListener('blur', () => this.close());
   }
 
   get src() { return this.srcPath || (this.view.file ? this.view.file.path : ''); }
 
+  wtSchedule() {
+    if (this.wtTimer) clearTimeout(this.wtTimer);
+    this.wtTimer = setTimeout(() => { this.wtTimer = null; this.update(); }, WT_SUGGEST_MS);
+  }
+
+  wtCancel() {
+    if (this.wtTimer) { clearTimeout(this.wtTimer); this.wtTimer = null; }
+  }
+
   update() {
+    this.wtCancel();
     const v = this.input.value;
     const pos = this.input.selectionStart == null ? v.length : this.input.selectionStart;
     const ctx = linkContext(v.slice(0, pos), this.whole);
     if (!ctx) return this.close();
     if (ctx.kind === 'at') {
-      const ppl = rankPeople(this.view.people || new Map(), ctx.query);
+      const ppl = rankCachedPeople(wtSuggestPeople(this.view), ctx.query);
       if (!ppl.length) return this.close();
       this.ctx = Object.assign({}, ctx, { pos });
       this.items = ppl.map((x) => ({ person: x.name, count: x.count }));
@@ -197,7 +253,7 @@ class LinkSuggest {
     } else {
       const recent = app.workspace.getLastOpenFiles ? app.workspace.getLastOpenFiles() : [];
       if (ctx.kind === 'mdpath' && /^\.{1,2}\//.test(q)) q = joinPath(dirOf(this.src), q);
-      items = rankFiles(app.vault.getMarkdownFiles(), q, recent).map((f) => ({ file: f }));
+      items = rankFiles(wtSuggestFiles(app), q, recent).map((f) => ({ file: f }));
     }
     if (!items.length) return this.close();
     this.ctx = Object.assign({}, ctx, { pos });
@@ -247,6 +303,7 @@ class LinkSuggest {
   }
 
   onKey(e) {
+    if (this.wtTimer) this.update();
     if (!this.el || e.isComposing) return;
     if (wtIsModEnter(e)) { this.close(); return; }
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
@@ -297,6 +354,7 @@ class LinkSuggest {
   }
 
   close() {
+    this.wtCancel();
     if (this.el) { this.el.remove(); this.el = null; }
     this.items = [];
     this.ctx = null;

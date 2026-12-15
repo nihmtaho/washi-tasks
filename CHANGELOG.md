@@ -8,6 +8,29 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 <!-- Chưa có thay đổi. -->
 
+## [0.20.0] - 2026-12-16
+
+Thay đổi cho bản 0.20.0.
+
+### Added
+- Khi ghi file lỗi, thông báo tiếng Việt nêu rõ file và có nút *Thử lại*; thao tác vừa làm vẫn còn trên bảng để thử lại. Mỗi lần ghi thành công có toast *Hoàn tác (u)* nêu tên thao tác.
+- Gom các file task lệch trạng thái với bảng vào một hộp thoại chung: xử lý cả lượt *Theo file* / *Theo bảng* hoặc *Xem từng cái*.
+- Bàn phím: Alt+↑/↓ chuyển task đang chọn sang làn kế cận; vùng `aria-live` đọc thông báo hết hẹn giờ; `prefers-reduced-motion` tắt mọi hoạt cảnh trong bảng và hộp thoại.
+- Bảng có trạng thái *Đang đọc…* khi tải file và phân biệt rõ chưa có file, file rỗng chưa có việc, đang tải.
+- Màn hẹp ≤600px: bảng xuống một cột, mỗi thẻ có nút *Chuyển làn* thay kéo thả (Alt+↑/↓ cũng chuyển làn), vùng chạm tối thiểu 40px.
+- Ghi nhanh có cú pháp: `#tag`, `!P1`, `@YYYY-MM-DD` hoặc `@mai`/`@tomorrow` trong dòng Inbox/task mới được tách thành tags/priority/due khi tạo task; `@Tên` và token sai giữ nguyên trong tiêu đề.
+- Lịch sử hoàn tác nhiều bước: nút *Lịch sử* trên bảng mở danh sách thao tác gần đây, hoàn tác tới bước chọn, làm lại (redo) bằng nút hoặc `Mod+Shift+Z`; thao tác mới xoá redo.
+- Nhắc hạn trễ/đến hạn: thông báo hệ thống (nếu được phép) và Notice trong app kèm *Để sau 1 giờ*, *Tối nay*, *Mai*; lưu thời điểm hoãn và không nhắc lặp trong ngày.
+- Tìm kiếm toàn cục `Mod+K`: tìm theo tiêu đề, bước, callout, nhật ký và Inbox (không phân biệt dấu/hoa thường), chọn kết quả task mở hộp chi tiết; có lệnh *Tìm kiếm task*.
+- Trình duyệt sao lưu (*Trình duyệt sao lưu…*): chọn file có bản sao lưu, xem các bản theo ngày, xem trước diff so với file hiện tại và khôi phục (hoàn tác được).
+
+### Changed
+- `wtLoadInfo` cache theo đường dẫn + mtime/kích thước của file task, chỉ đọc lại file đã đổi (fallback đọc lại khi adapter không có `stat`); commit không vẽ lại bảng lần hai khi thông tin không đổi.
+- Vẽ lại bảng giữ vị trí cuộn, focus và vùng chọn của ô đang gõ thay vì nhảy về đầu.
+- Gợi ý `@tên` / `[[note]]` / loại / domain debounce 80ms khi gõ và dùng cache danh sách note/người trong phiên, xoá cache khi vault thay đổi.
+- Vòng kiểm tra định kỳ bỏ qua đọc `task-manager.md` khi `mtime`/kích thước không đổi (fallback đọc lại nếu adapter không có `stat`); danh sách sao lưu được cache dùng chung cho `list`/`listAll` và xoá cache khi ghi/dọn.
+- Token CSS dùng chung cho thời lượng/easing, transition nhẹ cho thẻ/làn/gập mở, `prefers-reduced-motion` phủ toàn bộ; tách helper focus/info của bảng sang `src/51-board-util.js`.
+
 ## [0.19.0] - 2026-12-15
 
 Tinh gọn Washi Tasks cho người ADHD và thêm lọc nhanh trong Backlog.
@@ -126,7 +149,8 @@ Tinh gọn Washi Tasks cho người ADHD và thêm lọc nhanh trong Backlog.
 
 - Bảng đọc / ghi `task-manager.md`, kéo thả giữa Làm ngay, Hôm nay, các làn và Đã xong; sửa tại chỗ; Inbox; tạo task từ mẫu; checklist các bước; lưu trữ task đã xong; hộp chi tiết task; giao diện washi sáng / mực đêm tối.
 
-[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.19.0...HEAD
+[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...HEAD
+[0.20.0]: https://github.com/nihmtaho/washi-tasks/compare/0.19.0...0.20.0
 [0.19.0]: https://github.com/nihmtaho/washi-tasks/compare/0.18.1...0.19.0
 [0.18.1]: https://github.com/nihmtaho/washi-tasks/compare/0.18.0...0.18.1
 [0.18.0]: https://github.com/nihmtaho/washi-tasks/compare/0.17.0...0.18.0

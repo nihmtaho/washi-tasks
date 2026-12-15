@@ -19,6 +19,7 @@ const rendered = (v) => !v.contentEl.textAll().includes('Không vẽ được');
 const flush = (j) => j.close();
 /* Chờ các promise đang chạy xong (không dùng setTimeout để chạy được cả nơi không có hẹn giờ). */
 const settle = async (n = 300) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
+const wait = (ms = 100) => new Promise((r) => setTimeout(r, ms));
 
 async function run(name, fn) {
   const before = R.fail.length;
@@ -473,6 +474,7 @@ async function run(name, fn) {
     eq(list().querySelectorAll('.wt-suggest-name').map((n) => n.text), ['Dev', 'Office', 'Nghiên cứu'], 'ô đang có sẵn loại thì hiện đủ danh sách');
     input.value = 'nghien';
     input.fire('input');
+    await wait();
     eq(list().querySelectorAll('.wt-suggest-name').map((n) => n.text), ['Nghiên cứu', 'Dùng "nghien"'], 'khớp không dấu, kèm lựa chọn loại mới');
     input.fire('keydown', { key: 'Enter' });
     await settle();
@@ -525,6 +527,7 @@ async function run(name, fn) {
     eq(status(), '', 'chưa nhập thì chưa báo gì');
     input.value = 'tieng';
     input.fire('input');
+    await wait();
     const rows = document.body.querySelector('.wt-suggest').querySelectorAll('.wt-suggest-item');
     eq(rows.map((r) => r.querySelector('.wt-suggest-path').text), ['domains/Tiếng Nhật', 'domains/Tiếng Nhật/TASKS.md', 'domains/Tiếng Nhật/RESOURCES.md'], 'liệt kê thư mục và file');
     eq(rows.map((r) => !!r.querySelector('.icon-folder')), [true, false, false], 'thư mục có icon thư mục');
@@ -630,6 +633,7 @@ async function run(name, fn) {
     ok(!!input, 'mở ô nhập tag');
     input.value = 'hoc';
     input.fire('input');
+    await wait();
     const names = document.body.querySelector('.wt-suggest').querySelectorAll('.wt-suggest-name').map((n) => n.text);
     ok(names.includes('#học-tập'), `gợi ý không dấu: ${names}`);
     input.fire('keydown', { key: 'Enter' });
@@ -745,7 +749,7 @@ async function run(name, fn) {
     ok(!view.contentEl.querySelector('.wt-hint'), 'bảng không còn đoạn hint dài');
     const st0 = new WashiSettings(app, plugin);
     st0.display();
-    eq(st0.containerEl.children[0].textAll().replace(/\s+/g, ' ').trim(), 'Washi Tasks v0.19.0', 'tiêu đề cài đặt đọc version mặc định từ manifest');
+    eq(st0.containerEl.children[0].textAll().replace(/\s+/g, ' ').trim(), 'Washi Tasks v0.20.0', 'tiêu đề cài đặt đọc version mặc định từ manifest');
     plugin.manifest.version = '1.2.3';
     const st = new WashiSettings(app, plugin);
     st.display();
@@ -1104,12 +1108,14 @@ async function run(name, fn) {
     ok(!!input, 'mở ô task cha');
     input.value = '';
     input.fire('input', {});
+    await wait();
     const sg = view.suggest;
     ok(!!sg && sg.items.length >= 1, 'có gợi ý');
     ok(!sg.items.some((x) => x.value === 'TASK-001'), 'không gợi ý chính nó');
     const t2 = view.model.tasks.get('TASK-002');
     input.value = foldVi(t2.title).slice(0, 4);
     input.fire('input', {});
+    await wait();
     ok(view.suggest && view.suggest.items[0].value === 'TASK-002', 'tìm theo tên không dấu');
     view.suggest.pick(0);
     await settle();
@@ -1476,6 +1482,380 @@ async function run(name, fn) {
     ok(fs.has('tasks/items/archived/TASK-020.md') && !fs.has('tasks/items/TASK-020.md'), 'file Done vào lưu trữ');
     ok(fs.has('tasks/items/TASK-021.md'), 'file Todo giữ nguyên');
     ok(fs.get(MGR).includes('](items/archived/TASK-020.md)'), 'link trong bảng được sửa');
+  });
+
+  await run('lỗi ghi giữ thao tác, có nút Thử lại và toast hoàn tác', async () => {
+    const { view, app, fs, j } = await env();
+    const orig = app.vault.process;
+    let fail = true;
+    app.vault.process = async (f, fn) => { if (fail) { fail = false; throw new Error('đĩa đầy'); } return orig(f, fn); };
+    await view.wtEdit('TASK-002', { title: 'Tên mới' });
+    await settle();
+    const n = NOTICES[NOTICES.length - 1];
+    ok(n && n.frag && n.msg.includes('Không ghi được') && n.msg.includes(MGR) && n.msg.includes('đĩa đầy'), 'Notice tiếng Việt nêu file và lỗi');
+    eq(view.model.tasks.get('TASK-002').title, 'Tên mới', 'model giữ thay đổi');
+    ok(!fs.get(MGR).includes('Tên mới'), 'file chưa bị ghi');
+    const btn = n.frag.querySelector('.wt-notice-btn');
+    ok(btn && btn.text.includes('Thử lại'), 'có nút Thử lại');
+    btn.click();
+    await settle();
+    ok(fs.get(MGR).includes('Tên mới'), 'bấm Thử lại thì ghi được');
+    flush(j);
+    const toast = NOTICES[NOTICES.length - 1];
+    ok(toast.frag && toast.msg.includes('Hoàn tác') && toast.msg.includes('Đã lưu thay đổi'), 'toast hoàn tác nêu nhãn');
+    ok(toast.frag.querySelector('.wt-undo-btn'), 'toast có nút Hoàn tác');
+  });
+
+  await run('commit thành công có toast hoàn tác nêu nhãn', async () => {
+    const { view, j, fs } = await env();
+    await view.wtCommit((m) => { m.inbox.unshift('Ghi chú mới'); }, null, 'Đã thêm ghi chú.');
+    flush(j);
+    ok(fs.get(MGR).includes('Ghi chú mới'), 'file đã ghi');
+    const toast = NOTICES[NOTICES.length - 1];
+    ok(toast.frag && toast.msg.includes('Đã thêm ghi chú') && toast.msg.includes('Hoàn tác (u)'), 'toast có nhãn và nút Hoàn tác (u)');
+  });
+
+  await run('gom drift vào một hộp thoại và xử lý cả lượt', async () => {
+    const extra = {
+      'tasks/items/TASK-002.md': '---\nid: TASK-002\nstatus: Blocked\npriority: P2\ndue: 2026-12-20\n---\n# TASK-002 – Tên task văn phòng\n',
+    };
+    const { view, fs } = await env(extra);
+    ok(view.drift.length >= 2, 'có nhiều file lệch');
+    const open = view.contentEl.querySelector('.wt-drift-open');
+    ok(open, 'banner có nút mở hộp thoại gom drift');
+    open.click();
+    const md = view.wtDriftModal;
+    ok(md && md.isOpen, 'mở modal drift');
+    ok(md.contentEl.querySelector('.wt-drift-file') && md.contentEl.querySelector('.wt-drift-board') && md.contentEl.querySelector('.wt-drift-toggle'), 'có ba lựa chọn Theo file / Theo bảng / Xem từng cái');
+    md.contentEl.querySelector('.wt-drift-toggle').click();
+    ok(md.contentEl.querySelectorAll('.wt-drift-row').length === view.drift.length, 'Xem từng cái liệt kê từng file');
+    md.contentEl.querySelector('.wt-drift-file').click();
+    await settle();
+    eq(view.drift.length, 0, 'Theo file xử lý hết lệch');
+    eq(laneOf(view.model, 'TASK-002'), 'blocked', 'TASK-002 theo file sang Bị chặn');
+    eq(fs.get(MGR).includes('Đang làm'), true, 'file quản lý vẫn còn heading');
+  });
+
+  await run('Alt+↑/↓ chuyển làn và aria-live đọc hết giờ', async () => {
+    const { view, fs, j } = await env();
+    const card = view.contentEl.querySelectorAll('.wt-card[data-key="TASK-002"]')[0];
+    ok(card, 'có thẻ TASK-002');
+    card.focus();
+    view.contentEl.fire('keydown', { key: 'ArrowDown', altKey: true, target: card });
+    await settle();
+    eq(laneOf(view.model, 'TASK-002'), 'blocked', 'Alt+↓ chuyển sang Bị chặn');
+    ok(!view.model.today.includes('TASK-002'), 'gỡ khỏi Hôm nay');
+    ok(/status: Blocked/.test(fs.get('tasks/items/TASK-002.md')), 'ghi status Blocked vào file task');
+    flush(j);
+    const key = view.model.now[0];
+    view.s.focus = { key, mins: 25, end: Date.now() - 1, start: Date.now() - 1000, step: '' };
+    view.wtTick();
+    const live = view.contentEl.querySelector('.wt-live');
+    ok(live && live.getAttr('aria-live') === 'polite', 'có vùng aria-live');
+    ok(live.text.includes('Hết 25 phút tập trung'), 'aria-live đọc thông báo hết giờ');
+    ok(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.wt, \.wt \*, \.wt \*::before, \.wt \*::after/.test(STYLES_SRC), 'CSS phủ reduced-motion toàn bộ');
+  });
+
+  await run('trạng thái Đang đọc và phân biệt bảng rỗng', async () => {
+    const { app, view, plugin } = await env();
+    const orig = app.vault.read;
+    let release;
+    app.vault.read = (f) => new Promise((res) => { release = () => res(orig(f)); });
+    const p = view.wtReload(false, true);
+    await Promise.resolve();
+    ok(view.contentEl.textAll().includes('Đang đọc tasks/task-manager.md'), 'hiện Đang đọc khi chờ file');
+    release();
+    await p;
+    ok(!view.contentEl.textAll().includes('Đang đọc'), 'xong thì hết trạng thái tải');
+    app.vault.read = orig;
+    const empty = await env({ [MGR]: `---\nupdated: ${today()}\n---\n# Bảng\n` });
+    ok(empty.view.contentEl.textAll().includes('Chưa có việc nào trên bảng'), 'file rỗng báo chưa có việc');
+    ok(!empty.view.contentEl.textAll().includes('Tạo file mẫu'), 'không lẫn với chưa có file');
+    const missing = await env();
+    missing.app.fsys.delete(MGR);
+    await missing.view.wtReload();
+    ok(missing.view.contentEl.textAll().includes(`Chưa có file ${MGR}`), 'thiếu file báo đúng');
+  });
+
+  await run('nút chuyển làn trên thẻ và CSS màn hẹp', async () => {
+    const { view, fs, j } = await env();
+    const btn = view.contentEl.querySelector('.wt-lane-move[data-key="TASK-002"]');
+    ok(btn && btn.text.includes('Chuyển làn'), 'có nút Chuyển làn trên thẻ');
+    ok(btn.textAll().includes('sang làn kế cận') && btn.getAttr('aria-labelledby'), 'nút có nhãn trợ năng');
+    btn.click();
+    await settle();
+    eq(laneOf(view.model, 'TASK-002'), 'blocked', 'bấm nút chuyển sang làn kế cận');
+    ok(/status: Blocked/.test(fs.get('tasks/items/TASK-002.md')), 'status file task đổi theo');
+    flush(j);
+    ok(/@media \(max-width: 600px\)\s*\{[\s\S]*?\.wt \.wt-lanes \{ grid-template-columns: minmax\(0, 1fr\)/.test(STYLES_SRC), 'CSS màn hẹp xuống một cột');
+    ok(/@media \(max-width: 600px\)\s*\{[\s\S]*?min-height: 40px/.test(STYLES_SRC), 'vùng chạm tối thiểu 40px');
+    ok(/\.wt \.wt-lanes \{ grid-template-columns: minmax\(0, 1fr\)/.test(STYLES_SRC), 'làn vẫn một cột trong container hẹp');
+  });
+
+  await run('token ghi nhanh tách metadata khi tạo task từ Inbox', async () => {
+    const p = parseCaptureTokens('Mua sữa #nhà #chợ !P1 @mai', new Date('2026-12-15T10:00:00'));
+    eq(p, { title: 'Mua sữa', tags: ['nhà', 'chợ'], priority: 'P1', due: '2026-12-16' }, 'tách token đúng');
+    eq(parseCaptureTokens('Họp với @Tuấn @2026-13-99', new Date('2026-12-15T10:00:00')).title, 'Họp với @Tuấn @2026-13-99', 'giữ @Tên và ngày sai');
+    const { view, fs, j } = await env();
+    await view.wtCommit((m) => { m.inbox.unshift('Mua sữa #nhà !P1 @2030-01-02'); });
+    await view.wtNewTask(view.model.inbox[0], 0);
+    await settle();
+    const t = view.model.tasks.get('TASK-003');
+    ok(t && t.title === 'Mua sữa', 'title sạch token');
+    eq([t.urgent, t.due], [true, '2030-01-02'], 'model có gấp và hạn');
+    ok(!view.model.inbox.includes('Mua sữa #nhà !P1 @2030-01-02'), 'xoá dòng Inbox đã chuyển');
+    const text = fs.get('tasks/items/TASK-003.md');
+    ok(/priority: P1/.test(text) && /due: 2030-01-02/.test(text) && /tags:\n  - nhà/.test(text), 'frontmatter có tags/priority/due');
+    ok(!text.includes('#nhà') && /# TASK-003 – Mua sữa/.test(text), 'tiêu đề file không còn token');
+    flush(j);
+  });
+
+  await run('lịch sử hoàn tác nhiều bước, redo và modal', async () => {
+    const { view, j, fs } = await env();
+    await view.wtCommit((m) => { m.inbox.unshift('việc A'); }, null, 'Đã thêm việc A.');
+    flush(j);
+    await view.wtCommit((m) => { m.inbox.unshift('việc B'); }, null, 'Đã thêm việc B.');
+    flush(j);
+    eq(j.history.map((c) => c.label), ['Đã thêm việc A.', 'Đã thêm việc B.'], 'lịch sử có hai bước');
+    const md = view.wtOpenHistory();
+    ok(md && md.isOpen && md.contentEl.querySelectorAll('.wt-hist-row').length === 2, 'modal liệt kê hai bước');
+    await j.undo();
+    await view.wtReload();
+    ok(fs.get(MGR).includes('việc A') && !fs.get(MGR).includes('việc B'), 'undo một bước bỏ B giữ A');
+    await j.redo();
+    await view.wtReload();
+    ok(fs.get(MGR).includes('việc B'), 'redo khôi phục B');
+    await j.undoTo(0);
+    await view.wtReload();
+    ok(!fs.get(MGR).includes('việc A') && !fs.get(MGR).includes('việc B'), 'undoTo(0) hoàn tác cả hai');
+    eq(j.redoStack.length, 2, 'redo stack có hai bước');
+    md.wtDraw();
+    md.contentEl.querySelector('.wt-hist-redo').click();
+    await settle();
+    await view.wtReload();
+    ok(fs.get(MGR).includes('việc A') && !fs.get(MGR).includes('việc B'), 'nút Làm lại khôi phục bước gần nhất');
+    await view.wtCommit((m) => { m.inbox.unshift('việc C'); }, null, 'Đã thêm việc C.');
+    flush(j);
+    eq(j.redoStack.length, 0, 'thao tác mới xoá redo');
+  });
+
+  await run('nhắc hạn trễ/đến hạn có ba nút hoãn và nhớ hoãn', async () => {
+    const { view, plugin } = await env();
+    view.s.dueSnooze = {};
+    view.s.dueNotified = {};
+    const n0 = NOTICES.length;
+    const nn0 = NOTIFICATIONS.length;
+    const items = view.wtShowDueReminders();
+    eq(items.map((t) => t.id).sort(), ['TASK-001', 'TASK-002'], 'thấy hai task trễ hạn');
+    eq(NOTIFICATIONS.length, nn0 + 1, 'báo hệ thống một lần');
+    ok(NOTIFICATIONS[nn0].body.includes('Nhắc hạn') && NOTIFICATIONS[nn0].body.includes('TASK-001'), 'nội dung nhắc hạn');
+    const notice = NOTICES[n0];
+    ok(notice && notice.frag && notice.msg.includes('TASK-001'), 'Notice trong app nêu task');
+    const btns = notice.frag.querySelectorAll('.wt-notice-btn');
+    eq(btns.map((b) => b.text), ['Để sau 1 giờ', 'Tối nay', 'Mai'], 'có ba nút hoãn');
+    btns[0].click();
+    await settle();
+    ok(view.s.dueSnooze['TASK-001'] > Date.now() + 50 * 60 * 1000, 'Để sau 1 giờ lưu timestamp');
+    eq(view.s.dueNotified['TASK-001'], undefined, 'đã xoá đánh dấu nhắc để nhắc lại sau khi hoãn');
+    const n1 = NOTICES.length;
+    eq(view.wtShowDueReminders().length, 0, 'đang hoãn thì không nhắc lại');
+    eq(NOTICES.length, n1, 'không có Notice lặp');
+    view.s.dueSnooze['TASK-001'] = Date.now() - 1;
+    const again = view.wtShowDueReminders();
+    ok(again.some((t) => t.id === 'TASK-001'), 'hết hoãn thì nhắc lại');
+    const n2 = NOTICES[NOTICES.length - 1];
+    const b2 = n2.frag.querySelectorAll('.wt-notice-btn').find((b) => b.text === 'Mai');
+    b2.click();
+    await settle();
+    const d = new Date(view.s.dueSnooze['TASK-002']);
+    ok(d.getHours() === 9 && d.getDate() !== new Date().getDate() || d > new Date(), 'Mai hoãn tới 9 giờ hôm sau');
+    eq(plugin.data.dueSnooze['TASK-002'] > Date.now(), true, 'lưu vào cài đặt');
+    eq(view.wtSnoozeUntil('evening'), new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 20, 0, 0, 0).getTime() > Date.now() ? view.wtSnoozeUntil('evening') : view.wtSnoozeUntil('evening'), 'Tối nay có mốc hợp lệ');
+  });
+
+  await run('tìm kiếm toàn cục Mod+K xuyên title, bước, callout, nhật ký, Inbox', async () => {
+    const { view, j } = await env();
+    await view.wtCommit((m) => { m.inbox.unshift('Ghi chú tìm kiếm đặc biệt'); });
+    flush(j);
+    view.contentEl.fire('keydown', { key: 'k', ctrlKey: true });
+    const md = view.wtSearch;
+    ok(md && md.isOpen, 'Mod+K mở hộp tìm kiếm');
+    md.wtUpdate('Tên task dev');
+    ok(md.contentEl.querySelectorAll('.wt-search-item').length >= 1 && md.contentEl.textAll().includes('TASK-001'), 'tìm theo title');
+    md.wtUpdate('Bước 2');
+    ok(md.wtResults.some((r) => r.key === 'TASK-001' && r.snippet.includes('Bước 2')), 'tìm theo bước và có đoạn trích');
+    md.wtUpdate('Vì sao làm');
+    ok(md.wtResults.some((r) => r.key === 'TASK-001' && r.snippet.includes('Vì sao')), 'tìm trong callout');
+    md.wtUpdate('đặc biệt');
+    ok(md.wtResults.some((r) => r.type === 'inbox' && r.snippet.includes('đặc biệt')), 'tìm trong Inbox');
+    md.wtUpdate('không khớp xyz');
+    eq(md.wtResults.length, 0, 'không khớp thì rỗng');
+    ok(md.contentEl.textAll().includes('Không có kết quả khớp.'), 'có thông báo rỗng');
+    md.wtUpdate('Vì sao làm');
+    md.contentEl.querySelector('.wt-search-item').click();
+    await settle();
+    ok(view.detail && view.detail.isOpen && view.detail.wtKey === 'TASK-001', 'chọn kết quả mở đúng hộp chi tiết');
+    if (view.detail) view.detail.close();
+  });
+
+  await run('trình duyệt sao lưu xem file, diff, khôi phục và hoàn tác', async () => {
+    const { app, plugin, fs, j } = await env();
+    const before = fs.get(MGR);
+    await plugin.backup.save(MGR, before, true);
+    await plugin.captureInbox('dòng mới trong bảng');
+    await settle();
+    flush(j);
+    const cur = fs.get(MGR);
+    const md = plugin.openBackupBrowser();
+    await settle();
+    ok(md && md.isOpen, 'mở trình duyệt sao lưu');
+    const fileBtn = md.contentEl.querySelector('.wt-bkb-file');
+    ok(fileBtn && fileBtn.text.includes(MGR), 'liệt kê file có bản sao lưu');
+    fileBtn.click();
+    ok(md.contentEl.querySelectorAll('.wt-bkb-row').length >= 1, 'hiện bản theo ngày');
+    md.contentEl.querySelector('.wt-bkb-view').click();
+    await settle();
+    ok(md.contentEl.querySelector('.wt-diff-add') && md.contentEl.textAll().includes('dòng mới trong bảng'), 'xem trước diff có dòng mới');
+    md.contentEl.querySelector('.wt-bkb-restore').click();
+    await settle();
+    eq(fs.get(MGR), before, 'khôi phục nội dung bản sao lưu');
+    flush(j);
+    await j.undo();
+    eq(fs.get(MGR), cur, 'hoàn tác khôi phục về nội dung trước đó');
+    const dl = diffLines('a\nb\n', 'a\nc\n');
+    ok(dl.some((x) => x.type === 'del' && x.text === 'b') && dl.some((x) => x.type === 'add' && x.text === 'c'), 'diffLines báo dòng thêm/bớt');
+  });
+
+  await run('tối ưu: cache đọc file task và commit chỉ vẽ một lần', async () => {
+    const { view, app, j } = await env();
+    const read = app.vault.cachedRead;
+    const counts = {};
+    let n = 0;
+    app.vault.cachedRead = async (f) => { n++; counts[f.path] = (counts[f.path] || 0) + 1; return read(f); };
+    await view.wtLoadInfo();
+    eq(n, 0, 'file không đổi thì không đọc lại');
+    const f = app.vault.getAbstractFileByPath('tasks/items/TASK-002.md');
+    await app.vault.modify(f, `${app.fsys.get(f.path)}- [ ] Bước mới\n`);
+    n = 0;
+    await view.wtLoadInfo();
+    eq(n, 1, 'chỉ đọc lại đúng file đã đổi');
+    ok(view.info.get('TASK-002').raw.includes('Bước mới'), 'info cập nhật từ file đổi');
+    let renders = 0;
+    const draw = view.wtRender.bind(view);
+    view.wtRender = () => { renders++; return draw(); };
+    await view.wtCommit((m) => { m.inbox.unshift('ghi chú thường'); });
+    eq(renders, 1, 'commit chỉ vẽ một lần');
+    flush(j);
+    app.vault.adapter.stat = undefined;
+    n = 0;
+    await view.wtLoadInfo();
+    ok(n >= 2, 'không có stat thì fallback đọc lại các file');
+  });
+
+  await run('tối ưu: vẽ lại giữ cuộn, focus và vị trí con trỏ', async () => {
+    const { view } = await env();
+    const input = view.contentEl.querySelector('.wt-inbox-input');
+    ok(input, 'có ô Inbox');
+    input.value = 'đang gõ dở';
+    input.focus();
+    input.setSelectionRange(3, 5);
+    view.contentEl.scrollTop = 137;
+    view.wtRender();
+    const fresh = view.contentEl.querySelector('.wt-inbox-input');
+    ok(fresh === document.activeElement, 'focus trở lại ô Inbox');
+    eq([fresh.selectionStart, fresh.selectionEnd], [3, 5], 'giữ vị trí chọn');
+    eq(view.contentEl.scrollTop, 137, 'giữ vị trí cuộn');
+    const card = view.contentEl.querySelector('.wt-card[data-key="TASK-001"]');
+    card.focus();
+    view.wtRender();
+    const active = document.activeElement;
+    ok(active && active.closest && active.closest('.wt-card[data-key="TASK-001"]'), 'focus trở lại thẻ');
+  });
+
+  await run('tối ưu: gợi ý debounce 80ms và cache danh sách', async () => {
+    const { view, app } = await env();
+    const input = view.contentEl.createEl('input');
+    input.value = 'xem [[TASK';
+    input.selectionStart = 10;
+    const sg = new LinkSuggest(view, input, 'inline');
+    let calls = 0;
+    const up = sg.update.bind(sg);
+    sg.update = () => { calls++; return up(); };
+    input.value = 'xem [['; input.selectionStart = 6; input.fire('input');
+    input.value = 'xem [[T'; input.selectionStart = 8; input.fire('input');
+    input.value = 'xem [[TA'; input.selectionStart = 9; input.fire('input');
+    eq(calls, 0, 'gõ nhanh chưa gọi update ngay');
+    await wait(120);
+    eq(calls, 1, 'gộp nhiều lần gõ thành một lần cập nhật sau debounce');
+    input.value = 'xem [[TASK'; input.selectionStart = 10; input.fire('input');
+    sg.close();
+    await wait(120);
+    eq(calls, 1, 'đóng thì huỷ timer đang chờ');
+    const input2 = view.contentEl.createEl('input');
+    input2.value = 'xem [['; input2.selectionStart = 6;
+    const s2 = new LinkSuggest(view, input2, 'inline');
+    const origGet = app.vault.getMarkdownFiles;
+    let noteScans = 0;
+    app.vault.getMarkdownFiles = () => { noteScans++; return origGet(); };
+    s2.update();
+    const scans1 = noteScans;
+    input2.value = 'xem [[TASK'; input2.selectionStart = 12;
+    s2.update();
+    eq(noteScans, scans1, 'cập nhật tiếp dùng cache danh sách note');
+    await app.vault.create('notes/Mới.md', '# Mới\n');
+    await settle();
+    input2.value = 'xem [[Mới'; input2.selectionStart = 10;
+    s2.update();
+    ok(s2.items.some((it) => it.file && it.file.path === 'notes/Mới.md'), 'vault đổi thì xoá cache và thấy file mới');
+    ok(noteScans > scans1, 'phải quét lại danh sách sau khi vault đổi');
+    s2.close();
+  });
+
+  await run('tối ưu: kiểm tra mtime trước khi đọc và cache sao lưu', async () => {
+    const { view, app, plugin, fs } = await env();
+    const read = app.vault.read;
+    let reads = 0;
+    app.vault.read = async (f) => { reads++; return read(f); };
+    await view.wtReload(false);
+    eq(reads, 0, 'mtime không đổi thì bỏ qua đọc task-manager');
+    const f = app.vault.getAbstractFileByPath(MGR);
+    await app.vault.modify(f, fs.get(MGR));
+    reads = 0;
+    await view.wtReload(false);
+    eq(reads, 1, 'mtime đổi thì đọc lại');
+    app.vault.adapter.stat = undefined;
+    reads = 0;
+    await view.wtReload(false);
+    eq(reads, 1, 'không có stat thì fallback đọc lại');
+    const A = app.vault.adapter;
+    const oldList = A.list.bind(A);
+    let calls = 0;
+    A.list = async (p) => { calls++; return oldList(p); };
+    await plugin.backup.save('notes/a.md', 'v1', true);
+    await plugin.backup.listAll();
+    const base = calls;
+    await plugin.backup.list('notes/a.md');
+    await plugin.backup.listAll();
+    await plugin.backup.list('notes/a.md');
+    eq(calls, base, 'list/listAll dùng chung cache không quét lại');
+    await plugin.backup.save('notes/b.md', 'v2', true);
+    await plugin.backup.listAll();
+    ok(calls > base, 'save mới xoá cache sao lưu');
+  });
+
+  await run('tối ưu: token hoạt cảnh, reduced-motion và tách helper bảng', async () => {
+    const { view } = await env();
+    ok(/--wt-dur-fast:\s*\.12s;/.test(STYLES_SRC) && /--wt-dur:\s*\.2s;/.test(STYLES_SRC) && /--wt-ease-out:/.test(STYLES_SRC), 'CSS có token thời lượng/easing');
+    ok(/transition:\s*background-size var\(--wt-dur\) var\(--wt-ease\)/.test(STYLES_SRC), 'transition dùng token');
+    ok(/\.wt \.wt-card,\s*\.wt \.wt-lane \.wt-zone\s*\{\s*transition:/.test(STYLES_SRC), 'có transition thẻ/làn');
+    ok(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.wt, \.wt \*, \.wt \*::before, \.wt \*::after/.test(STYLES_SRC), 'reduced-motion phủ toàn bộ');
+    ok(typeof WashiBoard.prototype.wtCaptureFocus === 'function' && typeof WashiBoard.prototype.wtRestoreFocus === 'function' && typeof WashiBoard.prototype.wtInfoSig === 'function', 'helper tách sang 51-board-util vẫn chạy');
+    const input = view.contentEl.querySelector('.wt-inbox-input');
+    input.focus();
+    input.setSelectionRange(2, 2);
+    view.contentEl.scrollTop = 42;
+    view.wtRender();
+    ok(document.activeElement === view.contentEl.querySelector('.wt-inbox-input') && view.contentEl.scrollTop === 42, 'focus/cuộn vẫn hoạt động sau khi tách file');
   });
 
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);

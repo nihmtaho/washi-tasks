@@ -7,6 +7,7 @@ class WashiBoard extends ItemView {
     this.file = null;
     this.model = null;
     this.info = new Map(); // các bước + task cha, theo key
+    this.wtInfoCache = new Map();
     this.addingStep = null;
     this.suggest = null;
     this.detail = null;
@@ -37,6 +38,7 @@ class WashiBoard extends ItemView {
 
   async onOpen() {
     const onFile = (f) => {
+      wtInvalidateSuggestCache();
       if (!f || !f.path) return;
       if (f.path === normalizePath(this.s.managerPath)) this.wtSchedule(true);
       else if (f.path.startsWith(normalizePath(this.s.tasksFolder) + '/')) {
@@ -87,11 +89,22 @@ class WashiBoard extends ItemView {
     return !!(a && this.contentEl.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName));
   }
 
-  async wtReload(skipOwn) {
+  async wtReload(skipOwn, force = false) {
     const f = this.app.vault.getAbstractFileByPath(normalizePath(this.s.managerPath));
     this.file = f instanceof TFile ? f : null;
-    if (!this.file) { this.model = null; return this.wtRender(); }
-    const text = await this.app.vault.read(this.file);
+    if (!this.file) { this.model = null; this.wtLoading = false; this.wtMgrSig = ''; return this.wtRender(); }
+    let sig = '';
+    try {
+      const adapter = this.app.vault.adapter;
+      const st = adapter && adapter.stat ? await adapter.stat(this.file.path) : null;
+      if (st) sig = `${st.mtime == null ? '' : st.mtime}:${st.size == null ? '' : st.size}`;
+    } catch (e) { sig = ''; }
+    if (!force && !skipOwn && sig && this.model && this.wtMgrSig === sig && !this.extChanged.size) return;
+    if (!skipOwn) { this.wtLoading = true; this.wtRender(); }
+    let text;
+    try { text = await this.app.vault.read(this.file); }
+    finally { this.wtLoading = false; }
+    this.wtMgrSig = sig;
     if (skipOwn && text === this.lastWritten) return;
     this.model = parseManager(text);
     await this.wtLoadInfo();
@@ -102,6 +115,7 @@ class WashiBoard extends ItemView {
       if (fixes.length) { await this.wtFixDrift(fixes, 'file'); return; }
     }
     this.wtCheckDay();
+    this.wtShowDueReminders();
     if (this.detail) this.detail.wtRefreshSoon();
     if (this.wtTyping() || this.drag) { this.pending = true; return; }
     this.wtRender();
@@ -122,18 +136,37 @@ class WashiBoard extends ItemView {
     const known = new Set();
     const drift = [];
     const texts = [];
+    const cache = this.wtInfoCache || (this.wtInfoCache = new Map());
+    const adapter = this.app.vault.adapter;
     if (this.model) for (const t of this.model.tasks.values()) {
       const f = this.wtTaskFile(t);
       if (!f) continue;
-      const text = await this.app.vault.cachedRead(f);
+      let sig = '';
+      try {
+        const st = adapter && adapter.stat ? await adapter.stat(f.path) : null;
+        if (st) sig = `${st.mtime == null ? '' : st.mtime}:${st.size == null ? '' : st.size}`;
+      } catch (e) { sig = ''; }
+      let entry = cache.get(f.path);
+      if (!sig || !entry || entry.sig !== sig) {
+        const text = await this.app.vault.cachedRead(f);
+        const fm = (this.app.metadataCache.getFileCache(f) || {}).frontmatter || {};
+        entry = {
+          sig,
+          text,
+          info: { steps: stepSection(text.split('\n')).items, parent: fm.parent ? String(fm.parent).trim().toUpperCase() : '', tags: parseTags(fm.tags), repeat: fm.repeat ? String(fm.repeat).trim() : '', raw: text },
+        };
+        cache.set(f.path, entry);
+      }
+      const text = entry.text;
       const fm = (this.app.metadataCache.getFileCache(f) || {}).frontmatter || {};
-      info.set(t.key, { steps: stepSection(text.split('\n')).items, parent: fm.parent ? String(fm.parent).trim().toUpperCase() : '', tags: parseTags(fm.tags), repeat: fm.repeat ? String(fm.repeat).trim() : '' });
+      info.set(t.key, entry.info);
       known.add(f.path);
       texts.push(text);
       const st = normStatus(fm.status);
       const lane = laneOf(this.model, t.key);
       if (st && lane && st !== lane) drift.push({ key: t.key, id: t.id, path: f.path, file: st, board: lane });
     }
+    for (const p of [...cache.keys()]) if (!known.has(p)) cache.delete(p);
     if (this.model) for (const d of this.model.done) {
       const f = this.wtTaskFile(d);
       if (!f) continue;
@@ -158,24 +191,41 @@ class WashiBoard extends ItemView {
   /* Ghi mô hình vào task-manager.md, rồi chạy đồng bộ file task (nếu có). */
   async wtCommit(mutate, sync, label) {
     if (!this.file || !this.model) return;
-    const before = this.model.now[0];
     mutate(this.model);
     this.wtRender();
+    return this.wtPersist(sync, label);
+  }
+
+  /* Phần ghi dùng chung cho commit và Thử lại; lỗi thì giữ model để không mất thao tác. */
+  async wtPersist(sync, label) {
+    const lbl = label || 'Đã lưu thay đổi.';
     try {
-      if (this.j) { if (label) this.j.label(label); await this.j.snap(this.file); }
+      if (this.j) { this.j.label(lbl); await this.j.snap(this.file); }
       await this.app.vault.process(this.file, (text) => {
         const out = serializeManager(text, this.model);
         this.lastWritten = out;
         return out;
       });
       if (sync) await sync();
+      const sigBefore = this.wtInfoSig();
       await this.wtLoadInfo();
-      if (!this.wtTyping()) this.wtRender();
+      const sigAfter = this.wtInfoSig();
+      this.wtRetry = null;
+      if (!this.wtTyping() && sigBefore !== sigAfter) this.wtRender();
     } catch (err) {
       console.error('[washi-tasks]', err);
-      new Notice(`Không ghi được: ${err.message}`);
-      this.wtReload();
+      if (this.j && this.j.reset) this.j.reset();
+      this.wtRetry = { sync, label: lbl };
+      wtNoticeAction(`Không ghi được ${this.file.path}: ${err.message}`, [
+        { label: 'Thử lại', fn: () => this.wtRetryCommit() },
+      ], 15000);
     }
+  }
+
+  async wtRetryCommit() {
+    if (!this.wtRetry || !this.file || !this.model) return;
+    const r = this.wtRetry;
+    await this.wtPersist(r.sync, r.label);
   }
 
   /* Đồng bộ sang file TASK-xxx.md */
@@ -335,14 +385,22 @@ class WashiBoard extends ItemView {
   }
 
   async wtNewTask(title, inboxIndex) {
-    title = clean(title);
+    const tok = parseCaptureTokens(title);
+    title = clean(tok.title);
     if (!title || !this.file) return;
     try {
       const file = await this.plugin.createTaskFile(title, this.model);
+      if (tok.tags.length || tok.priority || tok.due) {
+        await this.app.fileManager.processFrontMatter(file, (o) => {
+          if (tok.tags.length) o.tags = tok.tags;
+          if (tok.priority) o.priority = tok.priority;
+          if (tok.due) o.due = tok.due;
+        });
+      }
       const id = file.basename.match(/^TASK-\d+/i)[0].toUpperCase();
       const path = relPath(dirOf(this.file.path), file.path);
       await this.wtCommit((m) => {
-        m.tasks.set(id, { key: id, id, title, path, urgent: false, due: '', waiting: '' });
+        m.tasks.set(id, { key: id, id, title, path, urgent: tok.priority === 'P1', due: tok.due, waiting: '' });
         m.lanes.todo.unshift(id);
         if (inboxIndex != null) m.inbox.splice(inboxIndex, 1);
       }, null, `Đã tạo ${id}.`);
@@ -350,6 +408,23 @@ class WashiBoard extends ItemView {
       console.error('[washi-tasks]', err);
       new Notice(`Không tạo được task: ${err.message}`);
     }
+  }
+
+  wtOpenSearch() {
+    if (this.wtSearch && this.wtSearch.isOpen) { this.wtSearch.close(); }
+    const md = new WashiSearchModal(this);
+    this.wtSearch = md;
+    md.open();
+    return md;
+  }
+
+  wtOpenHistory() {
+    if (!this.j) return null;
+    if (this.wtHistoryModal && this.wtHistoryModal.isOpen) { this.wtHistoryModal.wtDraw(); return this.wtHistoryModal; }
+    const md = new WashiHistoryModal(this);
+    this.wtHistoryModal = md;
+    md.open();
+    return md;
   }
 
   wtOpenDetail(ref) {
@@ -401,9 +476,12 @@ class WashiBoard extends ItemView {
 
   wtDraw() {
     const root = this.contentEl;
+    const keep = this.wtCaptureFocus();
+    const wanted = !!(this.editReq || this.refocus);
     root.empty();
     root.addClass('wt');
     root.toggleClass('wt-dark', !!(this.plugin.isDark && this.plugin.isDark()));
+    this.wtLiveEl = root.createDiv({ cls: 'wt-sr wt-live', attr: { 'aria-live': 'polite', 'aria-atomic': 'true' } });
     this.wtPaintStatus();
     const shell = root.createDiv({ cls: 'wt-shell' });
     const page = shell.createDiv({ cls: 'wt-page wt-board' });
@@ -411,6 +489,10 @@ class WashiBoard extends ItemView {
     const head = page.createEl('header', { cls: 'wt-head' });
     head.createEl('h1', { cls: 'wt-date', text: `${WEEKDAYS[d.getDay()]}, ${d.getDate()} tháng ${d.getMonth() + 1}` });
 
+    if (this.wtLoading) {
+      page.createEl('p', { cls: 'wt-loading', text: `Đang đọc ${this.s.managerPath}…`, attr: { role: 'status' } });
+      return;
+    }
     if (!this.file || !this.model) {
       head.createEl('p', { cls: 'wt-tally', text: `Chưa có file ${this.s.managerPath}.` });
       const box = page.createDiv({ cls: 'wt-welcome' });
@@ -437,6 +519,9 @@ class WashiBoard extends ItemView {
       text: doneToday ? `Đã đóng dấu ${doneToday} việc hôm nay.` : 'Chưa xong việc nào hôm nay. Bắt đầu từ bước nhỏ nhất.',
     });
     this.wtDrawNudge(head);
+    if (!m.tasks.size && !m.done.length && !m.inbox.length) {
+      page.createEl('p', { cls: 'wt-empty wt-board-empty', text: 'Chưa có việc nào trên bảng. Thêm task mới hoặc ghi vào Inbox để bắt đầu.' });
+    }
     const hact = head.createDiv({ cls: 'wt-head-act' });
     if (this.wtZen) {
       root.addClass('wt-zen');
@@ -457,6 +542,7 @@ class WashiBoard extends ItemView {
         if (el) el.focus();
       }
     }
+    if (!wanted) this.wtRestoreFocus(keep);
     this.refocus = null;
   }
 
@@ -465,6 +551,7 @@ class WashiBoard extends ItemView {
     this.contentEl.removeClass('wt-zen');
     wtIconBtn(hact, 'focus', 'Chế độ tập trung (f)', 'wt-zen-btn', () => this.wtSetZen(true), 'target');
     wtIconBtn(hact, 'moon', 'Kết thúc ngày (d)', 'wt-eod-open', () => this.wtOpenEod(), 'moon');
+    wtIconBtn(hact, 'history', 'Lịch sử hoàn tác', 'wt-history-open', () => this.wtOpenHistory(), 'history');
     const kb = wtIconBtn(hact, 'keyboard', 'Phím tắt (?)', 'wt-keys-btn' + (this.showKeys ? ' is-on' : ''),
       () => { this.showKeys = !this.showKeys; this.wtRender(); }, 'help-circle');
     kb.setAttr('aria-expanded', String(this.showKeys));
@@ -524,6 +611,9 @@ class WashiBoard extends ItemView {
     ok.onclick = () => this.wtComplete(key, card);
     const stop = act.createEl('button', { cls: 'wt-btn wt-btn-quiet', text: 'Đang bị chặn' });
     stop.onclick = () => this.wtMove(key, 'now', 'blocked', 0);
+    const move = act.createEl('button', { cls: 'wt-chip wt-lane-move', text: 'Chuyển làn', attr: { type: 'button', 'aria-label': `Chuyển ${t.id || t.title} sang làn kế cận` } });
+    move.dataset.key = key;
+    move.onclick = (e) => { e.stopPropagation(); this.wtMoveLaneNext(key); };
     const more = act.createEl('button', { cls: 'wt-more', text: '⋯', attr: { 'aria-label': 'Thao tác khác' } });
     more.onclick = (e) => this.wtMenu(e, key, 'now');
     this.wtDrawTimer(card, key);
@@ -546,14 +636,23 @@ class WashiBoard extends ItemView {
       const lines = d.slice(0, 3).map((x) => `${x.id || 'Một việc'}: file ghi ${LANE_NAME[x.file]}, bảng ghi ${LANE_NAME[x.board]}`);
       row.createEl('p', { text: `Trạng thái khác nhau. ${lines.join('; ')}${d.length > 3 ? `; và ${d.length - 3} việc khác` : ''}.` });
       const act = row.createDiv({ cls: 'wt-banner-act' });
-      wtLabelBtn(act, 'file-down', 'Theo file', 'wt-btn wt-btn-quiet', () => this.wtFixDrift(d, 'file'));
-      wtLabelBtn(act, 'layout-dashboard', 'Theo bảng', 'wt-btn wt-btn-quiet', () => this.wtFixDrift(d, 'board'));
+      wtLabelBtn(act, 'git-compare', 'Xem và xử lý', 'wt-btn wt-btn-quiet wt-drift-open', () => this.wtOpenDriftDialog());
     }
   }
 
   wtFromOf(key) {
     const m = this.model;
     return m.now.includes(key) ? 'now' : m.today.includes(key) ? 'today' : laneOf(m, key);
+  }
+
+  wtMoveLaneNext(key) {
+    const t = this.model && this.model.tasks.get(key);
+    if (!t) return;
+    const cur = laneOf(this.model, key);
+    const i = LANES.findIndex((l) => l.key === cur);
+    const to = LANES[(i + 1) % LANES.length].key;
+    this.refocus = `.wt-card[data-key="${key}"]`;
+    return this.wtMove(key, this.wtFromOf(key), to, 0);
   }
 
   wtInArchive(path) {
@@ -844,7 +943,63 @@ class WashiBoard extends ItemView {
     ring.style.setProperty('--wt-p', String(Math.min(1, Math.max(0, 1 - left / (f.mins * 60000)))));
   }
 
+  wtAnnounce(text) {
+    if (this.wtLiveEl && this.wtLiveEl.setText) this.wtLiveEl.setText(text || '');
+  }
+
+  wtSnoozeUntil(kind, now = Date.now()) {
+    if (kind === 'hour') return now + 60 * 60 * 1000;
+    const d = new Date(now);
+    if (kind === 'evening') {
+      const e = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 20, 0, 0, 0).getTime();
+      return e > now ? e : now + 60 * 60 * 1000;
+    }
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 9, 0, 0, 0).getTime();
+  }
+
+  async wtSnoozeDue(keys, until) {
+    for (const key of keys) { this.s.dueSnooze[key] = until; delete this.s.dueNotified[key]; }
+    await this.plugin.saveSettings();
+  }
+
+  /* Nhắc các task trễ hạn / đến hạn hôm nay một lần, có nút hoãn. */
+  wtShowDueReminders() {
+    const m = this.model;
+    if (!m || !m.tasks) return [];
+    const now = Date.now();
+    const day = today();
+    const items = [];
+    for (const t of m.tasks.values()) {
+      const n = this.wtDueOf(t);
+      if (n == null || (n > 0)) continue;
+      const until = +(this.s.dueSnooze && this.s.dueSnooze[t.key]) || 0;
+      if (until > now) continue;
+      if (!until && this.s.dueNotified && this.s.dueNotified[t.key] === day) continue;
+      items.push(t);
+    }
+    if (!items.length) return [];
+    if (this.s.dueNotified) for (const t of items) { this.s.dueNotified[t.key] = day; if (this.s.dueSnooze) delete this.s.dueSnooze[t.key]; }
+    this.plugin.saveSettings().catch(() => {});
+    const keys = items.map((t) => t.key);
+    const text = `Nhắc hạn: ${items.map((t) => `${t.id || 'việc'} (${dueText(t.due).text})`).join(', ')}.`;
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('Washi Tasks', { body: text });
+    } catch (err) { /* trình duyệt không cho thông báo */ }
+    const actions = [
+      { label: 'Để sau 1 giờ', fn: () => this.wtSnoozeDue(keys, this.wtSnoozeUntil('hour')) },
+      { label: 'Tối nay', fn: () => this.wtSnoozeDue(keys, this.wtSnoozeUntil('evening')) },
+      { label: 'Mai', fn: () => this.wtSnoozeDue(keys, this.wtSnoozeUntil('tomorrow')) },
+    ];
+    wtNoticeAction(text, actions, 20000);
+    return items;
+  }
+
   wtTick() {
+    const now = Date.now();
+    if (!this.wtDueLast || now - this.wtDueLast >= 60000) {
+      this.wtDueLast = now;
+      if (this.model && !this.wtTyping()) this.wtShowDueReminders();
+    }
     const f = this.s.focus;
     if (!f) return;
     if (f.end - Date.now() <= 0) {
@@ -855,8 +1010,10 @@ class WashiBoard extends ItemView {
       this.timerAsk = t ? { key: f.key, mins: f.mins, step: f.step || '' } : null;
       this.wtFocusLog(f.key, `⏱ ${f.mins} phút${f.step ? `: ${f.step}` : ''}`);
       this.wtNotifyTimer(f.mins, t);
-      new Notice(`Hết ${f.mins} phút tập trung${t && t.id ? ` cho ${t.id}` : ''}. Đứng dậy, uống nước, nghỉ 5 phút.`, 12000);
+      const msg = `Hết ${f.mins} phút tập trung${t && t.id ? ` cho ${t.id}` : ''}. Đứng dậy, uống nước, nghỉ 5 phút.`;
+      new Notice(msg, 12000);
       if (this.wtTyping()) this.pending = true; else this.wtRender();
+      this.wtAnnounce(msg);
       return;
     }
     this.wtPaintStatus();
@@ -942,15 +1099,36 @@ class WashiBoard extends ItemView {
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
     if (this.detail || !this.model) return;
     const mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === 'k') {
+      e.preventDefault();
+      this.wtOpenSearch();
+      return;
+    }
     if (mod && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === 'z') {
       e.preventDefault();
       if (this.j) this.j.undo();
       return;
     }
-    if (mod || e.altKey) return;
+    if (mod && e.shiftKey && !e.altKey && String(e.key).toLowerCase() === 'z') {
+      e.preventDefault();
+      if (this.j) this.j.redo();
+      return;
+    }
     const cards = Array.from(this.contentEl.querySelectorAll('.wt-card[data-key]')).filter((c) => !c.hidden);
     const cur = a && a.closest ? a.closest('.wt-card[data-key]') : null;
     const key = cur ? cur.dataset.key : null;
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      if (!key || !this.model.tasks.has(key)) return;
+      const lane = laneOf(this.model, key);
+      const i = LANES.findIndex((l) => l.key === lane);
+      const to = LANES[i + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (i < 0 || !to) return;
+      this.refocus = `.wt-card[data-key="${key}"]`;
+      this.wtMove(key, this.wtFromOf(key), to.key, 0);
+      return;
+    }
+    if (mod || e.altKey) return;
     const go = (d) => {
       if (!cards.length) return;
       let i = cards.indexOf(cur);
@@ -996,7 +1174,8 @@ class WashiBoard extends ItemView {
     const dl = sec.createEl('dl');
     const rows = [
       [['j', 'k'], 'chọn việc kế tiếp, việc trước đó'], [['Enter'], 'xem chi tiết việc đang chọn'], [['x'], 'đóng dấu xong'],
-      [['i'], 'ghi vào Inbox'], [['u', 'Ctrl+Z'], 'hoàn tác thao tác vừa rồi'], [['f'], 'bật hoặc tắt chế độ tập trung'],
+      [['Alt', '↑', '↓'], 'chuyển việc đang chọn sang làn kế cận'],
+      [['i'], 'ghi vào Inbox'], [['u', 'Ctrl+Z'], 'hoàn tác thao tác vừa rồi'], [['Mod+K'], 'tìm kiếm toàn cục'], [['f'], 'bật hoặc tắt chế độ tập trung'],
       [['d'], 'kết thúc ngày'], [['?'], 'xem hoặc ẩn bảng phím tắt'],
     ];
     for (const [keys, what] of rows) {
@@ -1217,6 +1396,9 @@ class WashiBoard extends ItemView {
     this.wtDrawId(p, t);
     this.wtDrawTitle(p, t);
     this.wtDrawChips(main, t, from);
+    const move = li.createEl('button', { cls: 'wt-chip wt-lane-move', text: 'Chuyển làn', attr: { type: 'button', 'aria-label': `Chuyển ${t.id || t.title} sang làn kế cận` } });
+    move.dataset.key = key;
+    move.onclick = (e) => { e.stopPropagation(); this.wtMoveLaneNext(key); };
     const more = li.createEl('button', { cls: 'wt-more', text: '⋯', attr: { 'aria-label': 'Thao tác khác' } });
     more.onclick = (e) => this.wtMenu(e, key, from);
     li.addEventListener('contextmenu', (e) => { e.preventDefault(); this.wtMenu(e, key, from); });
@@ -1477,6 +1659,7 @@ class WashiBoard extends ItemView {
 
   /* ---------- kéo thả ---------- */
   wtDraggable(el, key, from) {
+    if (window.innerWidth && window.innerWidth <= 600) return;
     el.setAttr('draggable', 'true');
     el.addEventListener('dragstart', (e) => {
       if (e.target !== el) return;

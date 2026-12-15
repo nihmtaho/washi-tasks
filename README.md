@@ -10,12 +10,14 @@ Dashboard task cho vault Obsidian. Dữ liệu nằm trong `tasks/task-manager.m
 | `src/10-util.js` | ngày tháng, đường dẫn, việc lặp lại, `wtMixin` |
 | `src/20-markdown.js` | đọc / ghi task-manager.md, các bước, callout, Chi tiết / Liên kết dạng danh sách |
 | `src/30-archive.js` | sửa link khi chuyển file vào lưu trữ |
-| `src/35-journal.js` | hoàn tác |
-| `src/36-backup.js` | sao lưu tự động, hộp khôi phục |
+| `src/35-journal.js` | hoàn tác, lịch sử nhiều bước, redo |
+| `src/36-backup.js` | sao lưu tự động, hộp khôi phục, trình duyệt sao lưu + diff |
+| `src/37-history.js` | hộp lịch sử hoàn tác |
 | `src/38-starter.js` | file mẫu cho vault mới (task-manager.md, mẫu task) |
 | `src/40-suggest.js` | gợi ý link, @tên, `ListSuggest` |
 | `src/45-daily.js` | trạng thái, nhật ký ngày, done-log, loại task, domain, tag |
 | `src/50-board.js` | bảng chính |
+| `src/51-board-util.js` | helper giữ focus/cuộn, chữ ký info của bảng |
 | `src/52-day.js` | bước nhỏ nhất, mở hộp kết thúc ngày |
 | `src/60-ui.js` | nút icon, kéo thả các bước, tooltip |
 | `src/70-modal.js` | hộp chi tiết task (khung chính) |
@@ -24,6 +26,8 @@ Dashboard task cho vault Obsidian. Dữ liệu nằm trong `tasks/task-manager.m
 | `src/73-modal-pickers.js` | tag, loại, domain |
 | `src/74-zoom.js` | hộp sửa lớn giữa màn hình |
 | `src/76-eod.js` | kết thúc ngày (không đếm ngược) |
+| `src/77-drift.js` | hộp xử lý lệch trạng thái bảng/file |
+| `src/78-search.js` | tìm kiếm toàn cục |
 | `src/80-plugin.js` | cài đặt, lệnh, plugin |
 
 `main.js` được ghép từ `src/`. Đừng sửa thẳng `main.js`.
@@ -44,6 +48,15 @@ Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa t�
 ## Lọc nhanh trong Backlog
 
 Ô lọc đầu mục Backlog tìm theo tên hoặc mã task, không phân biệt dấu và hoa thường; chỉ ẩn/hiện thẻ trong lúc xem, không ghi vào file hay cài đặt. Số đếm tiêu đề và từng làn cập nhật theo kết quả; Esc hoặc xoá ô lọc để hiện lại tất cả; từ khoá còn khi bảng vẽ lại trong phiên.
+
+## 0.20.0: ghi nhanh, hoàn tác, nhắc hạn, tìm kiếm, sao lưu
+
+- **Ghi nhanh có cú pháp**: trong dòng Inbox hoặc task mới, `#tag`, `!P1`, `@YYYY-MM-DD` và `@mai`/`@tomorrow` được tách thành tags/priority/due khi tạo task; `@Tên` và token sai giữ nguyên trong tiêu đề.
+- **Lịch sử hoàn tác**: nút *Lịch sử* mở danh sách thao tác gần đây, hoàn tác tới bước chọn, làm lại bằng nút hoặc `Mod+Shift+Z`; thao tác mới xoá redo.
+- **Nhắc hạn**: task trễ/đến hạn hiện thông báo hệ thống (nếu được phép) và Notice có *Để sau 1 giờ*, *Tối nay*, *Mai*; lựa chọn hoãn được nhớ.
+- **Tìm kiếm**: `Mod+K` tìm theo tiêu đề, bước, callout, nhật ký và Inbox (không phân biệt dấu/hoa thường).
+- **Trình duyệt sao lưu**: lệnh *Trình duyệt sao lưu…* xem file, bản theo ngày, diff so với file hiện tại và khôi phục (hoàn tác được).
+- **Khác**: lỗi ghi có nút *Thử lại*; gom lệch trạng thái vào một hộp thoại; Alt+↑/↓ và nút *Chuyển làn* trên màn hẹp; trạng thái *Đang đọc…*; cache/gợi ý/giữ focus-cuộn tối ưu hơn.
 
 ## Hộp chi tiết task
 

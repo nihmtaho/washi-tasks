@@ -32,7 +32,9 @@ def bundle(main):
         rel = os.path.relpath(p, os.path.join(ROOT, "tests", "fixtures")).replace(os.sep, "/")
         fixtures.append((rel, open(p, encoding="utf-8").read()))
     import json
+    css = open(os.path.join(ROOT, "styles.css"), encoding="utf-8").read()
     fx = "const FIXTURES = " + json.dumps(dict(fixtures), ensure_ascii=False) + ";\n"
+    fx += "const STYLES_SRC = " + json.dumps(css, ensure_ascii=False) + ";\n"
     out = mock + "\n" + fx + body + "\n" + cases
     path = os.path.join(ROOT, "tests", ".bundle.js")
     open(path, "w", encoding="utf-8", newline="\n").write(out)

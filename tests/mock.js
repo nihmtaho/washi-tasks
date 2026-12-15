@@ -67,7 +67,7 @@ class El {
   click() { const ev = { preventDefault() {}, stopPropagation() {} }; if (this.onclick) this.onclick(ev); this.fire('click', ev); }
   focus() { document.activeElement = this; }
   select() {}
-  setSelectionRange(a) { this.selectionStart = a; }
+  setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b == null ? a : b; }
   blur() { if (document.activeElement === this) document.activeElement = null; }
   contains(n) { while (n) { if (n === this) return true; n = n.parent; } return false; }
   closest(sel) { let n = this; while (n) { if (match(n, sel)) return n; n = n.parent; } return null; }
@@ -133,7 +133,7 @@ class ItemView {
   registerDomEvent(el, t, fn) { el.addEventListener(t, fn); }
 }
 class Plugin {
-  constructor(app) { this.app = app; this.data = null; this.cmds = {}; this.manifest = { version: '0.19.0' }; }
+  constructor(app) { this.app = app; this.data = null; this.cmds = {}; this.manifest = { version: '0.20.0' }; }
   async loadData() { return this.data; }
   async saveData(d) { this.data = JSON.parse(JSON.stringify(d)); }
   registerView() {} addRibbonIcon() {} addSettingTab() {}
@@ -169,6 +169,9 @@ function makeApp(files) {
   const folders = new Set();
   const objs = new Map();
   const ev = {};
+  const mt = new Map();
+  let mtTick = 1;
+  const touch = (p) => { mt.set(p, ++mtTick); };
   const addFolders = (p) => { const d = p.split('/'); d.pop(); while (d.length) { folders.add(d.join('/')); d.pop(); } };
   for (const k of fsys.keys()) addFolders(k);
   const F = (p) => { if (!objs.has(p)) objs.set(p, new TFile(p)); return objs.get(p); };
@@ -182,11 +185,11 @@ function makeApp(files) {
       getAllLoadedFiles: () => [...[...folders].map((p) => ({ path: p, children: [] })), ...[...fsys.keys()].map(F)],
       read: async (f) => { if (!fsys.has(f.path)) throw new Error(`missing ${f.path}`); return fsys.get(f.path); },
       cachedRead: async (f) => fsys.get(f.path),
-      process: async (f, fn) => { const o = fn(fsys.get(f.path)); fsys.set(f.path, o); emit('modify', F(f.path)); return o; },
-      modify: async (f, c) => { fsys.set(f.path, c); emit('modify', F(f.path)); },
-      create: async (p, c) => { if (fsys.has(p)) throw new Error(`exists ${p}`); fsys.set(p, c); addFolders(p); emit('create', F(p)); return F(p); },
+      process: async (f, fn) => { const o = fn(fsys.get(f.path)); fsys.set(f.path, o); touch(f.path); emit('modify', F(f.path)); return o; },
+      modify: async (f, c) => { fsys.set(f.path, c); touch(f.path); emit('modify', F(f.path)); },
+      create: async (p, c) => { if (fsys.has(p)) throw new Error(`exists ${p}`); fsys.set(p, c); addFolders(p); touch(p); emit('create', F(p)); return F(p); },
       createFolder: async (p) => { folders.add(p); },
-      trash: async (f) => { fsys.delete(f.path); },
+      trash: async (f) => { fsys.delete(f.path); mt.delete(f.path); },
       on: (n, fn) => { (ev[n] = ev[n] || []).push(fn); return {}; },
       adapter: (() => {
         const raw = new Map();
@@ -201,6 +204,11 @@ function makeApp(files) {
           list: async (p) => ({ files: [...raw.keys()].filter((k) => up(k) === p), folders: [...dirs].filter((d) => up(d) === p) }),
           rmdir: async (p) => { for (const k of [...raw.keys()]) if (k.startsWith(`${p}/`)) raw.delete(k); for (const d of [...dirs]) if (d === p || d.startsWith(`${p}/`)) dirs.delete(d); },
           remove: async (p) => { raw.delete(p); },
+          stat: async (p) => {
+            if (fsys.has(p)) { const s = fsys.get(p); return { mtime: mt.get(p) || 1, size: s.length, ctime: mt.get(p) || 1, type: 'file' }; }
+            if (dirs.has(p) || folders.has(p)) return { mtime: 1, size: 0, ctime: 1, type: 'folder' };
+            return null;
+          },
         };
       })(),
     },
@@ -226,15 +234,17 @@ function makeApp(files) {
         const y = Object.entries(o).map(([k, v]) => (Array.isArray(v) ? (v.length ? `${k}:\n${v.map((x) => `  - ${x}`).join('\n')}` : `${k}: []`) : `${k}: ${v == null ? '' : v}`)).join('\n');
         const t = fsys.get(f.path);
         fsys.set(f.path, /^---\n/.test(t) ? t.replace(/^---\n[\s\S]*?\n---/, `---\n${y}\n---`) : `---\n${y}\n---\n${t}`);
+        touch(f.path);
         emit('modify', F(f.path));
       },
       renameFile: async (f, dest) => {
         const c = fsys.get(f.path);
         fsys.delete(f.path); objs.delete(f.path);
-        f.path = dest; objs.set(dest, f); fsys.set(dest, c); addFolders(dest);
+        const oldMt = mt.get(f.path) || 1;
+        f.path = dest; objs.set(dest, f); fsys.set(dest, c); addFolders(dest); touch(dest); mt.set(dest, oldMt);
         emit('rename', f);
       },
-      trashFile: async (f) => { fsys.delete(f.path); objs.delete(f.path); emit('delete', f); },
+      trashFile: async (f) => { fsys.delete(f.path); objs.delete(f.path); mt.delete(f.path); emit('delete', f); },
     },
     workspace: { getLeaf: () => ({ openFile: async (f) => { app.opened = f.path; } }), getLeavesOfType: () => [], getLastOpenFiles: () => [], on: () => ({}), openLinkText() {} },
   };

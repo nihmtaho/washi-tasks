@@ -81,6 +81,36 @@ function nextDue(base, r, now = today()) {
   return d;
 }
 
+/* Tách token ghi nhanh: #tag, !P1, @YYYY-MM-DD, @mai/@tomorrow. @Tên và token sai giữ trong title. */
+function parseCaptureTokens(text, now = new Date()) {
+  const raw = String(text || '').replace(/\s+/g, ' ').trim();
+  const tags = [];
+  let priority = '';
+  let due = '';
+  const words = [];
+  const validIso = (s) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const d = new Date(`${s}T00:00:00`);
+    return !isNaN(d) && ymd(d) === s;
+  };
+  for (const w of raw.split(' ').filter(Boolean)) {
+    if (/^#[\p{L}\p{N}_/-]+$/u.test(w)) {
+      const tag = w.slice(1);
+      if (!tags.includes(tag)) tags.push(tag);
+    } else if (/^![pP][123]$/.test(w)) {
+      priority = w.slice(1).toUpperCase();
+    } else if (/^@(\d{4}-\d{2}-\d{2})$/.test(w) && validIso(w.slice(1))) {
+      due = w.slice(1);
+    } else if (/^@(mai|tomorrow)$/i.test(w)) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      due = ymd(d);
+    } else words.push(w);
+  }
+  const title = words.join(' ').trim();
+  if (!title) return { title: raw, tags: [], priority: '', due: '' };
+  return { title, tags, priority, due };
+}
+
 /* Thứ Hai và Chủ nhật của tuần chứa ngày d. */
 function weekRange(d = new Date()) {
   const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));

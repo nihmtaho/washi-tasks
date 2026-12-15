@@ -92,6 +92,8 @@ module.exports = class WashiTasks extends Plugin {
   async onload() {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
     delete this.settings.focusId;
+    if (!this.settings.dueSnooze || typeof this.settings.dueSnooze !== 'object') this.settings.dueSnooze = {};
+    if (!this.settings.dueNotified || typeof this.settings.dueNotified !== 'object') this.settings.dueNotified = {};
     this.backup = new Backup(this);
     this.backup.prune().catch(() => {});
     this.j = new Journal(this);
@@ -125,6 +127,19 @@ module.exports = class WashiTasks extends Plugin {
       },
     });
     this.addCommand({ id: 'undo', name: 'Hoàn tác thao tác vừa rồi', callback: () => this.j.undo() });
+    this.addCommand({ id: 'redo', name: 'Làm lại thao tác vừa hoàn tác', callback: () => this.j.redo() });
+    this.addCommand({
+      id: 'undo-history', name: 'Lịch sử hoàn tác', callback: async () => {
+        const view = await this.activate();
+        if (view) view.wtOpenHistory();
+      },
+    });
+    this.addCommand({
+      id: 'search-tasks', name: 'Tìm kiếm task', callback: async () => {
+        const view = await this.activate();
+        if (view) view.wtOpenSearch();
+      },
+    });
     this.addCommand({ id: 'init-vault', name: 'Khởi tạo Washi Tasks (tạo file mẫu còn thiếu)', callback: () => this.initVault() });
     this.addCommand({
       id: 'close-day', name: 'Kết thúc ngày', callback: async () => {
@@ -139,6 +154,9 @@ module.exports = class WashiTasks extends Plugin {
         if (!(f instanceof TFile)) { new Notice('Mở một file trước, rồi chạy lại lệnh này.'); return; }
         this.openBackups(f);
       },
+    });
+    this.addCommand({
+      id: 'backup-browser', name: 'Trình duyệt sao lưu…', callback: () => this.openBackupBrowser(),
     });
     this.addCommand({
       id: 'clean-done', name: 'Dọn mục Đã xong (chuyển việc cũ sang done-log.md)', callback: async () => {
@@ -200,6 +218,14 @@ module.exports = class WashiTasks extends Plugin {
 
   openBackups(file) {
     const md = new WashiBackupModal(this, file);
+    md.open();
+    return md;
+  }
+
+  openBackupBrowser() {
+    if (this.backupBrowser && this.backupBrowser.isOpen) return this.backupBrowser;
+    const md = new WashiBackupBrowser(this);
+    this.backupBrowser = md;
     md.open();
     return md;
   }
