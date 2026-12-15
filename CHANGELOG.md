@@ -17,6 +17,7 @@ Thay đổi cho bản 0.20.0.
 - Ghi nhanh có cú pháp: `#tag`, `!P1`, `@YYYY-MM-DD` hoặc `@mai`/`@tomorrow` trong dòng Inbox/task mới được tách thành tags/priority/due khi tạo task; `@Tên` và token sai giữ nguyên trong tiêu đề.
 - Lịch sử hoàn tác nhiều bước: nút *Lịch sử* trên bảng mở danh sách thao tác gần đây, hoàn tác tới bước chọn, làm lại (redo) bằng nút hoặc `Mod+Shift+Z`; thao tác mới xoá redo.
 - Nhắc hạn trễ/đến hạn: thông báo hệ thống (nếu được phép) và Notice trong app kèm *Để sau 1 giờ*, *Tối nay*, *Mai*; lưu thời điểm hoãn và không nhắc lặp trong ngày.
+- Tìm kiếm toàn cục `Mod+K`: tìm theo tiêu đề, bước, callout, nhật ký và Inbox (không phân biệt dấu/hoa thường), chọn kết quả task mở hộp chi tiết; có lệnh *Tìm kiếm task*.
 
 ## [0.19.0] - 2026-12-15
 

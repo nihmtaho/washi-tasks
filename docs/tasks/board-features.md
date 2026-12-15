@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_board-features.md
 ---
 # Tính năng mới cho bảng task
 
-Stopped at: T3 xong.
+Stopped at: T4 xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/board-features.md docs/plans/2026-12-15_board-features.md docs/tasks/board-features.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -25,7 +25,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/00-header.js`, `src/50-board.js`, `tests/cases.js`, `tests/mock.js`, `README.md`, `CHANGELOG.md`
       Depends on: T2
       Detail: [T3](../plans/2026-12-15_board-features.md#task-3)
-- [ ] **T4 — Tìm kiếm toàn cục**
+- [x] **T4 — Tìm kiếm toàn cục**
       Done means: `Mod+K` mở `WashiSearchModal`; tìm được title, bước, callout/nhật ký, Inbox; chọn mở đúng hộp chi tiết task; có thông báo rỗng; suite in `0 lỗi`.
       Touches: `src/78-search.js`, `src/50-board.js`, `src/80-plugin.js`, `styles.css`, `tests/cases.js`, `README.md`, `CHANGELOG.md`
       Depends on: T3

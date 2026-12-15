@@ -1667,6 +1667,31 @@ async function run(name, fn) {
     eq(view.wtSnoozeUntil('evening'), new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 20, 0, 0, 0).getTime() > Date.now() ? view.wtSnoozeUntil('evening') : view.wtSnoozeUntil('evening'), 'Tối nay có mốc hợp lệ');
   });
 
+  await run('tìm kiếm toàn cục Mod+K xuyên title, bước, callout, nhật ký, Inbox', async () => {
+    const { view, j } = await env();
+    await view.wtCommit((m) => { m.inbox.unshift('Ghi chú tìm kiếm đặc biệt'); });
+    flush(j);
+    view.contentEl.fire('keydown', { key: 'k', ctrlKey: true });
+    const md = view.wtSearch;
+    ok(md && md.isOpen, 'Mod+K mở hộp tìm kiếm');
+    md.wtUpdate('Tên task dev');
+    ok(md.contentEl.querySelectorAll('.wt-search-item').length >= 1 && md.contentEl.textAll().includes('TASK-001'), 'tìm theo title');
+    md.wtUpdate('Bước 2');
+    ok(md.wtResults.some((r) => r.key === 'TASK-001' && r.snippet.includes('Bước 2')), 'tìm theo bước và có đoạn trích');
+    md.wtUpdate('Vì sao làm');
+    ok(md.wtResults.some((r) => r.key === 'TASK-001' && r.snippet.includes('Vì sao')), 'tìm trong callout');
+    md.wtUpdate('đặc biệt');
+    ok(md.wtResults.some((r) => r.type === 'inbox' && r.snippet.includes('đặc biệt')), 'tìm trong Inbox');
+    md.wtUpdate('không khớp xyz');
+    eq(md.wtResults.length, 0, 'không khớp thì rỗng');
+    ok(md.contentEl.textAll().includes('Không có kết quả khớp.'), 'có thông báo rỗng');
+    md.wtUpdate('Vì sao làm');
+    md.contentEl.querySelector('.wt-search-item').click();
+    await settle();
+    ok(view.detail && view.detail.isOpen && view.detail.wtKey === 'TASK-001', 'chọn kết quả mở đúng hộp chi tiết');
+    if (view.detail) view.detail.close();
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi

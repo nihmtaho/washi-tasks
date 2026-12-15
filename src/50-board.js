@@ -131,7 +131,7 @@ class WashiBoard extends ItemView {
       if (!f) continue;
       const text = await this.app.vault.cachedRead(f);
       const fm = (this.app.metadataCache.getFileCache(f) || {}).frontmatter || {};
-      info.set(t.key, { steps: stepSection(text.split('\n')).items, parent: fm.parent ? String(fm.parent).trim().toUpperCase() : '', tags: parseTags(fm.tags), repeat: fm.repeat ? String(fm.repeat).trim() : '' });
+      info.set(t.key, { steps: stepSection(text.split('\n')).items, parent: fm.parent ? String(fm.parent).trim().toUpperCase() : '', tags: parseTags(fm.tags), repeat: fm.repeat ? String(fm.repeat).trim() : '', raw: text });
       known.add(f.path);
       texts.push(text);
       const st = normStatus(fm.status);
@@ -377,6 +377,14 @@ class WashiBoard extends ItemView {
       console.error('[washi-tasks]', err);
       new Notice(`Không tạo được task: ${err.message}`);
     }
+  }
+
+  wtOpenSearch() {
+    if (this.wtSearch && this.wtSearch.isOpen) { this.wtSearch.close(); }
+    const md = new WashiSearchModal(this);
+    this.wtSearch = md;
+    md.open();
+    return md;
   }
 
   wtOpenHistory() {
@@ -1057,6 +1065,11 @@ class WashiBoard extends ItemView {
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
     if (this.detail || !this.model) return;
     const mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === 'k') {
+      e.preventDefault();
+      this.wtOpenSearch();
+      return;
+    }
     if (mod && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === 'z') {
       e.preventDefault();
       if (this.j) this.j.undo();
@@ -1128,7 +1141,7 @@ class WashiBoard extends ItemView {
     const rows = [
       [['j', 'k'], 'chọn việc kế tiếp, việc trước đó'], [['Enter'], 'xem chi tiết việc đang chọn'], [['x'], 'đóng dấu xong'],
       [['Alt', '↑', '↓'], 'chuyển việc đang chọn sang làn kế cận'],
-      [['i'], 'ghi vào Inbox'], [['u', 'Ctrl+Z'], 'hoàn tác thao tác vừa rồi'], [['f'], 'bật hoặc tắt chế độ tập trung'],
+      [['i'], 'ghi vào Inbox'], [['u', 'Ctrl+Z'], 'hoàn tác thao tác vừa rồi'], [['Mod+K'], 'tìm kiếm toàn cục'], [['f'], 'bật hoặc tắt chế độ tập trung'],
       [['d'], 'kết thúc ngày'], [['?'], 'xem hoặc ẩn bảng phím tắt'],
     ];
     for (const [keys, what] of rows) {
