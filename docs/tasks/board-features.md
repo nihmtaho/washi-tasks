@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_board-features.md
 ---
 # Tính năng mới cho bảng task
 
-Stopped at: T4 xong.
+Stopped at: hoàn tất; chờ review và merge.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/board-features.md docs/plans/2026-12-15_board-features.md docs/tasks/board-features.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -30,7 +30,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/78-search.js`, `src/50-board.js`, `src/80-plugin.js`, `styles.css`, `tests/cases.js`, `README.md`, `CHANGELOG.md`
       Depends on: T3
       Detail: [T4](../plans/2026-12-15_board-features.md#task-4)
-- [ ] **T5 — Trình duyệt sao lưu**
+- [x] **T5 — Trình duyệt sao lưu**
       Done means: `Backup.listAll`/`diffLines` và modal `WashiBackupBrowser` cho chọn file, xem bản, xem trước diff, khôi phục hoàn tác được; có lệnh *Trình duyệt sao lưu*; suite in `0 lỗi`; tài liệu khớp.
       Touches: `src/36-backup.js`, `src/80-plugin.js`, `styles.css`, `tests/cases.js`, `README.md`, `CHANGELOG.md`, `docs/PROJECT.md`, `docs/specs/board-features.md`, `docs/tasks/board-features.md`
       Depends on: T4

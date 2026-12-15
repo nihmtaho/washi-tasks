@@ -1259,3 +1259,13 @@
 .wt .wt-drift-row { margin: .35rem 0; }
 .wt .wt-drift-row-act { display: inline-flex; gap: .35rem; margin-left: .5rem; }
 .notice button.wt-notice-btn { margin-left: .4rem; padding: .1rem .5rem; border: 1px solid currentColor; border-radius: 2px; background: transparent; box-shadow: none; font: inherit; color: inherit; cursor: pointer; }
+
+/* 0.20.0: trình duyệt sao lưu và diff */
+.modal.wt.wt-bkb { width: min(48rem, 94vw); max-width: 94vw; }
+.wt .wt-bkb-files { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0; max-height: 25vh; overflow: auto; }
+.wt .wt-bkb-file.is-on { border-color: var(--wt-copper); color: var(--wt-copper-ink); }
+.wt .wt-bkb-title { margin: .75rem 0 .25rem; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
+.wt .wt-diff { flex-basis: 100%; max-height: 22rem; overflow: auto; margin-top: .35rem; padding: .4rem .5rem; background: var(--wt-paper-hi); border-radius: 4px; font-family: var(--font-monospace); font-size: .75rem; line-height: 1.5; white-space: pre-wrap; }
+.wt .wt-diff-add { color: #2f7d32; }
+.wt .wt-diff-del { color: #a23b2a; }
+.wt .wt-diff-same { color: var(--wt-ink-soft); }

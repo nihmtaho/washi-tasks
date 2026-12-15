@@ -37,9 +37,9 @@ Theo `src/50-board.js`, `src/36-backup.js`: lớp Obsidian mới có tiền tố
 - Không thay đổi định dạng markdown của `task-manager.md` hay file task ngoài việc điền frontmatter sẵn có (`tags`, `priority`, `due`).
 
 ## Acceptance criteria
-- [ ] Token `#tag`, `!P1`, `@mai`/`@YYYY-MM-DD` được tách khi tạo task từ Inbox, điền đúng frontmatter và bỏ khỏi title; token sai hoặc `@Tên` giữ nguyên.
-- [ ] Có lịch sử hoàn tác nhiều bước, hoàn tác tới bước chọn và redo; cả hai đều báo bằng Notice và cập nhật bảng.
-- [ ] Có nhắc hạn trễ/đến hạn dạng thông báo hệ thống (nếu cho phép) + Notice có *Để sau 1 giờ*, *Tối nay*, *Mai*; hoãn được nhớ và không nhắc lại liên tục.
-- [ ] `Mod+K` mở tìm kiếm xuyên title/bước/callout/nhật ký/Inbox; chọn kết quả mở đúng hộp chi tiết task.
-- [ ] Có trình duyệt sao lưu xem danh sách file, bản theo ngày, xem trước và khôi phục; khôi phục hoàn tác được.
-- [ ] Suite in `0 lỗi`; không đổi định dạng markdown; tài liệu khớp hành vi.
+- [x] Token `#tag`, `!P1`, `@mai`/`@YYYY-MM-DD` được tách khi tạo task từ Inbox, điền đúng frontmatter và bỏ khỏi title; token sai hoặc `@Tên` giữ nguyên.
+- [x] Có lịch sử hoàn tác nhiều bước, hoàn tác tới bước chọn và redo; cả hai đều báo bằng Notice và cập nhật bảng.
+- [x] Có nhắc hạn trễ/đến hạn dạng thông báo hệ thống (nếu cho phép) + Notice có *Để sau 1 giờ*, *Tối nay*, *Mai*; hoãn được nhớ và không nhắc lại liên tục.
+- [x] `Mod+K` mở tìm kiếm xuyên title/bước/callout/nhật ký/Inbox; chọn kết quả mở đúng hộp chi tiết task.
+- [x] Có trình duyệt sao lưu xem danh sách file, bản theo ngày, xem trước và khôi phục; khôi phục hoàn tác được.
+- [x] Suite in `0 lỗi`; không đổi định dạng markdown; tài liệu khớp hành vi.
