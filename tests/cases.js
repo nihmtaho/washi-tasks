@@ -1604,6 +1604,35 @@ async function run(name, fn) {
     flush(j);
   });
 
+  await run('lịch sử hoàn tác nhiều bước, redo và modal', async () => {
+    const { view, j, fs } = await env();
+    await view.wtCommit((m) => { m.inbox.unshift('việc A'); }, null, 'Đã thêm việc A.');
+    flush(j);
+    await view.wtCommit((m) => { m.inbox.unshift('việc B'); }, null, 'Đã thêm việc B.');
+    flush(j);
+    eq(j.history.map((c) => c.label), ['Đã thêm việc A.', 'Đã thêm việc B.'], 'lịch sử có hai bước');
+    const md = view.wtOpenHistory();
+    ok(md && md.isOpen && md.contentEl.querySelectorAll('.wt-hist-row').length === 2, 'modal liệt kê hai bước');
+    await j.undo();
+    await view.wtReload();
+    ok(fs.get(MGR).includes('việc A') && !fs.get(MGR).includes('việc B'), 'undo một bước bỏ B giữ A');
+    await j.redo();
+    await view.wtReload();
+    ok(fs.get(MGR).includes('việc B'), 'redo khôi phục B');
+    await j.undoTo(0);
+    await view.wtReload();
+    ok(!fs.get(MGR).includes('việc A') && !fs.get(MGR).includes('việc B'), 'undoTo(0) hoàn tác cả hai');
+    eq(j.redoStack.length, 2, 'redo stack có hai bước');
+    md.wtDraw();
+    md.contentEl.querySelector('.wt-hist-redo').click();
+    await settle();
+    await view.wtReload();
+    ok(fs.get(MGR).includes('việc A') && !fs.get(MGR).includes('việc B'), 'nút Làm lại khôi phục bước gần nhất');
+    await view.wtCommit((m) => { m.inbox.unshift('việc C'); }, null, 'Đã thêm việc C.');
+    flush(j);
+    eq(j.redoStack.length, 0, 'thao tác mới xoá redo');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi

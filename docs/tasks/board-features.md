@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_board-features.md
 ---
 # Tính năng mới cho bảng task
 
-Stopped at: T1 xong.
+Stopped at: T2 xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/board-features.md docs/plans/2026-12-15_board-features.md docs/tasks/board-features.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -15,7 +15,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Done means: `parseCaptureTokens` tách `#tag`, `!P1`, `@mai`/`@YYYY-MM-DD`; `wtNewTask` tạo task có title/frontmatter đúng; `@Tên` và token sai giữ nguyên; suite in `0 lỗi`.
       Touches: `src/10-util.js`, `src/50-board.js`, `tests/cases.js`, `README.md`, `CHANGELOG.md`
       Detail: [T1](../plans/2026-12-15_board-features.md#task-1)
-- [ ] **T2 — Lịch sử hoàn tác và redo**
+- [x] **T2 — Lịch sử hoàn tác và redo**
       Done means: Journal có lịch sử nhiều bước, `redo()`, `undoTo()`; modal `WashiHistoryModal` và lệnh *Làm lại*; test undo/redo/undoTo xanh.
       Touches: `src/35-journal.js`, `src/37-history.js`, `src/50-board.js`, `src/80-plugin.js`, `tests/cases.js`, `README.md`, `CHANGELOG.md`, `docs/PROJECT.md`
       Depends on: T1

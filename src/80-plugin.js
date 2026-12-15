@@ -125,6 +125,13 @@ module.exports = class WashiTasks extends Plugin {
       },
     });
     this.addCommand({ id: 'undo', name: 'Hoàn tác thao tác vừa rồi', callback: () => this.j.undo() });
+    this.addCommand({ id: 'redo', name: 'Làm lại thao tác vừa hoàn tác', callback: () => this.j.redo() });
+    this.addCommand({
+      id: 'undo-history', name: 'Lịch sử hoàn tác', callback: async () => {
+        const view = await this.activate();
+        if (view) view.wtOpenHistory();
+      },
+    });
     this.addCommand({ id: 'init-vault', name: 'Khởi tạo Washi Tasks (tạo file mẫu còn thiếu)', callback: () => this.initVault() });
     this.addCommand({
       id: 'close-day', name: 'Kết thúc ngày', callback: async () => {

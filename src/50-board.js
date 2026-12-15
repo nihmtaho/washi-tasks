@@ -378,6 +378,15 @@ class WashiBoard extends ItemView {
     }
   }
 
+  wtOpenHistory() {
+    if (!this.j) return null;
+    if (this.wtHistoryModal && this.wtHistoryModal.isOpen) { this.wtHistoryModal.wtDraw(); return this.wtHistoryModal; }
+    const md = new WashiHistoryModal(this);
+    this.wtHistoryModal = md;
+    md.open();
+    return md;
+  }
+
   wtOpenDetail(ref) {
     if (!ref) return;
     try {
@@ -499,6 +508,7 @@ class WashiBoard extends ItemView {
     this.contentEl.removeClass('wt-zen');
     wtIconBtn(hact, 'focus', 'Chế độ tập trung (f)', 'wt-zen-btn', () => this.wtSetZen(true), 'target');
     wtIconBtn(hact, 'moon', 'Kết thúc ngày (d)', 'wt-eod-open', () => this.wtOpenEod(), 'moon');
+    wtIconBtn(hact, 'history', 'Lịch sử hoàn tác', 'wt-history-open', () => this.wtOpenHistory(), 'history');
     const kb = wtIconBtn(hact, 'keyboard', 'Phím tắt (?)', 'wt-keys-btn' + (this.showKeys ? ' is-on' : ''),
       () => { this.showKeys = !this.showKeys; this.wtRender(); }, 'help-circle');
     kb.setAttr('aria-expanded', String(this.showKeys));
@@ -997,6 +1007,11 @@ class WashiBoard extends ItemView {
     if (mod && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === 'z') {
       e.preventDefault();
       if (this.j) this.j.undo();
+      return;
+    }
+    if (mod && e.shiftKey && !e.altKey && String(e.key).toLowerCase() === 'z') {
+      e.preventDefault();
+      if (this.j) this.j.redo();
       return;
     }
     const cards = Array.from(this.contentEl.querySelectorAll('.wt-card[data-key]')).filter((c) => !c.hidden);

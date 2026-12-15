@@ -15,6 +15,7 @@ Thay đổi cho bản 0.20.0.
 - Bảng có trạng thái *Đang đọc…* khi tải file và phân biệt rõ chưa có file, file rỗng chưa có việc, đang tải.
 - Màn hẹp ≤600px: bảng xuống một cột, mỗi thẻ có nút *Chuyển làn* thay kéo thả (Alt+↑/↓ cũng chuyển làn), vùng chạm tối thiểu 40px.
 - Ghi nhanh có cú pháp: `#tag`, `!P1`, `@YYYY-MM-DD` hoặc `@mai`/`@tomorrow` trong dòng Inbox/task mới được tách thành tags/priority/due khi tạo task; `@Tên` và token sai giữ nguyên trong tiêu đề.
+- Lịch sử hoàn tác nhiều bước: nút *Lịch sử* trên bảng mở danh sách thao tác gần đây, hoàn tác tới bước chọn, làm lại (redo) bằng nút hoặc `Mod+Shift+Z`; thao tác mới xoá redo.
 
 ## [0.19.0] - 2026-12-15
 
