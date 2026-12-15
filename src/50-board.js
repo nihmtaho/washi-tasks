@@ -419,6 +419,7 @@ class WashiBoard extends ItemView {
     root.empty();
     root.addClass('wt');
     root.toggleClass('wt-dark', !!(this.plugin.isDark && this.plugin.isDark()));
+    this.wtLiveEl = root.createDiv({ cls: 'wt-sr wt-live', attr: { 'aria-live': 'polite', 'aria-atomic': 'true' } });
     this.wtPaintStatus();
     const shell = root.createDiv({ cls: 'wt-shell' });
     const page = shell.createDiv({ cls: 'wt-page wt-board' });
@@ -858,6 +859,10 @@ class WashiBoard extends ItemView {
     ring.style.setProperty('--wt-p', String(Math.min(1, Math.max(0, 1 - left / (f.mins * 60000)))));
   }
 
+  wtAnnounce(text) {
+    if (this.wtLiveEl && this.wtLiveEl.setText) this.wtLiveEl.setText(text || '');
+  }
+
   wtTick() {
     const f = this.s.focus;
     if (!f) return;
@@ -869,8 +874,10 @@ class WashiBoard extends ItemView {
       this.timerAsk = t ? { key: f.key, mins: f.mins, step: f.step || '' } : null;
       this.wtFocusLog(f.key, `⏱ ${f.mins} phút${f.step ? `: ${f.step}` : ''}`);
       this.wtNotifyTimer(f.mins, t);
-      new Notice(`Hết ${f.mins} phút tập trung${t && t.id ? ` cho ${t.id}` : ''}. Đứng dậy, uống nước, nghỉ 5 phút.`, 12000);
+      const msg = `Hết ${f.mins} phút tập trung${t && t.id ? ` cho ${t.id}` : ''}. Đứng dậy, uống nước, nghỉ 5 phút.`;
+      new Notice(msg, 12000);
       if (this.wtTyping()) this.pending = true; else this.wtRender();
+      this.wtAnnounce(msg);
       return;
     }
     this.wtPaintStatus();
@@ -961,10 +968,21 @@ class WashiBoard extends ItemView {
       if (this.j) this.j.undo();
       return;
     }
-    if (mod || e.altKey) return;
     const cards = Array.from(this.contentEl.querySelectorAll('.wt-card[data-key]')).filter((c) => !c.hidden);
     const cur = a && a.closest ? a.closest('.wt-card[data-key]') : null;
     const key = cur ? cur.dataset.key : null;
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      if (!key || !this.model.tasks.has(key)) return;
+      const lane = laneOf(this.model, key);
+      const i = LANES.findIndex((l) => l.key === lane);
+      const to = LANES[i + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (i < 0 || !to) return;
+      this.refocus = `.wt-card[data-key="${key}"]`;
+      this.wtMove(key, this.wtFromOf(key), to.key, 0);
+      return;
+    }
+    if (mod || e.altKey) return;
     const go = (d) => {
       if (!cards.length) return;
       let i = cards.indexOf(cur);
@@ -1010,6 +1028,7 @@ class WashiBoard extends ItemView {
     const dl = sec.createEl('dl');
     const rows = [
       [['j', 'k'], 'chọn việc kế tiếp, việc trước đó'], [['Enter'], 'xem chi tiết việc đang chọn'], [['x'], 'đóng dấu xong'],
+      [['Alt', '↑', '↓'], 'chuyển việc đang chọn sang làn kế cận'],
       [['i'], 'ghi vào Inbox'], [['u', 'Ctrl+Z'], 'hoàn tác thao tác vừa rồi'], [['f'], 'bật hoặc tắt chế độ tập trung'],
       [['d'], 'kết thúc ngày'], [['?'], 'xem hoặc ẩn bảng phím tắt'],
     ];

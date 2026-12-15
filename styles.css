@@ -1214,3 +1214,13 @@
 .wt .wt-welcome { max-width: 36rem; margin: 1.5rem 0; padding: 1.25rem 1.4rem; border: 1px solid var(--wt-rule); border-radius: 6px; background: var(--wt-paper-hi); }
 .wt .wt-welcome p { margin: 0 0 .6rem; color: var(--wt-ink); }
 .wt .wt-welcome-list { margin: 0 0 1rem; padding-left: 1.1rem; font-size: .875rem; color: var(--wt-soft); font-family: var(--font-monospace); }
+
+/* 0.20.0: giảm hoạt cảnh cho mọi animation/transition trong bảng và hộp thoại */
+@media (prefers-reduced-motion: reduce) {
+  .wt, .wt *, .wt *::before, .wt *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
