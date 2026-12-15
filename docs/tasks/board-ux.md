@@ -6,12 +6,12 @@ plan: ../plans/2026-12-15_board-ux.md
 ---
 # Cải thiện trải nghiệm bảng task
 
-Stopped at: chưa bắt đầu.
+Stopped at: T1 xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/board-ux.md docs/plans/2026-12-15_board-ux.md docs/tasks/board-ux.md docs/PROJECT.md README.md CHANGELOG.md`.
 
-- [ ] **T1 — Lỗi ghi không mất thao tác và toast hoàn tác**
+- [x] **T1 — Lỗi ghi không mất thao tác và toast hoàn tác**
       Done means: lỗi ghi hiện Notice tiếng Việt nêu file, có nút *Thử lại*, model giữ thay đổi và thử lại ghi được; commit thành công có toast *Hoàn tác* kèm nhãn; suite in `0 lỗi`.
       Touches: `src/50-board.js`, `src/60-ui.js`, `src/35-journal.js`, `tests/cases.js`, `CHANGELOG.md`
       Detail: [T1](../plans/2026-12-15_board-ux.md#task-1)

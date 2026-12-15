@@ -6,7 +6,10 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 ## [Unreleased]
 
-<!-- Chưa có thay đổi. -->
+Thay đổi cho bản 0.20.0.
+
+### Added
+- Khi ghi file lỗi, thông báo tiếng Việt nêu rõ file và có nút *Thử lại*; thao tác vừa làm vẫn còn trên bảng để thử lại. Mỗi lần ghi thành công có toast *Hoàn tác (u)* nêu tên thao tác.
 
 ## [0.19.0] - 2026-12-15
 

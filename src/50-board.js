@@ -158,11 +158,16 @@ class WashiBoard extends ItemView {
   /* Ghi mô hình vào task-manager.md, rồi chạy đồng bộ file task (nếu có). */
   async wtCommit(mutate, sync, label) {
     if (!this.file || !this.model) return;
-    const before = this.model.now[0];
     mutate(this.model);
     this.wtRender();
+    return this.wtPersist(sync, label);
+  }
+
+  /* Phần ghi dùng chung cho commit và Thử lại; lỗi thì giữ model để không mất thao tác. */
+  async wtPersist(sync, label) {
+    const lbl = label || 'Đã lưu thay đổi.';
     try {
-      if (this.j) { if (label) this.j.label(label); await this.j.snap(this.file); }
+      if (this.j) { this.j.label(lbl); await this.j.snap(this.file); }
       await this.app.vault.process(this.file, (text) => {
         const out = serializeManager(text, this.model);
         this.lastWritten = out;
@@ -170,12 +175,22 @@ class WashiBoard extends ItemView {
       });
       if (sync) await sync();
       await this.wtLoadInfo();
+      this.wtRetry = null;
       if (!this.wtTyping()) this.wtRender();
     } catch (err) {
       console.error('[washi-tasks]', err);
-      new Notice(`Không ghi được: ${err.message}`);
-      this.wtReload();
+      if (this.j && this.j.reset) this.j.reset();
+      this.wtRetry = { sync, label: lbl };
+      wtNoticeAction(`Không ghi được ${this.file.path}: ${err.message}`, [
+        { label: 'Thử lại', fn: () => this.wtRetryCommit() },
+      ], 15000);
     }
+  }
+
+  async wtRetryCommit() {
+    if (!this.wtRetry || !this.file || !this.model) return;
+    const r = this.wtRetry;
+    await this.wtPersist(r.sync, r.label);
   }
 
   /* Đồng bộ sang file TASK-xxx.md */
