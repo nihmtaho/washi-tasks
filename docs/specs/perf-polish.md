@@ -36,8 +36,8 @@ Theo `src/50-board.js` và `src/60-ui.js`: không thêm dependency, tên thành 
 - Rủi ro: test Node dùng mock không có mtime thật; cần fallback đọc lại nếu adapter không trả `stat`.
 
 ## Acceptance criteria
-- [ ] `wtLoadInfo` không đọc lại file task không đổi; commit chỉ vẽ lại một lần sau khi lưu; test đếm được số lần đọc.
-- [ ] `wtRender` giữ `scrollTop`, focus và vị trí con trỏ của ô đang gõ.
-- [ ] Gợi ý debounce 80ms và cache danh sách; test chứng minh gõ nhiều ký tự không gọi lại toàn bộ.
-- [ ] Vòng 10 phút bỏ qua đọc khi `mtime` không đổi; `Backup.list`/duyệt sao lưu không quét lặp cây thư mục.
-- [ ] CSS có token dùng chung, transition cho gập/mở và đổi làn, `prefers-reduced-motion` phủ mọi animation/transition; `50-board.js` gọn hơn nhờ helper tách sang file mới; suite `0 lỗi`.
+- [x] `wtLoadInfo` không đọc lại file task không đổi; commit chỉ vẽ lại một lần sau khi lưu; test đếm được số lần đọc.
+- [x] `wtRender` giữ `scrollTop`, focus và vị trí con trỏ của ô đang gõ.
+- [x] Gợi ý debounce 80ms và cache danh sách; test chứng minh gõ nhiều ký tự không gọi lại toàn bộ.
+- [x] Vòng 10 phút bỏ qua đọc khi `mtime` không đổi; `Backup.list`/duyệt sao lưu không quét lặp cây thư mục.
+- [x] CSS có token dùng chung, transition cho gập/mở và đổi làn, `prefers-reduced-motion` phủ mọi animation/transition; `50-board.js` gọn hơn nhờ helper tách sang file mới; suite `0 lỗi`.
