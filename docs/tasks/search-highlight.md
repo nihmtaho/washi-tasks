@@ -6,7 +6,7 @@ plan: ../plans/2026-12-16_search-highlight.md
 ---
 # Highlight và ngữ cảnh kết quả tìm kiếm
 
-Stopped at: T3 — T1, T2 đã xong.
+Stopped at: hoàn tất; chờ review và merge.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/search-highlight.md docs/plans/2026-12-16_search-highlight.md docs/tasks/search-highlight.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -20,7 +20,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/78-search.js`, `tests/cases.js`
       Depends on: T1
       Detail: [T2](../plans/2026-12-16_search-highlight.md#task-2)
-- [ ] **T3 — Màu sáng/tối và tài liệu**
+- [x] **T3 — Màu sáng/tối và tài liệu**
       Done means: `.wt-search-hl` có cho sáng và tối; `README.md`, `CHANGELOG.md`, `docs/PROJECT.md` khớp; suite in `0 lỗi`; `check-docs.sh` toàn bộ không FAIL.
       Touches: `styles.css`, `README.md`, `CHANGELOG.md`, `docs/PROJECT.md`, `docs/specs/search-highlight.md`, `docs/tasks/search-highlight.md`
       Depends on: T2

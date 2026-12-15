@@ -32,6 +32,6 @@ Theo `src/78-search.js` hiện có: thành viên lớp Obsidian mang tiền tố
 - Rủi ro: giả định fold từng ký tự cho kết quả giống fold cả chuỗi (NFD tách theo ký tự) — nếu sai thì vị trí highlight lệch; test `mua sua` → `Mua sữa` chạy đầu tiên để bắt sớm.
 
 ## Acceptance criteria
-- [ ] Truy vấn không dấu: kết quả có span `.wt-search-hl` bọc đúng đoạn chữ có dấu gốc tương ứng.
-- [ ] Dòng khớp dài hơn cửa sổ: đoạn trích lấy quanh chỗ khớp, có `…` khi cắt, luôn chứa chỗ khớp.
-- [ ] `↑/↓`/`Enter`/click mở đúng hộp chi tiết như trước; suite in `0 lỗi`; `check-docs.sh` sạch.
+- [x] Truy vấn không dấu: kết quả có span `.wt-search-hl` bọc đúng đoạn chữ có dấu gốc tương ứng.
+- [x] Dòng khớp dài hơn cửa sổ: đoạn trích lấy quanh chỗ khớp, có `…` khi cắt, luôn chứa chỗ khớp.
+- [x] `↑/↓`/`Enter`/click mở đúng hộp chi tiết như trước; suite in `0 lỗi`; `check-docs.sh` sạch.
