@@ -1224,3 +1224,7 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* 0.20.0: trạng thái đang đọc và bảng rỗng */
+.wt .wt-loading { margin: 1.5rem 0; color: var(--wt-ink-soft); font-style: italic; }
+.wt .wt-board-empty { margin: 0 0 1.5rem; }

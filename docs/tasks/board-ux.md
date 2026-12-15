@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_board-ux.md
 ---
 # Cải thiện trải nghiệm bảng task
 
-Stopped at: T3 xong.
+Stopped at: T4 xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/board-ux.md docs/plans/2026-12-15_board-ux.md docs/tasks/board-ux.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -25,7 +25,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/50-board.js`, `styles.css`, `tests/cases.js`
       Depends on: T2
       Detail: [T3](../plans/2026-12-15_board-ux.md#task-3)
-- [ ] **T4 — Trạng thái đang đọc và phân biệt rỗng**
+- [x] **T4 — Trạng thái đang đọc và phân biệt rỗng**
       Done means: `wtReload` hiện *Đang đọc…* khi đang tải; phân biệt chưa có file, chưa có task, đang tải; suite in `0 lỗi`.
       Touches: `src/50-board.js`, `styles.css`, `tests/cases.js`, `CHANGELOG.md`
       Depends on: T3

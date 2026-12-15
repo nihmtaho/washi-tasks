@@ -90,8 +90,11 @@ class WashiBoard extends ItemView {
   async wtReload(skipOwn) {
     const f = this.app.vault.getAbstractFileByPath(normalizePath(this.s.managerPath));
     this.file = f instanceof TFile ? f : null;
-    if (!this.file) { this.model = null; return this.wtRender(); }
-    const text = await this.app.vault.read(this.file);
+    if (!this.file) { this.model = null; this.wtLoading = false; return this.wtRender(); }
+    if (!skipOwn) { this.wtLoading = true; this.wtRender(); }
+    let text;
+    try { text = await this.app.vault.read(this.file); }
+    finally { this.wtLoading = false; }
     if (skipOwn && text === this.lastWritten) return;
     this.model = parseManager(text);
     await this.wtLoadInfo();
@@ -427,6 +430,10 @@ class WashiBoard extends ItemView {
     const head = page.createEl('header', { cls: 'wt-head' });
     head.createEl('h1', { cls: 'wt-date', text: `${WEEKDAYS[d.getDay()]}, ${d.getDate()} tháng ${d.getMonth() + 1}` });
 
+    if (this.wtLoading) {
+      page.createEl('p', { cls: 'wt-loading', text: `Đang đọc ${this.s.managerPath}…`, attr: { role: 'status' } });
+      return;
+    }
     if (!this.file || !this.model) {
       head.createEl('p', { cls: 'wt-tally', text: `Chưa có file ${this.s.managerPath}.` });
       const box = page.createDiv({ cls: 'wt-welcome' });
@@ -453,6 +460,9 @@ class WashiBoard extends ItemView {
       text: doneToday ? `Đã đóng dấu ${doneToday} việc hôm nay.` : 'Chưa xong việc nào hôm nay. Bắt đầu từ bước nhỏ nhất.',
     });
     this.wtDrawNudge(head);
+    if (!m.tasks.size && !m.done.length && !m.inbox.length) {
+      page.createEl('p', { cls: 'wt-empty wt-board-empty', text: 'Chưa có việc nào trên bảng. Thêm task mới hoặc ghi vào Inbox để bắt đầu.' });
+    }
     const hact = head.createDiv({ cls: 'wt-head-act' });
     if (this.wtZen) {
       root.addClass('wt-zen');
