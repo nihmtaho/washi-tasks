@@ -40,7 +40,7 @@ updated: 2026-12-16
 | Tính năng mới 0.20.0 (token ghi nhanh, lịch sử undo/redo, nhắc hạn, tìm kiếm, trình duyệt sao lưu) | done | | [spec](specs/board-features.md) · [plan](plans/2026-12-15_board-features.md) · [task](tasks/board-features.md) |
 | Tối ưu hiệu năng và hoạt cảnh 0.20.0 | done | | [spec](specs/perf-polish.md) · [plan](plans/2026-12-15_perf-polish.md) · [task](tasks/perf-polish.md) |
 | Highlight + ngữ cảnh kết quả tìm kiếm `Mod+K` | done | | [spec](specs/search-highlight.md) · [plan](plans/2026-12-16_search-highlight.md) · [task](tasks/search-highlight.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
-| Gợi ý cú pháp trên làn trống | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Gợi ý cú pháp trên làn trống | planned | T1 | [spec](specs/lane-hint.md) · [plan](plans/2026-12-16_lane-hint.md) · [task](tasks/lane-hint.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | A11y bảng: role, live region, focus ring | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Quyết định làn "Đang làm" (bỏ hoặc giữ kèm migration) | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Dọn sao lưu + Journal theo chính sách giữ | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
@@ -70,6 +70,6 @@ updated: 2026-12-16
 - Lọc Backlog là trạng thái tạm trên view (không ghi cài đặt hay markdown); thẻ không khớp chỉ bị ẩn bằng thuộc tính `hidden`, từ khoá giữ trong phiên xem.
 
 ## Next
-1. Ý 1 (highlight kết quả tìm kiếm) đã xong — làm ý 2 (gợi ý cú pháp trên làn trống) theo [lộ trình](plans/2026-12-16_roadmap-2026.md); glm-5.3 viết spec/plan/task, subagent `deepseek-v4.1-flash#max` thực thi code.
+1. Ý 2 (gợi ý cú pháp trên làn trống): spec/plan/task đã viết — thực thi T1→T3 (glm-5.3 giữ docs, subagent `deepseek-v4.1-flash#max` viết code); ý 1 đã xong, sau ý 2 thì ý 3 theo [lộ trình](plans/2026-12-16_roadmap-2026.md).
 2. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
 3. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
