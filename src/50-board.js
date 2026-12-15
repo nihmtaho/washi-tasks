@@ -1345,7 +1345,10 @@ class WashiBoard extends ItemView {
       const empty = col.querySelector('.wt-lane-empty');
       if (empty) {
         empty.hidden = shown > 0;
-        empty.setText(q && cards.length ? 'Không có việc khớp.' : (col.dataset.lane === 'blocked' ? 'Không có gì bị chặn.' : 'Trống.'));
+        const hint = col.dataset.lane === 'doing' ? 'Kéo việc đang dở dang vào đây.'
+          : col.dataset.lane === 'todo' ? 'Kéo việc chờ tới lượt vào đây.'
+            : 'Không có gì bị chặn.';
+        empty.setText(q && cards.length ? 'Không có việc khớp.' : (cards.length ? '' : hint));
       }
     }
     const head = sec.querySelector('.wt-gh .wt-count');
