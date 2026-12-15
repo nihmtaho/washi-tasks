@@ -6,12 +6,12 @@ plan: ../plans/2026-12-15_perf-polish.md
 ---
 # Tối ưu hiệu năng và hoạt cảnh
 
-Stopped at: chưa bắt đầu.
+Stopped at: T1 xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/perf-polish.md docs/plans/2026-12-15_perf-polish.md docs/tasks/perf-polish.md docs/PROJECT.md README.md CHANGELOG.md`.
 
-- [ ] **T1 — Cache đọc file task và một lần vẽ sau commit**
+- [x] **T1 — Cache đọc file task và một lần vẽ sau commit**
       Done means: `wtLoadInfo` không đọc lại file task không đổi, đọc lại file đổi; `wtCommit` không vẽ trùng; test đếm số lần đọc xanh.
       Touches: `src/50-board.js`, `tests/cases.js`, `tests/mock.js`
       Detail: [T1](../plans/2026-12-15_perf-polish.md#task-1)

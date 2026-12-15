@@ -7,6 +7,7 @@ class WashiBoard extends ItemView {
     this.file = null;
     this.model = null;
     this.info = new Map(); // các bước + task cha, theo key
+    this.wtInfoCache = new Map();
     this.addingStep = null;
     this.suggest = null;
     this.detail = null;
@@ -126,18 +127,37 @@ class WashiBoard extends ItemView {
     const known = new Set();
     const drift = [];
     const texts = [];
+    const cache = this.wtInfoCache || (this.wtInfoCache = new Map());
+    const adapter = this.app.vault.adapter;
     if (this.model) for (const t of this.model.tasks.values()) {
       const f = this.wtTaskFile(t);
       if (!f) continue;
-      const text = await this.app.vault.cachedRead(f);
+      let sig = '';
+      try {
+        const st = adapter && adapter.stat ? await adapter.stat(f.path) : null;
+        if (st) sig = `${st.mtime == null ? '' : st.mtime}:${st.size == null ? '' : st.size}`;
+      } catch (e) { sig = ''; }
+      let entry = cache.get(f.path);
+      if (!sig || !entry || entry.sig !== sig) {
+        const text = await this.app.vault.cachedRead(f);
+        const fm = (this.app.metadataCache.getFileCache(f) || {}).frontmatter || {};
+        entry = {
+          sig,
+          text,
+          info: { steps: stepSection(text.split('\n')).items, parent: fm.parent ? String(fm.parent).trim().toUpperCase() : '', tags: parseTags(fm.tags), repeat: fm.repeat ? String(fm.repeat).trim() : '', raw: text },
+        };
+        cache.set(f.path, entry);
+      }
+      const text = entry.text;
       const fm = (this.app.metadataCache.getFileCache(f) || {}).frontmatter || {};
-      info.set(t.key, { steps: stepSection(text.split('\n')).items, parent: fm.parent ? String(fm.parent).trim().toUpperCase() : '', tags: parseTags(fm.tags), repeat: fm.repeat ? String(fm.repeat).trim() : '', raw: text });
+      info.set(t.key, entry.info);
       known.add(f.path);
       texts.push(text);
       const st = normStatus(fm.status);
       const lane = laneOf(this.model, t.key);
       if (st && lane && st !== lane) drift.push({ key: t.key, id: t.id, path: f.path, file: st, board: lane });
     }
+    for (const p of [...cache.keys()]) if (!known.has(p)) cache.delete(p);
     if (this.model) for (const d of this.model.done) {
       const f = this.wtTaskFile(d);
       if (!f) continue;
@@ -159,6 +179,11 @@ class WashiBoard extends ItemView {
     this.info = info;
   }
 
+  wtInfoSig() {
+    const inf = [...this.info.entries()].map(([k, v]) => [k, v.raw, v.steps.map((s) => `${s.done ? 1 : 0}:${s.text}`).join('|'), v.parent, v.tags.join(','), v.repeat]);
+    return JSON.stringify([inf, this.drift.map((d) => [d.key, d.id, d.path, d.file, d.board]), this.orphans.map((f) => f.path), this.people.size]);
+  }
+
   /* Ghi mô hình vào task-manager.md, rồi chạy đồng bộ file task (nếu có). */
   async wtCommit(mutate, sync, label) {
     if (!this.file || !this.model) return;
@@ -178,9 +203,11 @@ class WashiBoard extends ItemView {
         return out;
       });
       if (sync) await sync();
+      const sigBefore = this.wtInfoSig();
       await this.wtLoadInfo();
+      const sigAfter = this.wtInfoSig();
       this.wtRetry = null;
-      if (!this.wtTyping()) this.wtRender();
+      if (!this.wtTyping() && sigBefore !== sigAfter) this.wtRender();
     } catch (err) {
       console.error('[washi-tasks]', err);
       if (this.j && this.j.reset) this.j.reset();
