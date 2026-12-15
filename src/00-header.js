@@ -14,6 +14,7 @@ const DEFAULTS = {
   types: ['Dev', 'Office'],
   detailFolds: { links: true, log: true },
   backupDays: 7, backupFolder: '.washi/backup',
+  dueSnooze: null, dueNotified: null,
 };
 const TODAY_LIMIT = 3;
 const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
