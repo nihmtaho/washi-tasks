@@ -1550,6 +1550,27 @@ async function run(name, fn) {
     ok(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.wt, \.wt \*, \.wt \*::before, \.wt \*::after/.test(STYLES_SRC), 'CSS phủ reduced-motion toàn bộ');
   });
 
+  await run('trạng thái Đang đọc và phân biệt bảng rỗng', async () => {
+    const { app, view, plugin } = await env();
+    const orig = app.vault.read;
+    let release;
+    app.vault.read = (f) => new Promise((res) => { release = () => res(orig(f)); });
+    const p = view.wtReload();
+    await Promise.resolve();
+    ok(view.contentEl.textAll().includes('Đang đọc tasks/task-manager.md'), 'hiện Đang đọc khi chờ file');
+    release();
+    await p;
+    ok(!view.contentEl.textAll().includes('Đang đọc'), 'xong thì hết trạng thái tải');
+    app.vault.read = orig;
+    const empty = await env({ [MGR]: `---\nupdated: ${today()}\n---\n# Bảng\n` });
+    ok(empty.view.contentEl.textAll().includes('Chưa có việc nào trên bảng'), 'file rỗng báo chưa có việc');
+    ok(!empty.view.contentEl.textAll().includes('Tạo file mẫu'), 'không lẫn với chưa có file');
+    const missing = await env();
+    missing.app.fsys.delete(MGR);
+    await missing.view.wtReload();
+    ok(missing.view.contentEl.textAll().includes(`Chưa có file ${MGR}`), 'thiếu file báo đúng');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi

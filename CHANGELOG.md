@@ -12,6 +12,7 @@ Thay đổi cho bản 0.20.0.
 - Khi ghi file lỗi, thông báo tiếng Việt nêu rõ file và có nút *Thử lại*; thao tác vừa làm vẫn còn trên bảng để thử lại. Mỗi lần ghi thành công có toast *Hoàn tác (u)* nêu tên thao tác.
 - Gom các file task lệch trạng thái với bảng vào một hộp thoại chung: xử lý cả lượt *Theo file* / *Theo bảng* hoặc *Xem từng cái*.
 - Bàn phím: Alt+↑/↓ chuyển task đang chọn sang làn kế cận; vùng `aria-live` đọc thông báo hết hẹn giờ; `prefers-reduced-motion` tắt mọi hoạt cảnh trong bảng và hộp thoại.
+- Bảng có trạng thái *Đang đọc…* khi tải file và phân biệt rõ chưa có file, file rỗng chưa có việc, đang tải.
 
 ## [0.19.0] - 2026-12-15
 
