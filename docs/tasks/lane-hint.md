@@ -6,12 +6,12 @@ plan: ../plans/2026-12-16_lane-hint.md
 ---
 # Gợi ý cú pháp trên làn trống
 
-Stopped at: T1 — chưa bắt đầu code.
+Stopped at: T2 — T1 đã xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/lane-hint.md docs/plans/2026-12-16_lane-hint.md docs/tasks/lane-hint.md docs/PROJECT.md README.md CHANGELOG.md`.
 
-- [ ] **T1 — Mẹo cú pháp khi Inbox trống**
+- [x] **T1 — Mẹo cú pháp khi Inbox trống**
       Done means: Inbox rỗng hiện đúng một dòng mẹo cú pháp `#tag`/`!P1`/`@mai`; thêm ghi chú rồi vẽ lại thì mẹo biến mất; không ghi file; suite in `0 lỗi`.
       Touches: `src/50-board.js`, `tests/cases.js`
       Detail: [T1](../plans/2026-12-16_lane-hint.md#task-1)

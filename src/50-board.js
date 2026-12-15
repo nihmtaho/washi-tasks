@@ -1514,7 +1514,10 @@ class WashiBoard extends ItemView {
       e.preventDefault();
       addInbox();
     });
-    if (!m.inbox.length) return;
+    if (!m.inbox.length) {
+      sec.createEl('p', { cls: 'wt-empty', text: 'Mẹo: #tag gắn thẻ, !P1 ưu tiên, @mai hoặc @YYYY-MM-DD đặt hạn — tự tách khi bấm "thành task".' });
+      return;
+    }
     const ul = sec.createEl('ul', { cls: 'wt-inbox-list' });
     m.inbox.forEach((text, i) => {
       const li = ul.createEl('li', { cls: 'wt-inbox-item' });

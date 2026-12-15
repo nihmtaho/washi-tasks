@@ -1783,6 +1783,17 @@ async function run(name, fn) {
     ok(n >= 2, 'không có stat thì fallback đọc lại các file');
   });
 
+  await run('gợi ý cú pháp khi Inbox trống, mất khi có ghi chú', async () => {
+    const { view } = await env();
+    const inbox = () => view.contentEl.querySelector('.wt-inbox');
+    const tips = () => inbox().querySelectorAll('.wt-empty');
+    eq(tips().length, 1, 'Inbox trống có đúng một dòng mẹo');
+    const text = tips()[0].text;
+    ok(text.includes('#tag') && text.includes('!P1') && text.includes('@mai'), 'mẹo nhắc #tag, !P1, @mai');
+    await view.wtCommit((m) => { m.inbox.unshift('ghi chú thử'); });
+    eq(inbox().querySelectorAll('.wt-empty').length, 0, 'có ghi chú thì mẹo biến mất');
+  });
+
   await run('tối ưu: vẽ lại giữ cuộn, focus và vị trí con trỏ', async () => {
     const { view } = await env();
     const input = view.contentEl.querySelector('.wt-inbox-input');
