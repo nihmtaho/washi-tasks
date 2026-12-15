@@ -36,6 +36,9 @@ updated: 2026-12-15
 | Phát hành theo tag: `bump.py`, `build.py --release`, CI và GitHub Release | done | | [RELEASE.md](RELEASE.md) · [CHANGELOG](../CHANGELOG.md) |
 | Tinh gọn cho người ADHD: bỏ fusen/brainstorming/nguồn/sức trong ngày/đếm ngược, gập metadata, báo hết giờ, ngày mới tự chọn việc | done | | [spec](specs/adhd-simplify.md) · [task](tasks/adhd-simplify.md) |
 | Lọc/tìm nhanh trong Backlog theo tên hoặc mã task | done | | [spec](specs/backlog-filter.md) · [task](tasks/backlog-filter.md) |
+| Cải thiện trải nghiệm bảng task (lỗi ghi/thử lại, gom drift, bàn phím, tải/rỗng, mobile) | in progress | | [spec](specs/board-ux.md) · [plan](plans/2026-12-15_board-ux.md) · [task](tasks/board-ux.md) |
+| Tính năng mới 0.20.0 (token ghi nhanh, lịch sử undo/redo, nhắc hạn, tìm kiếm, trình duyệt sao lưu) | in progress | | [spec](specs/board-features.md) · [plan](plans/2026-12-15_board-features.md) · [task](tasks/board-features.md) |
+| Tối ưu hiệu năng và hoạt cảnh 0.20.0 | in progress | | [spec](specs/perf-polish.md) · [plan](plans/2026-12-15_perf-polish.md) · [task](tasks/perf-polish.md) |
 
 ## Decisions
 - Markdown trong vault là nguồn dữ liệu duy nhất; không có database, để Obsidian Sync/iCloud/git tiếp tục là cách đồng bộ.
