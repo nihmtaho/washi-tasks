@@ -1561,7 +1561,7 @@ async function run(name, fn) {
     const orig = app.vault.read;
     let release;
     app.vault.read = (f) => new Promise((res) => { release = () => res(orig(f)); });
-    const p = view.wtReload();
+    const p = view.wtReload(false, true);
     await Promise.resolve();
     ok(view.contentEl.textAll().includes('Đang đọc tasks/task-manager.md'), 'hiện Đang đọc khi chờ file');
     release();
@@ -1809,6 +1809,38 @@ async function run(name, fn) {
     ok(s2.items.some((it) => it.file && it.file.path === 'notes/Mới.md'), 'vault đổi thì xoá cache và thấy file mới');
     ok(noteScans > scans1, 'phải quét lại danh sách sau khi vault đổi');
     s2.close();
+  });
+
+  await run('tối ưu: kiểm tra mtime trước khi đọc và cache sao lưu', async () => {
+    const { view, app, plugin, fs } = await env();
+    const read = app.vault.read;
+    let reads = 0;
+    app.vault.read = async (f) => { reads++; return read(f); };
+    await view.wtReload(false);
+    eq(reads, 0, 'mtime không đổi thì bỏ qua đọc task-manager');
+    const f = app.vault.getAbstractFileByPath(MGR);
+    await app.vault.modify(f, fs.get(MGR));
+    reads = 0;
+    await view.wtReload(false);
+    eq(reads, 1, 'mtime đổi thì đọc lại');
+    app.vault.adapter.stat = undefined;
+    reads = 0;
+    await view.wtReload(false);
+    eq(reads, 1, 'không có stat thì fallback đọc lại');
+    const A = app.vault.adapter;
+    const oldList = A.list.bind(A);
+    let calls = 0;
+    A.list = async (p) => { calls++; return oldList(p); };
+    await plugin.backup.save('notes/a.md', 'v1', true);
+    await plugin.backup.listAll();
+    const base = calls;
+    await plugin.backup.list('notes/a.md');
+    await plugin.backup.listAll();
+    await plugin.backup.list('notes/a.md');
+    eq(calls, base, 'list/listAll dùng chung cache không quét lại');
+    await plugin.backup.save('notes/b.md', 'v2', true);
+    await plugin.backup.listAll();
+    ok(calls > base, 'save mới xoá cache sao lưu');
   });
 
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);

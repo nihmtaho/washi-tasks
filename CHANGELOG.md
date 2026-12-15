@@ -24,6 +24,7 @@ Thay đổi cho bản 0.20.0.
 - `wtLoadInfo` cache theo đường dẫn + mtime/kích thước của file task, chỉ đọc lại file đã đổi (fallback đọc lại khi adapter không có `stat`); commit không vẽ lại bảng lần hai khi thông tin không đổi.
 - Vẽ lại bảng giữ vị trí cuộn, focus và vùng chọn của ô đang gõ thay vì nhảy về đầu.
 - Gợi ý `@tên` / `[[note]]` / loại / domain debounce 80ms khi gõ và dùng cache danh sách note/người trong phiên, xoá cache khi vault thay đổi.
+- Vòng kiểm tra định kỳ bỏ qua đọc `task-manager.md` khi `mtime`/kích thước không đổi (fallback đọc lại nếu adapter không có `stat`); danh sách sao lưu được cache dùng chung cho `list`/`listAll` và xoá cache khi ghi/dọn.
 
 ## [0.19.0] - 2026-12-15
 

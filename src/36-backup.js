@@ -7,8 +7,9 @@ const RE_BACKUP_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const backupFlat = (path) => String(path).replace(/\//g, '__');
 
 class Backup {
-  constructor(plugin) { this.p = plugin; this.last = new Map(); this.pruned = ''; }
+  constructor(plugin) { this.p = plugin; this.last = new Map(); this.pruned = ''; this.scanCache = null; }
   get fs() { return this.p.app.vault.adapter || null; }
+  invalidate() { this.scanCache = null; }
   get root() { return normalizePath(this.p.settings.backupFolder || DEFAULTS.backupFolder); }
   get on() { return (+this.p.settings.backupDays || 0) > 0 && !!this.fs; }
 
@@ -34,6 +35,7 @@ class Backup {
       const out = `${dir}/${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${backupFlat(path)}`;
       await this.fs.write(out, content);
       await this.prune();
+      this.invalidate();
       return out;
     } catch (err) {
       console.warn('[washi-tasks] không sao lưu được', path, err);
@@ -52,12 +54,14 @@ class Backup {
       const name = dir.split('/').pop();
       if (RE_BACKUP_DAY.test(name) && daysFromToday(name) <= -keep) { await this.fs.rmdir(dir, true); n++; }
     }
+    this.invalidate();
     return n;
   }
 
   /* Quét toàn bộ cây sao lưu một lần, trả bản ghi kèm đường dẫn file gốc. */
   async scanAll() {
-    if (!this.fs || !(await this.fs.exists(this.root))) return [];
+    if (this.scanCache) return this.scanCache;
+    if (!this.fs || !(await this.fs.exists(this.root))) { this.scanCache = []; return []; }
     const out = [];
     for (const dir of (await this.fs.list(this.root)).folders) {
       const day = dir.split('/').pop();
@@ -68,7 +72,9 @@ class Backup {
         out.push({ path: f, day, time: `${m[1].slice(0, 2)}:${m[1].slice(2, 4)}:${m[1].slice(4)}`, filePath: m[2].replace(/__/g, '/') });
       }
     }
-    return out.sort((a, b) => `${b.day} ${b.time}`.localeCompare(`${a.day} ${a.time}`));
+    out.sort((a, b) => `${b.day} ${b.time}`.localeCompare(`${a.day} ${a.time}`));
+    this.scanCache = out;
+    return out;
   }
 
   /* Các bản sao lưu của một file, mới nhất trước. */

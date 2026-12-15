@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_perf-polish.md
 ---
 # Tối ưu hiệu năng và hoạt cảnh
 
-Stopped at: T3 xong.
+Stopped at: T4 xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/perf-polish.md docs/plans/2026-12-15_perf-polish.md docs/tasks/perf-polish.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -25,7 +25,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/40-suggest.js`, `src/80-plugin.js`, `tests/cases.js`, `tests/mock.js`
       Depends on: T2
       Detail: [T3](../plans/2026-12-15_perf-polish.md#task-3)
-- [ ] **T4 — Kiểm tra mtime định kỳ và cache duyệt sao lưu**
+- [x] **T4 — Kiểm tra mtime định kỳ và cache duyệt sao lưu**
       Done means: `wtReload` bỏ qua đọc khi mtime file quản lý không đổi; `Backup.list`/`listAll` không quét lặp cây thư mục; test mock xanh.
       Touches: `src/50-board.js`, `src/36-backup.js`, `tests/cases.js`, `tests/mock.js`
       Depends on: T3

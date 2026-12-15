@@ -89,14 +89,22 @@ class WashiBoard extends ItemView {
     return !!(a && this.contentEl.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName));
   }
 
-  async wtReload(skipOwn) {
+  async wtReload(skipOwn, force = false) {
     const f = this.app.vault.getAbstractFileByPath(normalizePath(this.s.managerPath));
     this.file = f instanceof TFile ? f : null;
-    if (!this.file) { this.model = null; this.wtLoading = false; return this.wtRender(); }
+    if (!this.file) { this.model = null; this.wtLoading = false; this.wtMgrSig = ''; return this.wtRender(); }
+    let sig = '';
+    try {
+      const adapter = this.app.vault.adapter;
+      const st = adapter && adapter.stat ? await adapter.stat(this.file.path) : null;
+      if (st) sig = `${st.mtime == null ? '' : st.mtime}:${st.size == null ? '' : st.size}`;
+    } catch (e) { sig = ''; }
+    if (!force && !skipOwn && sig && this.model && this.wtMgrSig === sig && !this.extChanged.size) return;
     if (!skipOwn) { this.wtLoading = true; this.wtRender(); }
     let text;
     try { text = await this.app.vault.read(this.file); }
     finally { this.wtLoading = false; }
+    this.wtMgrSig = sig;
     if (skipOwn && text === this.lastWritten) return;
     this.model = parseManager(text);
     await this.wtLoadInfo();
