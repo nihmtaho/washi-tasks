@@ -9,6 +9,7 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 Thay đổi kể từ 0.20.0.
 
 ### Added
+- Làn trống tự hướng dẫn: Inbox rỗng hiện mẹo cú pháp `#tag`/`!P1`/`@mai`; làn backlog Đang làm/Chờ làm trống có dòng dẫn kéo việc (Bị chặn giữ "Không có gì bị chặn."), làn có thẻ không hiện chữ.
 - Tìm kiếm `Mod+K` tô sáng từ khoá trong dòng kết quả (gõ không dấu vẫn tô đúng chỗ chữ có dấu) và đoạn trích dòng dài lấy quanh chỗ khớp kèm `…` thay vì luôn cắt 160 ký tự đầu.
 
 ## [0.20.0] - 2026-12-16

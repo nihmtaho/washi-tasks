@@ -1783,6 +1783,33 @@ async function run(name, fn) {
     ok(n >= 2, 'không có stat thì fallback đọc lại các file');
   });
 
+  await run('gợi ý cú pháp khi Inbox trống, mất khi có ghi chú', async () => {
+    const { view } = await env();
+    const inbox = () => view.contentEl.querySelector('.wt-inbox');
+    const tips = () => inbox().querySelectorAll('.wt-empty');
+    eq(tips().length, 1, 'Inbox trống có đúng một dòng mẹo');
+    const text = tips()[0].text;
+    ok(text.includes('#tag') && text.includes('!P1') && text.includes('@mai'), 'mẹo nhắc #tag, !P1, @mai');
+    await view.wtCommit((m) => { m.inbox.unshift('ghi chú thử'); });
+    eq(inbox().querySelectorAll('.wt-empty').length, 0, 'có ghi chú thì mẹo biến mất');
+  });
+
+  await run('làn backlog trống có chữ dẫn theo làn, có thẻ thì rỗng', async () => {
+    const mgr = `---\nupdated: ${today()}\n---\n# Bảng\n\n## 👉 Làm ngay bây giờ\n- [ ] [TASK-001 – Việc thử](items/TASK-001.md)\n\n## 🗂️ Backlog\n\n### Đang làm\n| ID | Việc | Due |\n|----|------|-----|\n\n### Chờ làm\n| ID | Việc | Due |\n|----|------|-----|\n\n### ⛔ Bị chặn\n| ID | Việc | Chờ ai / cái gì |\n|----|------|-----------------|\n`;
+    const { view } = await env({ [MGR]: mgr });
+    const lane = (key) => view.contentEl.querySelectorAll('.wt-lane').find((n) => n.dataset.lane === key);
+    const empty = (key) => lane(key).querySelector('.wt-lane-empty');
+    ok(empty('doing').text.includes('đang dở dang'), 'Đang làm trống có chữ dẫn kéo việc');
+    ok(empty('todo').text.includes('chờ tới lượt'), 'Chờ làm trống có chữ dẫn kéo việc');
+    eq(empty('blocked').text, 'Không có gì bị chặn.', 'Bị chặn giữ lời nhắc sẵn có');
+    await view.wtCommit((m) => { m.lanes.todo.unshift('TASK-001'); });
+    eq(empty('todo').text, '', 'làn có thẻ thì placeholder không chữ');
+    ok(empty('doing').text.includes('đang dở dang') && empty('blocked').text === 'Không có gì bị chặn.', 'hai làn rỗng kia vẫn có chữ');
+    const base = await env();
+    const baseDoing = base.view.contentEl.querySelectorAll('.wt-lane').find((n) => n.dataset.lane === 'doing');
+    eq(baseDoing.querySelector('.wt-lane-empty').text, '', 'env mặc định: làn có thẻ không chữ');
+  });
+
   await run('tối ưu: vẽ lại giữ cuộn, focus và vị trí con trỏ', async () => {
     const { view } = await env();
     const input = view.contentEl.querySelector('.wt-inbox-input');
