@@ -19,6 +19,7 @@ const rendered = (v) => !v.contentEl.textAll().includes('Không vẽ được');
 const flush = (j) => j.close();
 /* Chờ các promise đang chạy xong (không dùng setTimeout để chạy được cả nơi không có hẹn giờ). */
 const settle = async (n = 300) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
+const wait = (ms = 100) => new Promise((r) => setTimeout(r, ms));
 
 async function run(name, fn) {
   const before = R.fail.length;
@@ -473,6 +474,7 @@ async function run(name, fn) {
     eq(list().querySelectorAll('.wt-suggest-name').map((n) => n.text), ['Dev', 'Office', 'Nghiên cứu'], 'ô đang có sẵn loại thì hiện đủ danh sách');
     input.value = 'nghien';
     input.fire('input');
+    await wait();
     eq(list().querySelectorAll('.wt-suggest-name').map((n) => n.text), ['Nghiên cứu', 'Dùng "nghien"'], 'khớp không dấu, kèm lựa chọn loại mới');
     input.fire('keydown', { key: 'Enter' });
     await settle();
@@ -525,6 +527,7 @@ async function run(name, fn) {
     eq(status(), '', 'chưa nhập thì chưa báo gì');
     input.value = 'tieng';
     input.fire('input');
+    await wait();
     const rows = document.body.querySelector('.wt-suggest').querySelectorAll('.wt-suggest-item');
     eq(rows.map((r) => r.querySelector('.wt-suggest-path').text), ['domains/Tiếng Nhật', 'domains/Tiếng Nhật/TASKS.md', 'domains/Tiếng Nhật/RESOURCES.md'], 'liệt kê thư mục và file');
     eq(rows.map((r) => !!r.querySelector('.icon-folder')), [true, false, false], 'thư mục có icon thư mục');
@@ -630,6 +633,7 @@ async function run(name, fn) {
     ok(!!input, 'mở ô nhập tag');
     input.value = 'hoc';
     input.fire('input');
+    await wait();
     const names = document.body.querySelector('.wt-suggest').querySelectorAll('.wt-suggest-name').map((n) => n.text);
     ok(names.includes('#học-tập'), `gợi ý không dấu: ${names}`);
     input.fire('keydown', { key: 'Enter' });
@@ -1104,12 +1108,14 @@ async function run(name, fn) {
     ok(!!input, 'mở ô task cha');
     input.value = '';
     input.fire('input', {});
+    await wait();
     const sg = view.suggest;
     ok(!!sg && sg.items.length >= 1, 'có gợi ý');
     ok(!sg.items.some((x) => x.value === 'TASK-001'), 'không gợi ý chính nó');
     const t2 = view.model.tasks.get('TASK-002');
     input.value = foldVi(t2.title).slice(0, 4);
     input.fire('input', {});
+    await wait();
     ok(view.suggest && view.suggest.items[0].value === 'TASK-002', 'tìm theo tên không dấu');
     view.suggest.pick(0);
     await settle();
@@ -1764,6 +1770,45 @@ async function run(name, fn) {
     view.wtRender();
     const active = document.activeElement;
     ok(active && active.closest && active.closest('.wt-card[data-key="TASK-001"]'), 'focus trở lại thẻ');
+  });
+
+  await run('tối ưu: gợi ý debounce 80ms và cache danh sách', async () => {
+    const { view, app } = await env();
+    const input = view.contentEl.createEl('input');
+    input.value = 'xem [[TASK';
+    input.selectionStart = 10;
+    const sg = new LinkSuggest(view, input, 'inline');
+    let calls = 0;
+    const up = sg.update.bind(sg);
+    sg.update = () => { calls++; return up(); };
+    input.value = 'xem [['; input.selectionStart = 6; input.fire('input');
+    input.value = 'xem [[T'; input.selectionStart = 8; input.fire('input');
+    input.value = 'xem [[TA'; input.selectionStart = 9; input.fire('input');
+    eq(calls, 0, 'gõ nhanh chưa gọi update ngay');
+    await wait(120);
+    eq(calls, 1, 'gộp nhiều lần gõ thành một lần cập nhật sau debounce');
+    input.value = 'xem [[TASK'; input.selectionStart = 10; input.fire('input');
+    sg.close();
+    await wait(120);
+    eq(calls, 1, 'đóng thì huỷ timer đang chờ');
+    const input2 = view.contentEl.createEl('input');
+    input2.value = 'xem [['; input2.selectionStart = 6;
+    const s2 = new LinkSuggest(view, input2, 'inline');
+    const origGet = app.vault.getMarkdownFiles;
+    let noteScans = 0;
+    app.vault.getMarkdownFiles = () => { noteScans++; return origGet(); };
+    s2.update();
+    const scans1 = noteScans;
+    input2.value = 'xem [[TASK'; input2.selectionStart = 12;
+    s2.update();
+    eq(noteScans, scans1, 'cập nhật tiếp dùng cache danh sách note');
+    await app.vault.create('notes/Mới.md', '# Mới\n');
+    await settle();
+    input2.value = 'xem [[Mới'; input2.selectionStart = 10;
+    s2.update();
+    ok(s2.items.some((it) => it.file && it.file.path === 'notes/Mới.md'), 'vault đổi thì xoá cache và thấy file mới');
+    ok(noteScans > scans1, 'phải quét lại danh sách sau khi vault đổi');
+    s2.close();
   });
 
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
