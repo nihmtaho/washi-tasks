@@ -7,7 +7,7 @@ updated: 2026-12-16
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-15: `480 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 227 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-16: `594 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 254 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
@@ -39,7 +39,7 @@ updated: 2026-12-16
 | Cải thiện trải nghiệm bảng task (lỗi ghi/thử lại, gom drift, bàn phím, tải/rỗng, mobile) | done | | [spec](specs/board-ux.md) · [plan](plans/2026-12-15_board-ux.md) · [task](tasks/board-ux.md) |
 | Tính năng mới 0.20.0 (token ghi nhanh, lịch sử undo/redo, nhắc hạn, tìm kiếm, trình duyệt sao lưu) | done | | [spec](specs/board-features.md) · [plan](plans/2026-12-15_board-features.md) · [task](tasks/board-features.md) |
 | Tối ưu hiệu năng và hoạt cảnh 0.20.0 | done | | [spec](specs/perf-polish.md) · [plan](plans/2026-12-15_perf-polish.md) · [task](tasks/perf-polish.md) |
-| Highlight + ngữ cảnh kết quả tìm kiếm `Mod+K` | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Highlight + ngữ cảnh kết quả tìm kiếm `Mod+K` | done | | [spec](specs/search-highlight.md) · [plan](plans/2026-12-16_search-highlight.md) · [task](tasks/search-highlight.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Gợi ý cú pháp trên làn trống | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | A11y bảng: role, live region, focus ring | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Quyết định làn "Đang làm" (bỏ hoặc giữ kèm migration) | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
@@ -70,7 +70,6 @@ updated: 2026-12-16
 - Lọc Backlog là trạng thái tạm trên view (không ghi cài đặt hay markdown); thẻ không khớp chỉ bị ẩn bằng thuộc tính `hidden`, từ khoá giữ trong phiên xem.
 
 ## Next
-1. Món 0 của lộ trình: cài bản 0.20.0 lên vault thật và chạy thử, ghi kết quả vào [lộ trình](plans/2026-12-16_roadmap-2026.md).
-2. Sau món 0: theo [thứ tự lộ trình](plans/2026-12-16_roadmap-2026.md), viết spec cho ý 1 (highlight kết quả tìm kiếm) rồi làm từng ý; glm-5.3 viết spec/plan/task, subagent `deepseek-v4.1-flash#max` thực thi code.
-3. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
-4. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
+1. Ý 1 (highlight kết quả tìm kiếm) đã xong — làm ý 2 (gợi ý cú pháp trên làn trống) theo [lộ trình](plans/2026-12-16_roadmap-2026.md); glm-5.3 viết spec/plan/task, subagent `deepseek-v4.1-flash#max` thực thi code.
+2. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
+3. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.

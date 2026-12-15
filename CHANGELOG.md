@@ -6,7 +6,10 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 ## [Unreleased]
 
-<!-- Chưa có thay đổi. -->
+Thay đổi kể từ 0.20.0.
+
+### Added
+- Tìm kiếm `Mod+K` tô sáng từ khoá trong dòng kết quả (gõ không dấu vẫn tô đúng chỗ chữ có dấu) và đoạn trích dòng dài lấy quanh chỗ khớp kèm `…` thay vì luôn cắt 160 ký tự đầu.
 
 ## [0.20.0] - 2026-12-16
 

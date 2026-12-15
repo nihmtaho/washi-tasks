@@ -1,4 +1,30 @@
 /* ================= tìm kiếm toàn cục ================= */
+/* Tách chuỗi gốc thành các đoạn theo chỗ khớp đầu tiên của fq đã bỏ dấu. */
+function wtMarkSegments(text, fq) {
+  const s = String(text || '');
+  const needle = foldVi(fq || '');
+  if (!needle) return [{ text: s, hit: false }];
+  const chars = Array.from(s);
+  let folded = '';
+  const map = [];
+  for (let i = 0; i < chars.length; i++) {
+    const f = foldVi(chars[i]);
+    for (let k = 0; k < f.length; k++) map.push(i);
+    folded += f;
+  }
+  const at = folded.indexOf(needle);
+  if (at < 0) return [{ text: s, hit: false }];
+  const start = map[at];
+  const end = map[at + needle.length - 1] + 1;
+  const out = [];
+  const before = chars.slice(0, start).join('');
+  if (before) out.push({ text: before, hit: false });
+  out.push({ text: chars.slice(start, end).join(''), hit: true });
+  const after = chars.slice(end).join('');
+  if (after) out.push({ text: after, hit: false });
+  return out;
+}
+
 class WashiSearchModal extends Modal {
   constructor(view) { super(view.app); this.wtView = view; this.wtResults = []; this.wtSel = 0; this.wtQuery = ''; this.wtInput = null; }
   onOpen() {
@@ -51,7 +77,28 @@ class WashiSearchModal extends Modal {
     const rawHit = (raw) => {
       for (const line of String(raw || '').split('\n')) {
         const t = line.trim();
-        if (t && foldVi(t).includes(fq)) return t.replace(/^>\s*-?\s*/, '').slice(0, 160);
+        if (!t || !foldVi(t).includes(fq)) continue;
+        const s = t.replace(/^>\s*-?\s*/, '');
+        if (s.length <= 160) return s;
+        const segs = wtMarkSegments(s, fq);
+        const hitSeg = segs.find((x) => x.hit);
+        if (!hitSeg) return s.slice(0, 160);
+        const hitAt = segs[0].hit ? 0 : segs[0].text.length;
+        const hitEnd = hitAt + hitSeg.text.length;
+        if (hitEnd <= 160) return s.slice(0, 160);
+        let start = Math.max(0, hitAt - 40);
+        let end = Math.min(s.length, hitEnd + 40);
+        const pre = start > 0 ? 1 : 0;
+        const post = end < s.length ? 1 : 0;
+        const max = Math.max(hitEnd - hitAt, 160 - pre - post);
+        if (end - start > max) {
+          const spare = Math.max(0, max - (hitEnd - hitAt));
+          const left = Math.min(hitAt - start, Math.floor(spare / 2));
+          start = hitAt - left;
+          end = Math.max(hitEnd, start + max);
+          if (end > s.length) { end = s.length; start = Math.max(0, end - max); }
+        }
+        return (start > 0 ? '…' : '') + s.slice(start, end) + (end < s.length ? '…' : '');
       }
       return '';
     };
@@ -84,8 +131,15 @@ class WashiSearchModal extends Modal {
     const ul = el.createEl('ul', { cls: 'wt-search-list' });
     this.wtResults.forEach((r, i) => {
       const li = ul.createEl('li', { cls: 'wt-search-item' + (i === this.wtSel ? ' is-selected' : ''), attr: { tabindex: '-1' } });
-      li.createSpan({ cls: 'wt-search-label', text: r.label });
-      if (r.snippet) li.createSpan({ cls: 'wt-search-snippet', text: r.snippet });
+      const paint = (cls, text) => {
+        const span = li.createSpan({ cls });
+        for (const seg of wtMarkSegments(text, q)) {
+          if (seg.hit) span.createSpan({ cls: 'wt-search-hl', text: seg.text });
+          else span.createSpan({ text: seg.text });
+        }
+      };
+      paint('wt-search-label', r.label);
+      if (r.snippet) paint('wt-search-snippet', r.snippet);
       li.onclick = () => this.wtPick(r);
     });
   }
