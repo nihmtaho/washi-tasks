@@ -36,8 +36,8 @@ Theo `src/50-board.js` và `src/70-modal.js`: thành viên mới trên lớp Obs
 - Rủi ro: mock Obsidian không có layout thật; CSS mobile kiểm bằng rule và thuộc tính, còn hiển thị thật cần mở Obsidian.
 
 ## Acceptance criteria
-- [ ] Lỗi ghi file hiện Notice tiếng Việt nêu file, có *Thử lại*, không mất thay đổi vừa làm; ghi thành công có toast *Hoàn tác* kèm nhãn việc.
-- [ ] Nhiều file lệch mở một hộp thoại chung với *Theo file*, *Theo bảng*, *Xem từng cái*; xử lý xong hết lệch.
-- [ ] Alt+↑/↓ chuyển task đang chọn sang làn kế cận; vùng `aria-live` đọc thông báo hết giờ; mọi animation/transition tôn trọng `prefers-reduced-motion`.
-- [ ] Có trạng thái *Đang đọc…*, phân biệt chưa có file/chưa có task; màn ≤600px một cột, nút chuyển làn thay kéo thả, vùng chạm ≥40px.
-- [ ] Suite in `0 lỗi`; không đổi định dạng markdown; tài liệu khớp hành vi.
+- [x] Lỗi ghi file hiện Notice tiếng Việt nêu file, có *Thử lại*, không mất thay đổi vừa làm; ghi thành công có toast *Hoàn tác* kèm nhãn việc.
+- [x] Nhiều file lệch mở một hộp thoại chung với *Theo file*, *Theo bảng*, *Xem từng cái*; xử lý xong hết lệch.
+- [x] Alt+↑/↓ chuyển task đang chọn sang làn kế cận; vùng `aria-live` đọc thông báo hết giờ; mọi animation/transition tôn trọng `prefers-reduced-motion`.
+- [x] Có trạng thái *Đang đọc…*, phân biệt chưa có file/chưa có task; màn ≤600px một cột, nút chuyển làn thay kéo thả, vùng chạm ≥40px.
+- [x] Suite in `0 lỗi`; không đổi định dạng markdown; tài liệu khớp hành vi.

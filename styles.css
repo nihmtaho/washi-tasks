@@ -1228,3 +1228,15 @@
 /* 0.20.0: trạng thái đang đọc và bảng rỗng */
 .wt .wt-loading { margin: 1.5rem 0; color: var(--wt-ink-soft); font-style: italic; }
 .wt .wt-board-empty { margin: 0 0 1.5rem; }
+
+/* 0.20.0: nút chuyển làn và bố cục màn hẹp */
+.wt .wt-lane-move { display: none; }
+@media (max-width: 600px) {
+  .wt .wt-grid { grid-template-columns: minmax(0, 1fr); row-gap: 2.5rem; }
+  .wt .wt-aside { padding-left: 0; padding-top: 1.5rem; border-left: 0; border-top: 1px solid var(--wt-rule); }
+  .wt .wt-lanes { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  .wt .wt-page { padding: 1.5rem 1rem 3rem; }
+  .wt .wt-lane-move { display: inline-flex; align-items: center; min-height: 40px; padding: .35rem .75rem; }
+  .wt button, .wt input, .wt .wt-card { min-height: 40px; }
+  .wt .wt-drawer, .wt .wt-card { box-sizing: border-box; }
+}

@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_board-ux.md
 ---
 # Cải thiện trải nghiệm bảng task
 
-Stopped at: T4 xong.
+Stopped at: hoàn tất; chờ review và merge.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/board-ux.md docs/plans/2026-12-15_board-ux.md docs/tasks/board-ux.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -30,7 +30,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/50-board.js`, `styles.css`, `tests/cases.js`, `CHANGELOG.md`
       Depends on: T3
       Detail: [T4](../plans/2026-12-15_board-ux.md#task-4)
-- [ ] **T5 — Bố cục màn hẹp và nút chuyển làn**
+- [x] **T5 — Bố cục màn hẹp và nút chuyển làn**
       Done means: nút chuyển làn trên thẻ có aria-label và đổi trạng thái đúng; CSS có breakpoint ≤600px một cột và vùng chạm ≥40px; suite in `0 lỗi`; tài liệu khớp.
       Touches: `src/50-board.js`, `styles.css`, `tests/cases.js`, `README.md`, `CHANGELOG.md`, `docs/PROJECT.md`, `docs/specs/board-ux.md`, `docs/tasks/board-ux.md`
       Depends on: T4
