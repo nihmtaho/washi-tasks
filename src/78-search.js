@@ -1,4 +1,30 @@
 /* ================= tìm kiếm toàn cục ================= */
+/* Tách chuỗi gốc thành các đoạn theo chỗ khớp đầu tiên của fq đã bỏ dấu. */
+function wtMarkSegments(text, fq) {
+  const s = String(text || '');
+  const needle = foldVi(fq || '');
+  if (!needle) return [{ text: s, hit: false }];
+  const chars = Array.from(s);
+  let folded = '';
+  const map = [];
+  for (let i = 0; i < chars.length; i++) {
+    const f = foldVi(chars[i]);
+    for (let k = 0; k < f.length; k++) map.push(i);
+    folded += f;
+  }
+  const at = folded.indexOf(needle);
+  if (at < 0) return [{ text: s, hit: false }];
+  const start = map[at];
+  const end = map[at + needle.length - 1] + 1;
+  const out = [];
+  const before = chars.slice(0, start).join('');
+  if (before) out.push({ text: before, hit: false });
+  out.push({ text: chars.slice(start, end).join(''), hit: true });
+  const after = chars.slice(end).join('');
+  if (after) out.push({ text: after, hit: false });
+  return out;
+}
+
 class WashiSearchModal extends Modal {
   constructor(view) { super(view.app); this.wtView = view; this.wtResults = []; this.wtSel = 0; this.wtQuery = ''; this.wtInput = null; }
   onOpen() {
@@ -84,8 +110,15 @@ class WashiSearchModal extends Modal {
     const ul = el.createEl('ul', { cls: 'wt-search-list' });
     this.wtResults.forEach((r, i) => {
       const li = ul.createEl('li', { cls: 'wt-search-item' + (i === this.wtSel ? ' is-selected' : ''), attr: { tabindex: '-1' } });
-      li.createSpan({ cls: 'wt-search-label', text: r.label });
-      if (r.snippet) li.createSpan({ cls: 'wt-search-snippet', text: r.snippet });
+      const paint = (cls, text) => {
+        const span = li.createSpan({ cls });
+        for (const seg of wtMarkSegments(text, q)) {
+          if (seg.hit) span.createSpan({ cls: 'wt-search-hl', text: seg.text });
+          else span.createSpan({ text: seg.text });
+        }
+      };
+      paint('wt-search-label', r.label);
+      if (r.snippet) paint('wt-search-snippet', r.snippet);
       li.onclick = () => this.wtPick(r);
     });
   }

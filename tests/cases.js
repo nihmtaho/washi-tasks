@@ -1698,6 +1698,20 @@ async function run(name, fn) {
     if (view.detail) view.detail.close();
   });
 
+  await run('highlight từ khoá không dấu trên chữ có dấu trong kết quả tìm kiếm', async () => {
+    const { view, j } = await env();
+    await view.wtCommit((m) => { m.inbox.unshift('Mua sữa hôm nay ở chợ'); });
+    flush(j);
+    view.contentEl.fire('keydown', { key: 'k', ctrlKey: true });
+    const md = view.wtSearch;
+    ok(md && md.isOpen, 'Mod+K mở hộp tìm kiếm');
+    md.wtUpdate('mua sua');
+    const item = md.contentEl.querySelectorAll('.wt-search-item');
+    const hl = md.contentEl.querySelectorAll('.wt-search-hl');
+    ok(item.length >= 1 && hl.length >= 1, 'kết quả có span highlight');
+    ok([...hl].some((s) => s.text === 'Mua sữa'), 'highlight bọc đúng chữ có dấu gốc');
+  });
+
   await run('trình duyệt sao lưu xem file, diff, khôi phục và hoàn tác', async () => {
     const { app, plugin, fs, j } = await env();
     const before = fs.get(MGR);
