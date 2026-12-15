@@ -6,7 +6,7 @@ plan: ../plans/2026-12-16_search-highlight.md
 ---
 # Highlight và ngữ cảnh kết quả tìm kiếm
 
-Stopped at: T2 — T1 đã xong.
+Stopped at: T3 — T1, T2 đã xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/search-highlight.md docs/plans/2026-12-16_search-highlight.md docs/tasks/search-highlight.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -15,7 +15,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Done means: `wtMarkSegments` tô đúng đoạn chữ có dấu gốc khi truy vấn không dấu; `wtPaintResults` vẽ span `.wt-search-hl`; chọn kết quả vẫn mở đúng hộp chi tiết; suite in `0 lỗi`.
       Touches: `src/78-search.js`, `tests/cases.js`
       Detail: [T1](../plans/2026-12-16_search-highlight.md#task-1)
-- [ ] **T2 — Đoạn trích lấy quanh chỗ khớp**
+- [x] **T2 — Đoạn trích lấy quanh chỗ khớp**
       Done means: dòng dài có chỗ khớp sâu — `snippet` chứa chỗ khớp, có `…` khi cắt; dòng ngắn giữ hành vi cũ; test cũ về snippet vẫn xanh.
       Touches: `src/78-search.js`, `tests/cases.js`
       Depends on: T1

@@ -77,7 +77,28 @@ class WashiSearchModal extends Modal {
     const rawHit = (raw) => {
       for (const line of String(raw || '').split('\n')) {
         const t = line.trim();
-        if (t && foldVi(t).includes(fq)) return t.replace(/^>\s*-?\s*/, '').slice(0, 160);
+        if (!t || !foldVi(t).includes(fq)) continue;
+        const s = t.replace(/^>\s*-?\s*/, '');
+        if (s.length <= 160) return s;
+        const segs = wtMarkSegments(s, fq);
+        const hitSeg = segs.find((x) => x.hit);
+        if (!hitSeg) return s.slice(0, 160);
+        const hitAt = segs[0].hit ? 0 : segs[0].text.length;
+        const hitEnd = hitAt + hitSeg.text.length;
+        if (hitEnd <= 160) return s.slice(0, 160);
+        let start = Math.max(0, hitAt - 40);
+        let end = Math.min(s.length, hitEnd + 40);
+        const pre = start > 0 ? 1 : 0;
+        const post = end < s.length ? 1 : 0;
+        const max = Math.max(hitEnd - hitAt, 160 - pre - post);
+        if (end - start > max) {
+          const spare = Math.max(0, max - (hitEnd - hitAt));
+          const left = Math.min(hitAt - start, Math.floor(spare / 2));
+          start = hitAt - left;
+          end = Math.max(hitEnd, start + max);
+          if (end > s.length) { end = s.length; start = Math.max(0, end - max); }
+        }
+        return (start > 0 ? '…' : '') + s.slice(start, end) + (end < s.length ? '…' : '');
       }
       return '';
     };
