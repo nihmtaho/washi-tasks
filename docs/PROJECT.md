@@ -39,6 +39,21 @@ updated: 2026-12-16
 | Cải thiện trải nghiệm bảng task (lỗi ghi/thử lại, gom drift, bàn phím, tải/rỗng, mobile) | done | | [spec](specs/board-ux.md) · [plan](plans/2026-12-15_board-ux.md) · [task](tasks/board-ux.md) |
 | Tính năng mới 0.20.0 (token ghi nhanh, lịch sử undo/redo, nhắc hạn, tìm kiếm, trình duyệt sao lưu) | done | | [spec](specs/board-features.md) · [plan](plans/2026-12-15_board-features.md) · [task](tasks/board-features.md) |
 | Tối ưu hiệu năng và hoạt cảnh 0.20.0 | done | | [spec](specs/perf-polish.md) · [plan](plans/2026-12-15_perf-polish.md) · [task](tasks/perf-polish.md) |
+| Highlight + ngữ cảnh kết quả tìm kiếm `Mod+K` | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Gợi ý cú pháp trên làn trống | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| A11y bảng: role, live region, focus ring | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Quyết định làn "Đang làm" (bỏ hoặc giữ kèm migration) | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Dọn sao lưu + Journal theo chính sách giữ | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Cache tìm kiếm toàn cục theo mtime | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Subset font base64 trong CSS | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Vẽ bảng theo làn, `content-visibility`, giới hạn thẻ | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Kéo thả pointer events cho chuột + cảm ứng | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Hoạt cảnh kéo thả: ghost, placeholder, reduced-motion | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Nhân bản task có callout và các bước | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Lọc toàn bảng theo tag/type/domain | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Chọn nhiều thẻ và thao tác nhóm | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Tổng quan tuần từ nhật ký, SVG không dependency | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Chế độ xem tuần, kéo thẻ gán hạn | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 
 ## Decisions
 - Markdown trong vault là nguồn dữ liệu duy nhất; không có database, để Obsidian Sync/iCloud/git tiếp tục là cách đồng bộ.
@@ -55,7 +70,7 @@ updated: 2026-12-16
 - Lọc Backlog là trạng thái tạm trên view (không ghi cài đặt hay markdown); thẻ không khớp chỉ bị ẩn bằng thuộc tính `hidden`, từ khoá giữ trong phiên xem.
 
 ## Next
-1. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
-2. Cài bản 0.20.0 vào vault `nihmtaho-vault` và chạy thử trên Obsidian thật (gồm lọc Backlog, thông báo hết giờ và thanh trạng thái), rồi ghi lại kết quả; hiện chỉ có test bằng mock.
-3. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
-4. Cân nhắc bỏ làn "Đang làm" nếu vẫn thấy trùng với Làm ngay (spec `docs/specs/adhd-simplify.md` để ngoài phạm vi); cần migration trạng thái trước khi sửa.
+1. Món 0 của lộ trình: cài bản 0.20.0 lên vault thật và chạy thử, ghi kết quả vào [lộ trình](plans/2026-12-16_roadmap-2026.md).
+2. Sau món 0: theo [thứ tự lộ trình](plans/2026-12-16_roadmap-2026.md), viết spec cho ý 1 (highlight kết quả tìm kiếm) rồi làm từng ý; glm-5.3 viết spec/plan/task, subagent `deepseek-v4.1-flash#max` thực thi code.
+3. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
+4. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
