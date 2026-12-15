@@ -16,7 +16,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/50-board.js`, `tests/cases.js`
       Detail: [T1](../plans/2026-12-16_lane-hint.md#task-1)
 - [ ] **T2 — Chữ dẫn cho làn backlog trống**
-      Done means: ba làn backlog trống có chữ dẫn đúng làn; làn có thẻ không hiện chữ; kéo thả và bộ lọc không đổi; suite in `0 lỗi`.
+      Done means: ba làn backlog trống có chữ dẫn đúng làn (Bị chặn giữ "Không có gì bị chặn."); làn có thẻ không hiện chữ; lọc và kéo thả không đổi; suite in `0 lỗi`.
       Touches: `src/50-board.js`, `tests/cases.js`
       Depends on: T1
       Detail: [T2](../plans/2026-12-16_lane-hint.md#task-2)
