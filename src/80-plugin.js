@@ -134,6 +134,12 @@ module.exports = class WashiTasks extends Plugin {
         if (view) view.wtOpenHistory();
       },
     });
+    this.addCommand({
+      id: 'search-tasks', name: 'Tìm kiếm task', callback: async () => {
+        const view = await this.activate();
+        if (view) view.wtOpenSearch();
+      },
+    });
     this.addCommand({ id: 'init-vault', name: 'Khởi tạo Washi Tasks (tạo file mẫu còn thiếu)', callback: () => this.initVault() });
     this.addCommand({
       id: 'close-day', name: 'Kết thúc ngày', callback: async () => {
