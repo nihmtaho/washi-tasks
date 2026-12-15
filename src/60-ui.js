@@ -45,6 +45,24 @@ function wtIcon(el, name, fallback) {
   }
 }
 
+/* Notice có nút hành động (Thử lại, Hoàn tác...). Trả về Notice để test/bấm được. */
+function wtNoticeAction(message, actions, timeout = 8000) {
+  if (typeof createFragment !== 'function') return new Notice(message, timeout);
+  const frag = createFragment();
+  frag.createSpan({ text: `${message} ` });
+  let n = null;
+  for (const a of actions || []) {
+    const b = frag.createEl('button', { cls: `wt-notice-btn${a.cls ? ` ${a.cls}` : ''}`, text: a.label, attr: { type: 'button' } });
+    b.addEventListener('click', (e) => {
+      if (e.stopPropagation) e.stopPropagation();
+      if (n && n.hide) n.hide();
+      if (a.fn) a.fn();
+    });
+  }
+  n = new Notice(frag, timeout);
+  return n;
+}
+
 /* Nút chỉ có icon. Nhãn nằm ở aria-label, Obsidian tự hiện nó thành tooltip khi rê chuột. */
 function wtIconBtn(parent, icon, label, cls, fn, fallback = 'circle') {
   const b = parent.createEl('button', {

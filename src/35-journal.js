@@ -53,6 +53,11 @@ class Journal {
     if (c) c.trashed.push([path, content]);
   }
 
+  reset() {
+    clearTimeout(this.timer);
+    this.cur = null;
+  }
+
   close() {
     clearTimeout(this.timer);
     const c = this.cur;
@@ -68,7 +73,7 @@ class Journal {
     if (typeof createFragment === 'function') {
       const frag = createFragment();
       frag.createSpan({ text: `${label} ` });
-      const b = frag.createEl('button', { cls: 'wt-undo-btn', text: 'Hoàn tác' });
+      const b = frag.createEl('button', { cls: 'wt-undo-btn', text: 'Hoàn tác (u)' });
       b.addEventListener('click', (e) => { e.stopPropagation(); if (n && n.hide) n.hide(); this.undo(); });
       n = new Notice(frag, 8000);
     } else {

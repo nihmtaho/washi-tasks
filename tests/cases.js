@@ -1478,6 +1478,37 @@ async function run(name, fn) {
     ok(fs.get(MGR).includes('](items/archived/TASK-020.md)'), 'link trong bảng được sửa');
   });
 
+  await run('lỗi ghi giữ thao tác, có nút Thử lại và toast hoàn tác', async () => {
+    const { view, app, fs, j } = await env();
+    const orig = app.vault.process;
+    let fail = true;
+    app.vault.process = async (f, fn) => { if (fail) { fail = false; throw new Error('đĩa đầy'); } return orig(f, fn); };
+    await view.wtEdit('TASK-002', { title: 'Tên mới' });
+    await settle();
+    const n = NOTICES[NOTICES.length - 1];
+    ok(n && n.frag && n.msg.includes('Không ghi được') && n.msg.includes(MGR) && n.msg.includes('đĩa đầy'), 'Notice tiếng Việt nêu file và lỗi');
+    eq(view.model.tasks.get('TASK-002').title, 'Tên mới', 'model giữ thay đổi');
+    ok(!fs.get(MGR).includes('Tên mới'), 'file chưa bị ghi');
+    const btn = n.frag.querySelector('.wt-notice-btn');
+    ok(btn && btn.text.includes('Thử lại'), 'có nút Thử lại');
+    btn.click();
+    await settle();
+    ok(fs.get(MGR).includes('Tên mới'), 'bấm Thử lại thì ghi được');
+    flush(j);
+    const toast = NOTICES[NOTICES.length - 1];
+    ok(toast.frag && toast.msg.includes('Hoàn tác') && toast.msg.includes('Đã lưu thay đổi'), 'toast hoàn tác nêu nhãn');
+    ok(toast.frag.querySelector('.wt-undo-btn'), 'toast có nút Hoàn tác');
+  });
+
+  await run('commit thành công có toast hoàn tác nêu nhãn', async () => {
+    const { view, j, fs } = await env();
+    await view.wtCommit((m) => { m.inbox.unshift('Ghi chú mới'); }, null, 'Đã thêm ghi chú.');
+    flush(j);
+    ok(fs.get(MGR).includes('Ghi chú mới'), 'file đã ghi');
+    const toast = NOTICES[NOTICES.length - 1];
+    ok(toast.frag && toast.msg.includes('Đã thêm ghi chú') && toast.msg.includes('Hoàn tác (u)'), 'toast có nhãn và nút Hoàn tác (u)');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi
