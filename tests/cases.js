@@ -1746,6 +1746,26 @@ async function run(name, fn) {
     ok(n >= 2, 'không có stat thì fallback đọc lại các file');
   });
 
+  await run('tối ưu: vẽ lại giữ cuộn, focus và vị trí con trỏ', async () => {
+    const { view } = await env();
+    const input = view.contentEl.querySelector('.wt-inbox-input');
+    ok(input, 'có ô Inbox');
+    input.value = 'đang gõ dở';
+    input.focus();
+    input.setSelectionRange(3, 5);
+    view.contentEl.scrollTop = 137;
+    view.wtRender();
+    const fresh = view.contentEl.querySelector('.wt-inbox-input');
+    ok(fresh === document.activeElement, 'focus trở lại ô Inbox');
+    eq([fresh.selectionStart, fresh.selectionEnd], [3, 5], 'giữ vị trí chọn');
+    eq(view.contentEl.scrollTop, 137, 'giữ vị trí cuộn');
+    const card = view.contentEl.querySelector('.wt-card[data-key="TASK-001"]');
+    card.focus();
+    view.wtRender();
+    const active = document.activeElement;
+    ok(active && active.closest && active.closest('.wt-card[data-key="TASK-001"]'), 'focus trở lại thẻ');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi

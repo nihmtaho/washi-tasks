@@ -67,7 +67,7 @@ class El {
   click() { const ev = { preventDefault() {}, stopPropagation() {} }; if (this.onclick) this.onclick(ev); this.fire('click', ev); }
   focus() { document.activeElement = this; }
   select() {}
-  setSelectionRange(a) { this.selectionStart = a; }
+  setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b == null ? a : b; }
   blur() { if (document.activeElement === this) document.activeElement = null; }
   contains(n) { while (n) { if (n === this) return true; n = n.parent; } return false; }
   closest(sel) { let n = this; while (n) { if (match(n, sel)) return n; n = n.parent; } return null; }

@@ -470,8 +470,43 @@ class WashiBoard extends ItemView {
     }
   }
 
+  wtCaptureFocus() {
+    const root = this.contentEl;
+    const a = document.activeElement;
+    const keep = { scroll: root.scrollTop || 0, sel: null, start: null, end: null };
+    if (!a || !root.contains || !root.contains(a)) return keep;
+    const cls = String(a.className || a.cls || '').split(/\s+/).filter(Boolean);
+    const key = a.dataset && a.dataset.key;
+    const edit = a.dataset && a.dataset.edit;
+    if (a.id) keep.sel = `#${a.id}`;
+    else if (key && edit) keep.sel = `[data-key="${key}"][data-edit="${edit}"]`;
+    else if (key) keep.sel = `[data-key="${key}"]`;
+    else {
+      const preferred = ['wt-inbox-input', 'wt-zen-input', 'wt-newtask', 'wt-step-new', 'wt-inline', 'wt-search-input'];
+      const c = preferred.find((x) => cls.includes(x)) || cls.find((x) => x.startsWith('wt-input')) || cls.find((x) => x.startsWith('wt-'));
+      if (c) keep.sel = `.${c}`;
+    }
+    if (typeof a.selectionStart === 'number') { keep.start = a.selectionStart; keep.end = a.selectionEnd; }
+    return keep;
+  }
+
+  wtRestoreFocus(keep) {
+    if (!keep) return;
+    const root = this.contentEl;
+    if (keep.scroll) root.scrollTop = keep.scroll;
+    if (!keep.sel) return;
+    const el = root.querySelector(keep.sel);
+    if (!el) return;
+    if (el.focus) el.focus();
+    if (keep.start != null && el.setSelectionRange) {
+      try { el.setSelectionRange(keep.start, keep.end == null ? keep.start : keep.end); } catch (e) { /* ô không hỗ trợ chọn */ }
+    }
+  }
+
   wtDraw() {
     const root = this.contentEl;
+    const keep = this.wtCaptureFocus();
+    const wanted = !!(this.editReq || this.refocus);
     root.empty();
     root.addClass('wt');
     root.toggleClass('wt-dark', !!(this.plugin.isDark && this.plugin.isDark()));
@@ -536,6 +571,7 @@ class WashiBoard extends ItemView {
         if (el) el.focus();
       }
     }
+    if (!wanted) this.wtRestoreFocus(keep);
     this.refocus = null;
   }
 
