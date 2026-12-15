@@ -105,6 +105,7 @@ class WashiBoard extends ItemView {
       if (fixes.length) { await this.wtFixDrift(fixes, 'file'); return; }
     }
     this.wtCheckDay();
+    this.wtShowDueReminders();
     if (this.detail) this.detail.wtRefreshSoon();
     if (this.wtTyping() || this.drag) { this.pending = true; return; }
     this.wtRender();
@@ -904,7 +905,59 @@ class WashiBoard extends ItemView {
     if (this.wtLiveEl && this.wtLiveEl.setText) this.wtLiveEl.setText(text || '');
   }
 
+  wtSnoozeUntil(kind, now = Date.now()) {
+    if (kind === 'hour') return now + 60 * 60 * 1000;
+    const d = new Date(now);
+    if (kind === 'evening') {
+      const e = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 20, 0, 0, 0).getTime();
+      return e > now ? e : now + 60 * 60 * 1000;
+    }
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 9, 0, 0, 0).getTime();
+  }
+
+  async wtSnoozeDue(keys, until) {
+    for (const key of keys) { this.s.dueSnooze[key] = until; delete this.s.dueNotified[key]; }
+    await this.plugin.saveSettings();
+  }
+
+  /* Nhắc các task trễ hạn / đến hạn hôm nay một lần, có nút hoãn. */
+  wtShowDueReminders() {
+    const m = this.model;
+    if (!m || !m.tasks) return [];
+    const now = Date.now();
+    const day = today();
+    const items = [];
+    for (const t of m.tasks.values()) {
+      const n = this.wtDueOf(t);
+      if (n == null || (n > 0)) continue;
+      const until = +(this.s.dueSnooze && this.s.dueSnooze[t.key]) || 0;
+      if (until > now) continue;
+      if (!until && this.s.dueNotified && this.s.dueNotified[t.key] === day) continue;
+      items.push(t);
+    }
+    if (!items.length) return [];
+    if (this.s.dueNotified) for (const t of items) { this.s.dueNotified[t.key] = day; if (this.s.dueSnooze) delete this.s.dueSnooze[t.key]; }
+    this.plugin.saveSettings().catch(() => {});
+    const keys = items.map((t) => t.key);
+    const text = `Nhắc hạn: ${items.map((t) => `${t.id || 'việc'} (${dueText(t.due).text})`).join(', ')}.`;
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('Washi Tasks', { body: text });
+    } catch (err) { /* trình duyệt không cho thông báo */ }
+    const actions = [
+      { label: 'Để sau 1 giờ', fn: () => this.wtSnoozeDue(keys, this.wtSnoozeUntil('hour')) },
+      { label: 'Tối nay', fn: () => this.wtSnoozeDue(keys, this.wtSnoozeUntil('evening')) },
+      { label: 'Mai', fn: () => this.wtSnoozeDue(keys, this.wtSnoozeUntil('tomorrow')) },
+    ];
+    wtNoticeAction(text, actions, 20000);
+    return items;
+  }
+
   wtTick() {
+    const now = Date.now();
+    if (!this.wtDueLast || now - this.wtDueLast >= 60000) {
+      this.wtDueLast = now;
+      if (this.model && !this.wtTyping()) this.wtShowDueReminders();
+    }
     const f = this.s.focus;
     if (!f) return;
     if (f.end - Date.now() <= 0) {

@@ -92,6 +92,8 @@ module.exports = class WashiTasks extends Plugin {
   async onload() {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
     delete this.settings.focusId;
+    if (!this.settings.dueSnooze || typeof this.settings.dueSnooze !== 'object') this.settings.dueSnooze = {};
+    if (!this.settings.dueNotified || typeof this.settings.dueNotified !== 'object') this.settings.dueNotified = {};
     this.backup = new Backup(this);
     this.backup.prune().catch(() => {});
     this.j = new Journal(this);

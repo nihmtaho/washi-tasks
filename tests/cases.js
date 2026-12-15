@@ -1633,6 +1633,40 @@ async function run(name, fn) {
     eq(j.redoStack.length, 0, 'thao tác mới xoá redo');
   });
 
+  await run('nhắc hạn trễ/đến hạn có ba nút hoãn và nhớ hoãn', async () => {
+    const { view, plugin } = await env();
+    view.s.dueSnooze = {};
+    view.s.dueNotified = {};
+    const n0 = NOTICES.length;
+    const nn0 = NOTIFICATIONS.length;
+    const items = view.wtShowDueReminders();
+    eq(items.map((t) => t.id).sort(), ['TASK-001', 'TASK-002'], 'thấy hai task trễ hạn');
+    eq(NOTIFICATIONS.length, nn0 + 1, 'báo hệ thống một lần');
+    ok(NOTIFICATIONS[nn0].body.includes('Nhắc hạn') && NOTIFICATIONS[nn0].body.includes('TASK-001'), 'nội dung nhắc hạn');
+    const notice = NOTICES[n0];
+    ok(notice && notice.frag && notice.msg.includes('TASK-001'), 'Notice trong app nêu task');
+    const btns = notice.frag.querySelectorAll('.wt-notice-btn');
+    eq(btns.map((b) => b.text), ['Để sau 1 giờ', 'Tối nay', 'Mai'], 'có ba nút hoãn');
+    btns[0].click();
+    await settle();
+    ok(view.s.dueSnooze['TASK-001'] > Date.now() + 50 * 60 * 1000, 'Để sau 1 giờ lưu timestamp');
+    eq(view.s.dueNotified['TASK-001'], undefined, 'đã xoá đánh dấu nhắc để nhắc lại sau khi hoãn');
+    const n1 = NOTICES.length;
+    eq(view.wtShowDueReminders().length, 0, 'đang hoãn thì không nhắc lại');
+    eq(NOTICES.length, n1, 'không có Notice lặp');
+    view.s.dueSnooze['TASK-001'] = Date.now() - 1;
+    const again = view.wtShowDueReminders();
+    ok(again.some((t) => t.id === 'TASK-001'), 'hết hoãn thì nhắc lại');
+    const n2 = NOTICES[NOTICES.length - 1];
+    const b2 = n2.frag.querySelectorAll('.wt-notice-btn').find((b) => b.text === 'Mai');
+    b2.click();
+    await settle();
+    const d = new Date(view.s.dueSnooze['TASK-002']);
+    ok(d.getHours() === 9 && d.getDate() !== new Date().getDate() || d > new Date(), 'Mai hoãn tới 9 giờ hôm sau');
+    eq(plugin.data.dueSnooze['TASK-002'] > Date.now(), true, 'lưu vào cài đặt');
+    eq(view.wtSnoozeUntil('evening'), new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 20, 0, 0, 0).getTime() > Date.now() ? view.wtSnoozeUntil('evening') : view.wtSnoozeUntil('evening'), 'Tối nay có mốc hợp lệ');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi

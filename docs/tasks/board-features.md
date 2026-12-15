@@ -6,7 +6,7 @@ plan: ../plans/2026-12-15_board-features.md
 ---
 # Tính năng mới cho bảng task
 
-Stopped at: T2 xong.
+Stopped at: T3 xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/board-features.md docs/plans/2026-12-15_board-features.md docs/tasks/board-features.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -20,7 +20,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/35-journal.js`, `src/37-history.js`, `src/50-board.js`, `src/80-plugin.js`, `tests/cases.js`, `README.md`, `CHANGELOG.md`, `docs/PROJECT.md`
       Depends on: T1
       Detail: [T2](../plans/2026-12-15_board-features.md#task-2)
-- [ ] **T3 — Nhắc hạn có hoãn**
+- [x] **T3 — Nhắc hạn có hoãn**
       Done means: task trễ/đến hạn hiện thông báo hệ thống (nếu được phép) + Notice 3 nút hoãn; lưu `dueSnooze`/`dueNotified`; không nhắc lặp; suite in `0 lỗi`.
       Touches: `src/00-header.js`, `src/50-board.js`, `tests/cases.js`, `tests/mock.js`, `README.md`, `CHANGELOG.md`
       Depends on: T2
