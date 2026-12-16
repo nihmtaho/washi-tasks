@@ -1698,6 +1698,31 @@ async function run(name, fn) {
     if (view.detail) view.detail.close();
   });
 
+  await run('tìm kiếm Mod+K không phát sinh đọc file', async () => {
+    const { app, view, j } = await env();
+    await view.wtCommit((m) => { m.inbox.unshift('Ghi chú tìm kiếm đặc biệt'); });
+    await settle();
+    flush(j);
+    const origRead = app.vault.read;
+    const origCachedRead = app.vault.cachedRead;
+    let reads = 0;
+    app.vault.read = async (f) => { reads++; return origRead(f); };
+    app.vault.cachedRead = async (f) => { reads++; return origCachedRead(f); };
+    try {
+      const base = reads;
+      view.contentEl.fire('keydown', { key: 'k', ctrlKey: true });
+      const md = view.wtSearch;
+      md.wtUpdate('Tên task dev');
+      md.wtUpdate('Vì sao làm');
+      md.wtUpdate('đặc biệt');
+      eq(reads, base, 'Mở Mod+K và gõ truy vấn không đọc thêm file');
+      md.close();
+    } finally {
+      app.vault.read = origRead;
+      app.vault.cachedRead = origCachedRead;
+    }
+  });
+
   await run('highlight từ khoá không dấu trên chữ có dấu trong kết quả tìm kiếm', async () => {
     const { view, j } = await env();
     await view.wtCommit((m) => { m.inbox.unshift('Mua sữa hôm nay ở chợ'); });
