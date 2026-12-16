@@ -1796,6 +1796,19 @@ async function run(name, fn) {
     }
   });
 
+  await run('cài đặt có trần bản sao lưu mỗi ngày mặc định 3', async () => {
+    const { app, plugin } = await env();
+    const st = new WashiSettings(app, plugin);
+    const names = [];
+    const orig = Setting.prototype.setName;
+    Setting.prototype.setName = function (name) { names.push(name); return orig.call(this, name); };
+    try { st.display(); } finally { Setting.prototype.setName = orig; }
+    const i = names.indexOf('Sao lưu tự động');
+    ok(i >= 0 && names[i + 1] === 'Trần bản mỗi ngày', 'có hàng Trần bản mỗi ngày ngay sau Sao lưu tự động');
+    await plugin.saveSettings();
+    eq(plugin.data.backupKeepPerDay, 3, 'mặc định backupKeepPerDay là 3');
+  });
+
   await run('tối ưu: cache đọc file task và commit chỉ vẽ một lần', async () => {
     const { view, app, j } = await env();
     const read = app.vault.cachedRead;
