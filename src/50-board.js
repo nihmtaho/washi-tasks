@@ -1088,10 +1088,7 @@ class WashiBoard extends ItemView {
     p.createSpan({ cls: 'wt-nudge-dot', attr: { 'aria-hidden': 'true' } });
     p.createSpan({ text: parts.join(' · ') });
     const go = p.createEl('button', { cls: 'wt-chip wt-nudge-go', text: 'xem' });
-    go.onclick = () => {
-      const el = this.contentEl.querySelector('.wt-card.has-due-late, .wt-card.has-due-today');
-      if (el) { if (el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); el.focus(); }
-    };
+    go.onclick = () => this.wtOpenDueList();
   }
 
   /* ---------- phím tắt ---------- */

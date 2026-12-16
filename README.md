@@ -53,7 +53,7 @@ Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa t�
 
 - **Ghi nhanh có cú pháp**: trong dòng Inbox hoặc task mới, `#tag`, `!P1`, `@YYYY-MM-DD` và `@mai`/`@tomorrow` được tách thành tags/priority/due khi tạo task; `@Tên` và token sai giữ nguyên trong tiêu đề. Inbox trống hiện đúng một dòng mẹo nhắc cú pháp này, làn backlog trống có dòng dẫn kéo việc.
 - **Lịch sử hoàn tác**: nút *Lịch sử* mở danh sách thao tác gần đây, hoàn tác tới bước chọn, làm lại bằng nút hoặc `Mod+Shift+Z`; thao tác mới xoá redo.
-- **Nhắc hạn**: task trễ/đến hạn hiện thông báo hệ thống (nếu được phép) và Notice có *Để sau 1 giờ*, *Tối nay*, *Mai*; lựa chọn hoãn được nhớ.
+- **Nhắc hạn**: task trễ/đến hạn hiện thông báo hệ thống (nếu được phép) và Notice có *Để sau 1 giờ*, *Tối nay*, *Mai*; lựa chọn hoãn được nhớ. Nút *xem* mở danh sách việc trễ hạn/hạn hôm nay (kể cả thẻ bị lọc Backlog ẩn), bấm việc để mở chi tiết.
 - **Tìm kiếm**: `Mod+K` tìm theo tiêu đề, bước, callout, nhật ký và Inbox (không phân biệt dấu/hoa thường); từ khoá được tô sáng trong dòng kết quả, dòng dài lấy đoạn quanh chỗ khớp.
 - **Trình duyệt sao lưu**: lệnh *Trình duyệt sao lưu…* xem file, bản theo ngày, diff so với file hiện tại và khôi phục (hoàn tác được). Mỗi file giữ tối đa 3 bản mới nhất trong một ngày (cài đặt *Trần bản mỗi ngày*); thư mục ngày cũ hơn *Sao lưu tự động* ngày bị xoá như trước.
 - **Khác**: lỗi ghi có nút *Thử lại*; gom lệch trạng thái vào một hộp thoại; Alt+↑/↓ và nút *Chuyển làn* trên màn hẹp; trạng thái *Đang đọc…*; cache/gợi ý/giữ focus-cuộn tối ưu hơn. A11y: thẻ có viền focus-visible (test canh), mọi thao tác ghi đọc nhãn qua vùng `aria-live`, lỗi ghi đọc kèm nhắc *Thử lại*.

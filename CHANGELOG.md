@@ -17,6 +17,9 @@ Thay đổi kể từ 0.20.0.
 - Làn trống tự hướng dẫn: Inbox rỗng hiện mẹo cú pháp `#tag`/`!P1`/`@mai`; làn backlog Đang làm/Chờ làm trống có dòng dẫn kéo việc (Bị chặn giữ "Không có gì bị chặn."), làn có thẻ không hiện chữ.
 - Tìm kiếm `Mod+K` tô sáng từ khoá trong dòng kết quả (gõ không dấu vẫn tô đúng chỗ chữ có dấu) và đoạn trích dòng dài lấy quanh chỗ khớp kèm `…` thay vì luôn cắt 160 ký tự đầu.
 
+### Fixed
+- Nút *xem* ở dòng nhắc hạn mở hộp danh sách đủ việc trễ hạn và hạn hôm nay từ model (kể cả thẻ đang bị lọc Backlog ẩn), xếp việc trễ lâu nhất trước, bấm dòng mở chi tiết, đóng bằng nút *Đóng* hoặc Esc; xem danh sách không ghi file hay cài đặt.
+
 ## [0.20.0] - 2026-12-16
 
 Thay đổi cho bản 0.20.0.
