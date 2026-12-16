@@ -11,8 +11,8 @@ Stopped at: T1 — chưa bắt đầu code.
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/a11y-board.md docs/plans/2026-12-16_a11y-board.md docs/tasks/a11y-board.md docs/PROJECT.md README.md CHANGELOG.md`.
 
-- [ ] **T1 — Focus ring cho thẻ**
-      Done means: `.wt-card:focus-visible` nằm trong block outline có sẵn của `styles.css`; assertion CSS xanh; suite in `0 lỗi`.
+- [ ] **T1 — Test canh focus ring thẻ**
+      Done means: rule `.wt .wt-card:focus-visible` (2px copper, offset 4px) được canh bằng test; không có selector thẻ trùng lặp trong block dùng chung; `styles.css` không thêm rule mới; suite in `0 lỗi`.
       Touches: `styles.css`, `tests/cases.js`
       Detail: [T1](../plans/2026-12-16_a11y-board.md#task-1)
 - [ ] **T2 — Đọc thao tác ghi qua vùng aria-live**

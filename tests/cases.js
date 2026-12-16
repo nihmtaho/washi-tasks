@@ -1916,6 +1916,11 @@ async function run(name, fn) {
     ok(document.activeElement === view.contentEl.querySelector('.wt-inbox-input') && view.contentEl.scrollTop === 42, 'focus/cuộn vẫn hoạt động sau khi tách file');
   });
 
+  await run('thẻ bảng có viền focus-visible cho bàn phím', async () => {
+    ok(/\.wt \.wt-card:focus-visible\s*\{[^{}]*outline:\s*2px solid var\(--wt-copper\);\s*outline-offset:\s*4px;/.test(STYLES_SRC), 'CSS giữ rule focus-visible riêng cho thẻ bảng (2px copper, offset 4px)');
+    ok(!/\.wt \.wt-card:focus-visible,\s*\n/.test(STYLES_SRC), 'không có selector thẻ trùng lặp trong block dùng chung');
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi
