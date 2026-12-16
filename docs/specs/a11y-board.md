@@ -33,6 +33,6 @@ Theo `src/50-board.js` quanh `wtPersist` và `wtAnnounce`: thành viên tiền t
 - Rủi ro: đọc nhãn sau mỗi commit có thể nhiều câu khi thao tác dồn; nhãn sẵn có đã ngắn và mỗi lần ghi chỉ đọc một câu.
 
 ## Acceptance criteria
-- [ ] Rule `.wt-card:focus-visible` (2px copper, offset 4px) được test canh; không có selector thẻ trùng lặp trong block dùng chung.
-- [ ] Mọi thao tác qua `wtPersist` đọc nhãn lên vùng `aria-live`; ghi lỗi đọc câu "Không ghi được…" nhắc nút *Thử lại*; toast/Notice giữ nguyên.
-- [ ] Role native `ul`/`li` và phím tắt hiện có không đổi; hàng Accessibility trong `CONSTRAINTS.md` đã nâng theo duyệt của chủ dự án; suite in `0 lỗi`; `check-docs.sh` sạch.
+- [x] Rule `.wt-card:focus-visible` (2px copper, offset 4px) được test canh; không có selector thẻ trùng lặp trong block dùng chung.
+- [x] Mọi thao tác qua `wtPersist` đọc nhãn lên vùng `aria-live`; ghi lỗi đọc câu "Không ghi được…" nhắc nút *Thử lại*; toast/Notice giữ nguyên.
+- [x] Role native `ul`/`li` và phím tắt hiện có không đổi; hàng Accessibility trong `CONSTRAINTS.md` đã nâng theo duyệt của chủ dự án; suite in `0 lỗi`; `check-docs.sh` sạch.
