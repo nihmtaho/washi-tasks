@@ -1,6 +1,6 @@
 ---
 title: Constraints for Washi Tasks
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 # Constraints
 
@@ -11,7 +11,7 @@ updated: 2026-12-15
 | Tests | Toàn bộ suite in `0 lỗi`, không bỏ qua case; case của tính năng bị xoá chỉ được xoá khi tính năng đó bị xoá và ghi rõ trong task/CHANGELOG | `python3 build.py --test && node tests/.bundle.js` | chủ dự án |
 | Performance | n/a — bảng cục bộ trong Obsidian, không có ngưỡng số trong repo | không áp dụng | chủ dự án |
 | Security | Không ghi đường dẫn vault cá nhân, secret hay token; sao lưu chỉ trong `.washi/backup` | `grep -rn "C:\\\\Users\\|Documents\\\\Obsidians" README.md docs/` | chủ dự án |
-| Accessibility | Nút chỉ có icon giữ `aria-label`/tooltip; phím tắt và điều hướng bàn phím hiện có không bị gỡ | test `tooltip` và `phím tắt` trong suite | chủ dự án |
+| Accessibility | Nút chỉ có icon giữ `aria-label`/tooltip; thẻ `.wt-card` có focus ring `:focus-visible`; mọi thao tác ghi qua `wtPersist` thông báo qua vùng `aria-live`; phím tắt và điều hướng bàn phím hiện có không bị gỡ | test `tooltip`, focus-ring CSS và `wtAnnounce` trong suite | chủ dự án (nâng 2026-12-16, đồng ý @nihmtaho) |
 | Compatibility | Định dạng markdown của vault không đổi; trạng thái giữ `Todo | Doing | Blocked | Done`; dữ liệu của tính năng đã bỏ vẫn đọc/ghi nguyên vẹn | test roundtrip `task-manager.md`, callout và case dữ liệu cũ | chủ dự án |
 | Docs | `docs/PROJECT.md`, `README.md`, `CHANGELOG.md` khớp hành vi sau mỗi tính năng | `bash scripts/check-docs.sh docs/PROJECT.md docs/specs/adhd-simplify.md docs/plans/2026-12-15_adhd-simplify.md docs/tasks/adhd-simplify.md` | chủ dự án |
 
