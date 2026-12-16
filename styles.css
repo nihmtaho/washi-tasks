@@ -1289,5 +1289,6 @@
 .wt .wt-lane .wt-zone {
   transition: background-color var(--wt-dur) var(--wt-ease), border-color var(--wt-dur) var(--wt-ease), box-shadow var(--wt-dur) var(--wt-ease);
 }
+.wt .wt-card { content-visibility: auto; contain-intrinsic-size: auto 56px; }
 .wt .wt-fold[open] > .wt-zone,
 .wt .wt-d-fold.is-open .wt-d-fold-body { transition: opacity var(--wt-dur) var(--wt-ease); }

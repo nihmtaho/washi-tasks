@@ -6,12 +6,12 @@ plan: ../plans/2026-12-16_card-visibility.md
 ---
 # Thẻ ngoài màn không tốn render
 
-Stopped at: T1 — chưa bắt đầu.
+Stopped at: T2 — T1 đã xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/card-visibility.md docs/plans/2026-12-16_card-visibility.md docs/tasks/card-visibility.md docs/PROJECT.md CHANGELOG.md`.
 
-- [ ] **T1 — Rule CSS + guard + smoke 500 thẻ**
+- [x] **T1 — Rule CSS + guard + smoke 500 thẻ**
       Done means: rule `content-visibility` có mặt và được canh; smoke 500 thẻ vẽ đủ, lọc đúng thẻ cuối làn, `j`/`k` focus được; không file `src/` nào đổi; suite in `0 lỗi`.
       Touches: `styles.css`, `tests/cases.js`
       Detail: [T1](../plans/2026-12-16_card-visibility.md#task-1)
