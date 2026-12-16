@@ -55,6 +55,7 @@ updated: 2026-12-17
 | Tổng quan tuần từ nhật ký, SVG không dependency | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Chế độ xem tuần, kéo thẻ gán hạn | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Nút "xem" ở đầu trang mở danh sách task trễ hạn và hạn hôm nay | done | | [spec](specs/due-list.md) · [plan](plans/2026-12-17_due-list.md) · [task](tasks/due-list.md) |
+| Hộp thoại thêm task mới, nút/lệnh/phím `a` và giữ vị trí cuộn khi thêm inline | in progress | chưa bắt đầu | [spec](specs/task-dialog.md) · [plan](plans/2026-12-17_task-dialog.md) · [task](tasks/task-dialog.md) |
 
 ## Decisions
 - Markdown trong vault là nguồn dữ liệu duy nhất; không có database, để Obsidian Sync/iCloud/git tiếp tục là cách đồng bộ.
