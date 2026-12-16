@@ -7,7 +7,7 @@ updated: 2026-12-16
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-16: `617 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 255 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-16: `628 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 255 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
@@ -46,7 +46,7 @@ updated: 2026-12-16
 | Dọn sao lưu + Journal theo chính sách giữ | done | | [spec](specs/backup-cap.md) · [plan](plans/2026-12-16_backup-cap.md) · [task](tasks/backup-cap.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Cache tìm kiếm toàn cục theo mtime | done | | [spec](specs/search-cache-guard.md) · [plan](plans/2026-12-16_search-cache-guard.md) · [task](tasks/search-cache-guard.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Subset font base64 trong CSS | bỏ | | [ADR](adr/0002-khong-subset-font-literata.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
-| Vẽ bảng theo làn, `content-visibility`, giới hạn thẻ | planned | T1 | [spec](specs/card-visibility.md) · [plan](plans/2026-12-16_card-visibility.md) · [task](tasks/card-visibility.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Vẽ bảng theo làn, `content-visibility`, giới hạn thẻ | done | | [spec](specs/card-visibility.md) · [plan](plans/2026-12-16_card-visibility.md) · [task](tasks/card-visibility.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Kéo thả pointer events cho chuột + cảm ứng | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Hoạt cảnh kéo thả: ghost, placeholder, reduced-motion | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Nhân bản task có callout và các bước | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
@@ -70,6 +70,6 @@ updated: 2026-12-16
 - Lọc Backlog là trạng thái tạm trên view (không ghi cài đặt hay markdown); thẻ không khớp chỉ bị ẩn bằng thuộc tính `hidden`, từ khoá giữ trong phiên xem.
 
 ## Next
-1. Ý 1–7 đã xử lý (ý 7 bỏ bằng ADR) — thực thi ý 8 (đã thu nhỏ: `content-visibility` cho thẻ, không giới hạn N thẻ vì đan xen bộ lọc): T1→T2 theo [lộ trình](plans/2026-12-16_roadmap-2026.md).
+1. Ý 1–8 đã xử lý (ý 7 bỏ bằng ADR; ý 8 thu nhỏ còn `content-visibility`) — làm ý 9 (kéo thả pointer events cho chuột + cảm ứng) theo [lộ trình](plans/2026-12-16_roadmap-2026.md); glm-5.3 viết spec/plan/task, subagent `deepseek-v4.1-flash#max` thực thi code.
 2. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
 3. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.

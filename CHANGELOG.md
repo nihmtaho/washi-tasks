@@ -11,6 +11,9 @@ Thay đổi kể từ 0.20.0.
 ### Added
 - Trần bản sao lưu mỗi ngày mỗi file (`backupKeepPerDay`, mặc định 3, cài đặt *Trần bản mỗi ngày*): sau mỗi lần ghi, bản dư trong ngày bị xoá, giữ N bản mới nhất; retention theo ngày và trình duyệt sao lưu giữ nguyên.
 - A11y bảng: test canh rule focus-visible của thẻ; mọi thao tác ghi đọc nhãn lên vùng `aria-live` (lỗi ghi đọc kèm nhắc nút *Thử lại*); thanh a11y trong `CONSTRAINTS.md` nâng theo duyệt của chủ dự án.
+
+### Changed
+- Thẻ ngoài màn hình không tốn layout/paint: `.wt-card` dùng `content-visibility: auto` (kèm `contain-intrinsic-size` giữ thanh cuộn ổn định) — bảng với hàng trăm thẻ cuộn mượt hơn, hành vi kéo thả/lọc/focus không đổi.
 - Làn trống tự hướng dẫn: Inbox rỗng hiện mẹo cú pháp `#tag`/`!P1`/`@mai`; làn backlog Đang làm/Chờ làm trống có dòng dẫn kéo việc (Bị chặn giữ "Không có gì bị chặn."), làn có thẻ không hiện chữ.
 - Tìm kiếm `Mod+K` tô sáng từ khoá trong dòng kết quả (gõ không dấu vẫn tô đúng chỗ chữ có dấu) và đoạn trích dòng dài lấy quanh chỗ khớp kèm `…` thay vì luôn cắt 160 ký tự đầu.
 

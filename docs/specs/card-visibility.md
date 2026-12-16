@@ -32,6 +32,6 @@ CSS viết tay theo token/Quy ước hiện có (`styles.css` sau dòng 41); tes
 - Rủi ro: `contain-intrinsic-size` sai chiều cao khiến thanh cuộn ước lệ lệch nhẹ lần đầu — dùng `auto` để trình duyệt tự chỉnh sau lần vẽ đầu.
 
 ## Acceptance criteria
-- [ ] `.wt .wt-card` có `content-visibility: auto` và `contain-intrinsic-size: auto 56px`, được test canh.
-- [ ] Smoke 500 thẻ: bảng vẽ đủ, lọc Backlog tìm đúng thẻ cuối làn, `j`/`k` focus được; kéo thả không đổi.
-- [ ] Không file `src/` nào thay đổi; suite in `0 lỗi`; `check-docs.sh` sạch.
+- [x] `.wt .wt-card` có `content-visibility: auto` và `contain-intrinsic-size: auto 56px`, được test canh.
+- [x] Smoke 500 thẻ: bảng vẽ đủ, lọc Backlog tìm đúng thẻ cuối làn, `j`/`k` focus được; kéo thả không đổi.
+- [x] Không file `src/` nào thay đổi; suite in `0 lỗi`; `check-docs.sh` sạch.
