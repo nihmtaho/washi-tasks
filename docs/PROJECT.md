@@ -7,7 +7,7 @@ updated: 2026-12-17
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-16: `628 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 255 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-17: `673 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 258 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
@@ -54,7 +54,7 @@ updated: 2026-12-17
 | Chọn nhiều thẻ và thao tác nhóm | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Tổng quan tuần từ nhật ký, SVG không dependency | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Chế độ xem tuần, kéo thẻ gán hạn | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
-| Nút "xem" ở đầu trang mở danh sách task trễ hạn và hạn hôm nay | in progress | | [spec](specs/due-list.md) · [plan](plans/2026-12-17_due-list.md) · [task](tasks/due-list.md) |
+| Nút "xem" ở đầu trang mở danh sách task trễ hạn và hạn hôm nay | done | | [spec](specs/due-list.md) · [plan](plans/2026-12-17_due-list.md) · [task](tasks/due-list.md) |
 
 ## Decisions
 - Markdown trong vault là nguồn dữ liệu duy nhất; không có database, để Obsidian Sync/iCloud/git tiếp tục là cách đồng bộ.

@@ -44,7 +44,7 @@ Theo `src/78-search.js`, `src/77-drift.js`, `src/76-eod.js`: class top-level, th
 - Rủi ro: dùng `t.due` thô thay vì `wtDueOf` sẽ làm danh sách khác dòng nhắc (gồm cả task Bị chặn); test nên thêm một task Bị chặn có hạn quá khứ để chắc chắn nó không xuất hiện, khớp đúng `wtDueOf`. Gọi `wtOpenDueList` khi bảng chưa có model phải trả về danh sách rỗng an toàn, không lỗi.
 
 ## Acceptance criteria
-- [ ] Bấm nút "xem" mở hộp danh sách tiếng Việt, liệt kê đủ mọi task có `wtDueOf(t) < 0` hoặc `== 0` kể cả task bị bộ lọc Backlog ẩn, sắp xếp trễ nhiều ngày trước rồi hạn hôm nay.
-- [ ] Mỗi dòng hiện mã/tiêu đề, nhãn hạn `dueText(t.due).text`, làn hiện tại (`LANE_NAME`/`laneOf`) và dấu `gấp` nếu urgent; bấm dòng mở đúng hộp chi tiết qua `wtOpenDetail` và đóng hộp danh sách.
-- [ ] Esc và nút "Đóng" đóng hộp; không ghi file hay cài đặt; khi không có việc phù hợp, render bình thường không hiện nút, còn nếu nút được kích hoạt ở trạng thái rỗng thì báo rỗng hợp lý và không lỗi.
-- [ ] Case test mới trong `tests/cases.js` chứng minh các hành vi trên; test cũ "nhắc hạn nhẹ" và lọc Backlog vẫn xanh; `python3 build.py --test && node tests/.bundle.js` in `0 lỗi`; `check-docs.sh` sạch.
+- [x] Bấm nút "xem" mở hộp danh sách tiếng Việt, liệt kê đủ mọi task có `wtDueOf(t) < 0` hoặc `== 0` kể cả task bị bộ lọc Backlog ẩn, sắp xếp trễ nhiều ngày trước rồi hạn hôm nay.
+- [x] Mỗi dòng hiện mã/tiêu đề, nhãn hạn `dueText(t.due).text`, làn hiện tại (`LANE_NAME`/`laneOf`) và dấu `gấp` nếu urgent; bấm dòng mở đúng hộp chi tiết qua `wtOpenDetail` và đóng hộp danh sách.
+- [x] Esc và nút "Đóng" đóng hộp; không ghi file hay cài đặt; khi không có việc phù hợp, render bình thường không hiện nút, còn nếu nút được kích hoạt ở trạng thái rỗng thì báo rỗng hợp lý và không lỗi.
+- [x] Case test mới trong `tests/cases.js` chứng minh các hành vi trên; test cũ "nhắc hạn nhẹ" và lọc Backlog vẫn xanh; `python3 build.py --test && node tests/.bundle.js` in `0 lỗi`; `check-docs.sh` sạch.
