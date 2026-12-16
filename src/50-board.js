@@ -212,6 +212,7 @@ class WashiBoard extends ItemView {
       const sigAfter = this.wtInfoSig();
       this.wtRetry = null;
       if (!this.wtTyping() && sigBefore !== sigAfter) this.wtRender();
+      this.wtAnnounce(lbl);
     } catch (err) {
       console.error('[washi-tasks]', err);
       if (this.j && this.j.reset) this.j.reset();
@@ -219,6 +220,7 @@ class WashiBoard extends ItemView {
       wtNoticeAction(`Không ghi được ${this.file.path}: ${err.message}`, [
         { label: 'Thử lại', fn: () => this.wtRetryCommit() },
       ], 15000);
+      this.wtAnnounce(`Không ghi được ${this.file.path}. Có nút Thử lại trong thông báo.`);
     }
   }
 
