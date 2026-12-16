@@ -287,6 +287,36 @@ async function run(name, fn) {
     ok(document.activeElement && document.activeElement.closest('.wt-backlog') && document.activeElement.dataset.key === 'TASK-002', 'j bỏ qua thẻ bị ẩn bởi lọc');
   });
 
+  await run('Backlog 500 thẻ: vẽ đủ, lọc thẻ cuối làn và j focus được', async () => {
+    const { view } = await env();
+    const last = 'TASK-999';
+    await view.wtCommit((m) => {
+      for (let i = 0; i < 500; i++) {
+        const id = `TASK-${500 + i}`;
+        m.tasks.set(id, { key: id, id, title: `Việc mẫu ${i}`, path: `items/${id}.md`, urgent: false, due: '', waiting: '' });
+        m.lanes.todo.push(id);
+      }
+    });
+    const backlog = view.contentEl.querySelector('.wt-backlog');
+    const lane = backlog.querySelector('.wt-lane[data-lane="todo"]');
+    const card = (key) => backlog.querySelector(`.wt-card[data-key="${key}"]`);
+    const filter = backlog.querySelector('.wt-backlog-filter');
+    eq(lane.querySelectorAll('.wt-card').length, 501, 'làn Chờ làm vẽ đủ 501 thẻ (1 sẵn có + 500 thêm)');
+    eq(backlog.querySelector('.wt-gh .wt-count').text, '502', 'tiêu đề Backlog đếm đủ 502 việc');
+    filter.value = 'viec mau 499';
+    filter.fire('input');
+    ok(!card(last).hidden, 'lọc theo tên thấy thẻ cuối làn');
+    eq(lane.querySelector('.wt-count').text, '1/501', 'đếm đúng kết quả lọc trong làn');
+    eq(backlog.querySelector('.wt-gh .wt-count').text, '1/502', 'đếm đúng kết quả lọc ở tiêu đề');
+    filter.fire('keydown', { key: 'Escape' });
+    eq(filter.value, '', 'Esc xoá lọc');
+    ok(!card(last).hidden && Array.from(lane.querySelectorAll('.wt-card')).filter((c) => !c.hidden).length === 501, 'Esc hiện lại đủ 501 thẻ trong làn');
+    eq(backlog.querySelector('.wt-gh .wt-count').text, '502', 'đếm lại đủ sau khi xoá lọc');
+    document.activeElement = null;
+    view.contentEl.fire('keydown', { key: 'j' });
+    ok(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.key && view.model.tasks.has(document.activeElement.dataset.key), 'j focus được một thẻ không lỗi');
+  });
+
   await run('gợi ý @tên', async () => {
     const { view } = await env({ 'tasks/items/TASK-002.md': FIXTURES['tasks/items/TASK-002.md'] + '\n- [ ] hỏi @Tuấn và @Tuấn về DB, @Hà\n' });
     eq([...view.people.keys()].sort(), ['Hà', 'Tuấn'], 'gom tên');
@@ -1996,6 +2026,12 @@ async function run(name, fn) {
   await run('thẻ bảng có viền focus-visible cho bàn phím', async () => {
     ok(/\.wt \.wt-card:focus-visible\s*\{[^{}]*outline:\s*2px solid var\(--wt-copper\);\s*outline-offset:\s*4px;/.test(STYLES_SRC), 'CSS giữ rule focus-visible riêng cho thẻ bảng (2px copper, offset 4px)');
     ok(!/\.wt \.wt-card:focus-visible,\s*\n/.test(STYLES_SRC), 'không có selector thẻ trùng lặp trong block dùng chung');
+  });
+
+  await run('thẻ ngoài màn dùng content-visibility', async () => {
+    const rule = [...STYLES_SRC.matchAll(/\.wt \.wt-card\s*\{([^{}]*)\}/g)].map((m) => m[1]).find((b) => /content-visibility:\s*auto\s*;/.test(b));
+    ok(!!rule, 'CSS .wt .wt-card có content-visibility: auto');
+    ok(!!rule && /contain-intrinsic-size:\s*auto 56px\s*;/.test(rule), 'CSS .wt .wt-card có contain-intrinsic-size: auto 56px');
   });
 
   await run('thao tác ghi đọc nhãn và lỗi ghi qua aria-live', async () => {
