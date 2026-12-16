@@ -40,7 +40,12 @@ class El {
   }
   createDiv(o) { return this.createEl('div', o); }
   createSpan(o) { return this.createEl('span', o); }
-  empty() { this.children = []; this.text = ''; }
+  empty() {
+    for (const c of this.children) c.parent = null;
+    this.children = [];
+    this.text = '';
+    this.scrollTop = 0;
+  }
   get classes() { return this.cls.split(/\s+/).filter(Boolean); }
   addClass(...c) { for (const x of c) if (!this.hasClass(x)) this.cls = (this.cls + ' ' + x).trim(); }
   removeClass(...c) { this.cls = this.classes.filter((x) => !c.includes(x)).join(' '); }

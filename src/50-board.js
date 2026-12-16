@@ -545,6 +545,7 @@ class WashiBoard extends ItemView {
       }
     }
     if (!wanted) this.wtRestoreFocus(keep);
+    root.scrollTop = keep.scroll;
     this.refocus = null;
   }
 
@@ -558,6 +559,8 @@ class WashiBoard extends ItemView {
       () => { this.showKeys = !this.showKeys; this.wtRender(); }, 'help-circle');
     kb.setAttr('aria-expanded', String(this.showKeys));
     kb.setAttr('aria-haspopup', 'dialog');
+    const nt = hact.createEl('button', { cls: 'wt-btn wt-btn-quiet wt-newtask-dialog', text: '+ Thêm task' });
+    nt.onclick = () => this.wtOpenNewTask();
     const src = hact.createEl('button', { cls: 'wt-btn wt-btn-quiet wt-add', text: 'Mở file markdown' });
     src.onclick = () => this.app.workspace.getLeaf('tab').openFile(this.file);
     if (this.showKeys) this.wtDrawKeys(hact);
@@ -1139,7 +1142,7 @@ class WashiBoard extends ItemView {
     if (k === 'j' || k === 'ArrowDown') go(1);
     else if (k === 'k' || k === 'ArrowUp') go(-1);
     else if (k === 'i') { const el = this.contentEl.querySelector('.wt-inbox-input'); if (el) el.focus(); }
-    else if (k === 'a') { this.addingTask = true; this.refocus = '.wt-newtask'; this.wtRender(); }
+    else if (k === 'a') this.wtOpenNewTask();
     else if (k === 'f') this.wtSetZen(!this.wtZen);
     else if (k === 'u') { if (this.j) this.j.undo(); }
     else if (k === '?') { this.showKeys = !this.showKeys; this.wtRender(); }
@@ -1377,6 +1380,7 @@ class WashiBoard extends ItemView {
     });
     input.addEventListener('blur', () => {
       setTimeout(() => {
+        if (!this.addingTask || !this.contentEl.contains(input)) return;
         if (!input.value.trim() && this.addingTask && !this.wtTyping()) { this.addingTask = false; this.wtRender(); }
       }, 150);
     });

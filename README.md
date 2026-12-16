@@ -25,6 +25,7 @@ Dashboard task cho vault Obsidian. Dữ liệu nằm trong `tasks/task-manager.m
 | `src/72-modal-fields.js` | callout, Chi tiết / Liên kết dạng danh sách |
 | `src/73-modal-pickers.js` | tag, loại, domain |
 | `src/74-zoom.js` | hộp sửa lớn giữa màn hình |
+| `src/75-newtask.js` | hộp thoại thêm task mới |
 | `src/76-eod.js` | kết thúc ngày (không đếm ngược) |
 | `src/77-drift.js` | hộp xử lý lệch trạng thái bảng/file |
 | `src/78-search.js` | tìm kiếm toàn cục |
@@ -48,6 +49,10 @@ Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa t�
 ## Lọc nhanh trong Backlog
 
 Ô lọc đầu mục Backlog tìm theo tên hoặc mã task, không phân biệt dấu và hoa thường; chỉ ẩn/hiện thẻ trong lúc xem, không ghi vào file hay cài đặt. Số đếm tiêu đề và từng làn cập nhật theo kết quả; Esc hoặc xoá ô lọc để hiện lại tất cả; từ khoá còn khi bảng vẽ lại trong phiên.
+
+## Thêm task mới
+
+Nút `+ Thêm task` trên đầu trang, lệnh `new-task` và phím `a` mở hộp thoại *Thêm task mới* (đang mở thì tái sử dụng). Hộp có Tiêu đề bắt buộc hỗ trợ token `#tag`, `!P1`, `@YYYY-MM-DD`, `@mai`; Loại, Ưu tiên P1–P3 (mặc định P2), Hạn (`YYYY-MM-DD`, `MM-DD`, `@mai`/`@tomorrow`) và Tag — ô riêng ghi đè token tương ứng. Enter/Ctrl/Cmd+Enter tạo task với frontmatter đầy đủ vào đầu Chờ làm, Esc huỷ; thêm inline ở làn Chờ làm vẫn giữ và không còn nhảy về đầu trang khi danh sách dài.
 
 ## 0.20.0: ghi nhanh, hoàn tác, nhắc hạn, tìm kiếm, sao lưu
 
