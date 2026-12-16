@@ -1916,6 +1916,28 @@ async function run(name, fn) {
     ok(document.activeElement === view.contentEl.querySelector('.wt-inbox-input') && view.contentEl.scrollTop === 42, 'focus/cuộn vẫn hoạt động sau khi tách file');
   });
 
+  await run('thẻ bảng có viền focus-visible cho bàn phím', async () => {
+    ok(/\.wt \.wt-card:focus-visible\s*\{[^{}]*outline:\s*2px solid var\(--wt-copper\);\s*outline-offset:\s*4px;/.test(STYLES_SRC), 'CSS giữ rule focus-visible riêng cho thẻ bảng (2px copper, offset 4px)');
+    ok(!/\.wt \.wt-card:focus-visible,\s*\n/.test(STYLES_SRC), 'không có selector thẻ trùng lặp trong block dùng chung');
+  });
+
+  await run('thao tác ghi đọc nhãn và lỗi ghi qua aria-live', async () => {
+    const okEnv = await env();
+    await okEnv.view.wtCommit((m) => { m.inbox.splice(0, 1); }, null, 'Đã xoá một ghi chú Inbox.');
+    const liveOk = okEnv.view.contentEl.querySelector('.wt-live');
+    ok(liveOk && liveOk.text.includes('Đã xoá một ghi chú Inbox.'), 'aria-live đọc nhãn commit thành công');
+    flush(okEnv.j);
+    const errEnv = await env();
+    const orig = errEnv.app.vault.process;
+    errEnv.app.vault.process = async () => { throw new Error('đĩa đầy'); };
+    await errEnv.view.wtCommit((m) => { m.inbox.splice(0, 1); }, null, 'Đã xoá một ghi chú Inbox.');
+    await settle();
+    const liveErr = errEnv.view.contentEl.querySelector('.wt-live');
+    ok(liveErr && liveErr.text.includes('Không ghi được') && liveErr.text.includes('Thử lại'), 'aria-live đọc lỗi ghi và nhắc Thử lại');
+    errEnv.app.vault.process = orig;
+    flush(errEnv.j);
+  });
+
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);
   for (const f of R.fail) console.log(`  ✗ ${f}`);
   if (R.fail.length && typeof process !== 'undefined') process.exitCode = 1; // CI dừng khi có lỗi

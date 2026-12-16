@@ -56,7 +56,7 @@ Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa t�
 - **Nhắc hạn**: task trễ/đến hạn hiện thông báo hệ thống (nếu được phép) và Notice có *Để sau 1 giờ*, *Tối nay*, *Mai*; lựa chọn hoãn được nhớ.
 - **Tìm kiếm**: `Mod+K` tìm theo tiêu đề, bước, callout, nhật ký và Inbox (không phân biệt dấu/hoa thường); từ khoá được tô sáng trong dòng kết quả, dòng dài lấy đoạn quanh chỗ khớp.
 - **Trình duyệt sao lưu**: lệnh *Trình duyệt sao lưu…* xem file, bản theo ngày, diff so với file hiện tại và khôi phục (hoàn tác được).
-- **Khác**: lỗi ghi có nút *Thử lại*; gom lệch trạng thái vào một hộp thoại; Alt+↑/↓ và nút *Chuyển làn* trên màn hẹp; trạng thái *Đang đọc…*; cache/gợi ý/giữ focus-cuộn tối ưu hơn.
+- **Khác**: lỗi ghi có nút *Thử lại*; gom lệch trạng thái vào một hộp thoại; Alt+↑/↓ và nút *Chuyển làn* trên màn hẹp; trạng thái *Đang đọc…*; cache/gợi ý/giữ focus-cuộn tối ưu hơn. A11y: thẻ có viền focus-visible (test canh), mọi thao tác ghi đọc nhãn qua vùng `aria-live`, lỗi ghi đọc kèm nhắc *Thử lại*.
 
 ## Hộp chi tiết task
 
