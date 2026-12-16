@@ -32,6 +32,6 @@ Theo `src/36-backup.js` hiện có: class `Backup`, thành viên gọn, không t
 - Rủi ro: xoá nhầm khi tên file chứa `__` trùng tiền tố — lọc phải khớp ĐÚNG tên flat của file vừa ghi, không match gần.
 
 ## Acceptance criteria
-- [ ] Sau mỗi lần ghi, mỗi file giữ tối đa N bản mới nhất trong thư mục ngày hiện tại; các bản dư bị xoá; file khác không bị đụng.
-- [ ] `backupKeepPerDay` mặc định 3, hiện trong cài đặt cạnh *Sao lưu tự động*; giá trị không hợp lệ dùng mặc định.
-- [ ] `prune()` theo ngày và trình duyệt sao lưu giữ nguyên hành vi; suite in `0 lỗi`; `check-docs.sh` sạch.
+- [x] Sau mỗi lần ghi, mỗi file giữ tối đa N bản mới nhất trong thư mục ngày hiện tại; các bản dư bị xoá; file khác không bị đụng.
+- [x] `backupKeepPerDay` mặc định 3, hiện trong cài đặt cạnh *Sao lưu tự động*; giá trị không hợp lệ dùng mặc định.
+- [x] `prune()` theo ngày và trình duyệt sao lưu giữ nguyên hành vi; suite in `0 lỗi`; `check-docs.sh` sạch.

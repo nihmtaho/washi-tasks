@@ -6,7 +6,7 @@ plan: ../plans/2026-12-16_backup-cap.md
 ---
 # Trần bản sao lưu mỗi ngày mỗi file
 
-Stopped at: T3 — T1, T2 đã xong.
+Stopped at: hoàn tất; chờ review và merge.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/backup-cap.md docs/plans/2026-12-16_backup-cap.md docs/tasks/backup-cap.md docs/PROJECT.md README.md CHANGELOG.md`.
@@ -20,7 +20,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/80-plugin.js`, `tests/cases.js`
       Depends on: T1
       Detail: [T2](../plans/2026-12-16_backup-cap.md#task-2)
-- [ ] **T3 — Tài liệu**
+- [x] **T3 — Tài liệu**
       Done means: `README.md`, `CHANGELOG.md`, `docs/PROJECT.md` khớp hành vi; acceptance criteria được tick; suite in `0 lỗi`; `check-docs.sh` toàn bộ không FAIL.
       Touches: `README.md`, `CHANGELOG.md`, `docs/PROJECT.md`, `docs/specs/backup-cap.md`, `docs/tasks/backup-cap.md`
       Depends on: T2
