@@ -45,7 +45,7 @@ updated: 2026-12-16
 | Quyết định làn "Đang làm" (bỏ hoặc giữ kèm migration) | done | | [ADR](adr/0001-giu-lan-dang-lam.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Dọn sao lưu + Journal theo chính sách giữ | done | | [spec](specs/backup-cap.md) · [plan](plans/2026-12-16_backup-cap.md) · [task](tasks/backup-cap.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Cache tìm kiếm toàn cục theo mtime | done | | [spec](specs/search-cache-guard.md) · [plan](plans/2026-12-16_search-cache-guard.md) · [task](tasks/search-cache-guard.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
-| Subset font base64 trong CSS | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Subset font base64 trong CSS | bỏ | | [ADR](adr/0002-khong-subset-font-literata.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Vẽ bảng theo làn, `content-visibility`, giới hạn thẻ | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Kéo thả pointer events cho chuột + cảm ứng | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Hoạt cảnh kéo thả: ghost, placeholder, reduced-motion | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
@@ -70,6 +70,6 @@ updated: 2026-12-16
 - Lọc Backlog là trạng thái tạm trên view (không ghi cài đặt hay markdown); thẻ không khớp chỉ bị ẩn bằng thuộc tính `hidden`, từ khoá giữ trong phiên xem.
 
 ## Next
-1. Ý 1–6 đã xong (ý 6 đóng bằng test canh: tìm kiếm đã chạy trên cache từ 0.20.0, giờ có guard chống hồi quy) — làm ý 7 (subset font base64 trong `styles.css`) theo [lộ trình](plans/2026-12-16_roadmap-2026.md).
+1. Ý 1–6 đã xong, ý 7 đóng bằng ADR bỏ subset font — làm ý 8 (vẽ bảng theo làn, `content-visibility`, giới hạn thẻ) theo [lộ trình](plans/2026-12-16_roadmap-2026.md); glm-5.3 viết spec/plan/task, subagent `deepseek-v4.1-flash#max` thực thi code.
 2. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
 3. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
