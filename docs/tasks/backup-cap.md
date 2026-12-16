@@ -6,12 +6,12 @@ plan: ../plans/2026-12-16_backup-cap.md
 ---
 # Trần bản sao lưu mỗi ngày mỗi file
 
-Stopped at: T1 — chưa bắt đầu code.
+Stopped at: T2 — T1 đã xong.
 
 ## Checkpoint
 Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `... kiểm tra đạt, 0 lỗi`; cuối cùng thêm `bash scripts/check-docs.sh docs/CONSTRAINTS.md docs/specs/backup-cap.md docs/plans/2026-12-16_backup-cap.md docs/tasks/backup-cap.md docs/PROJECT.md README.md CHANGELOG.md`.
 
-- [ ] **T1 — Trần N bản trong save()**
+- [x] **T1 — Trần N bản trong save()**
       Done means: cùng một file có 5 bản trong một ngày thì còn đúng 3 bản mới nhất sau lần ghi kế; file khác không bị đụng; `prune()` theo ngày không đổi; suite in `0 lỗi`.
       Touches: `src/00-header.js`, `src/36-backup.js`, `tests/cases.js`
       Detail: [T1](../plans/2026-12-16_backup-cap.md#task-1)
