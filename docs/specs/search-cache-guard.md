@@ -30,5 +30,5 @@ Theo `tests/cases.js` hiện có: `env()`, `ok`/`eq`, vá tạm trong `try/final
 - Rủi ro: bộ đếm đếm nhầm read của việc mở board nếu chốt mốc sai vị trí — chốt mốc SAU khi bảng tải xong (`settle`).
 
 ## Acceptance criteria
-- [ ] Case canh: mở `Mod+K` + nhiều truy vấn không làm tăng số lần đọc file; chọn kết quả mở chi tiết đúng như cũ.
-- [ ] Không file `src/` nào thay đổi; suite in `0 lỗi`; `check-docs.sh` sạch.
+- [x] Case canh: mở `Mod+K` + nhiều truy vấn không làm tăng số lần đọc file; chọn kết quả mở chi tiết đúng như cũ.
+- [x] Không file `src/` nào thay đổi; suite in `0 lỗi`; `check-docs.sh` sạch.

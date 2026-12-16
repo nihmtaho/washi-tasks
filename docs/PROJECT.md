@@ -7,7 +7,7 @@ updated: 2026-12-16
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-16: `616 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 254 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-16: `617 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 255 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
@@ -44,7 +44,7 @@ updated: 2026-12-16
 | A11y bảng: role, live region, focus ring | done | | [spec](specs/a11y-board.md) · [plan](plans/2026-12-16_a11y-board.md) · [task](tasks/a11y-board.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Quyết định làn "Đang làm" (bỏ hoặc giữ kèm migration) | done | | [ADR](adr/0001-giu-lan-dang-lam.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Dọn sao lưu + Journal theo chính sách giữ | done | | [spec](specs/backup-cap.md) · [plan](plans/2026-12-16_backup-cap.md) · [task](tasks/backup-cap.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
-| Cache tìm kiếm toàn cục theo mtime | planned | T1 | [spec](specs/search-cache-guard.md) · [plan](plans/2026-12-16_search-cache-guard.md) · [task](tasks/search-cache-guard.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Cache tìm kiếm toàn cục theo mtime | done | | [spec](specs/search-cache-guard.md) · [plan](plans/2026-12-16_search-cache-guard.md) · [task](tasks/search-cache-guard.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Subset font base64 trong CSS | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Vẽ bảng theo làn, `content-visibility`, giới hạn thẻ | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Kéo thả pointer events cho chuột + cảm ứng | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
@@ -70,6 +70,6 @@ updated: 2026-12-16
 - Lọc Backlog là trạng thái tạm trên view (không ghi cài đặt hay markdown); thẻ không khớp chỉ bị ẩn bằng thuộc tính `hidden`, từ khoá giữ trong phiên xem.
 
 ## Next
-1. Ý 1–5 đã xong — thực thi ý 6 (đã thu thành test canh: tìm kiếm không đọc file từ cache 0.20.0, giờ được guard chống hồi quy) theo [lộ trình](plans/2026-12-16_roadmap-2026.md); glm-5.3 giữ docs, subagent `deepseek-v4.1-flash#max` thực thi test.
+1. Ý 1–6 đã xong (ý 6 đóng bằng test canh: tìm kiếm đã chạy trên cache từ 0.20.0, giờ có guard chống hồi quy) — làm ý 7 (subset font base64 trong `styles.css`) theo [lộ trình](plans/2026-12-16_roadmap-2026.md).
 2. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
 3. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
