@@ -47,8 +47,8 @@ updated: 2026-12-17
 | Cache tìm kiếm toàn cục theo mtime | done | | [spec](specs/search-cache-guard.md) · [plan](plans/2026-12-16_search-cache-guard.md) · [task](tasks/search-cache-guard.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Subset font base64 trong CSS | bỏ | | [ADR](adr/0002-khong-subset-font-literata.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Vẽ bảng theo làn, `content-visibility`, giới hạn thẻ | done | | [spec](specs/card-visibility.md) · [plan](plans/2026-12-16_card-visibility.md) · [task](tasks/card-visibility.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
-| Kéo thả pointer events cho chuột + cảm ứng | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
-| Hoạt cảnh kéo thả: ghost, placeholder, reduced-motion | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Kéo thả pointer events cho chuột + cảm ứng | in progress | | [spec](specs/pointer-drag.md) · [plan](plans/2026-12-17_pointer-drag.md) · [task](tasks/pointer-drag.md) |
+| Hoạt cảnh kéo thả: ghost, placeholder, reduced-motion | in progress | | [spec](specs/pointer-drag.md) · [plan](plans/2026-12-17_pointer-drag.md) · [task](tasks/pointer-drag.md) |
 | Nhân bản task có callout và các bước | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Lọc toàn bảng theo tag/type/domain | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Chọn nhiều thẻ và thao tác nhóm | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
