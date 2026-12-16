@@ -1757,6 +1757,58 @@ async function run(name, fn) {
     ok(dl.some((x) => x.type === 'del' && x.text === 'b') && dl.some((x) => x.type === 'add' && x.text === 'c'), 'diffLines báo dòng thêm/bớt');
   });
 
+  await run('sao lưu giữ tối đa 3 bản mới nhất mỗi ngày mỗi file', async () => {
+    const { app, plugin } = await env();
+    const A = app.vault.adapter;
+    const RealDate = Date;
+    const base = new Date();
+    let now = new RealDate(base.getFullYear(), base.getMonth(), base.getDate(), 10, 0, 0).getTime();
+    global.Date = class extends RealDate {
+      constructor(...a) { super(...(a.length ? a : [now])); }
+      static now() { return now; }
+    };
+    try {
+      const p1 = 'notes/a.md';
+      const p2 = 'notes/a.md__extra.md';
+      for (let i = 1; i <= 4; i++) {
+        now += 60000;
+        await plugin.backup.save(p1, `p1-v${i}`, true);
+      }
+      const l1a = await plugin.backup.list(p1);
+      eq(l1a.length, 3, 'file 1 còn đúng 3 bản sau lần ghi thứ 4');
+      eq(l1a.map((it) => A.raw.get(it.path)), ['p1-v4', 'p1-v3', 'p1-v2'], 'giữ 3 bản mới nhất sau lần ghi thứ 4');
+      now += 60000;
+      await plugin.backup.save(p1, 'p1-v5', true);
+      for (let i = 1; i <= 2; i++) {
+        now += 60000;
+        await plugin.backup.save(p2, `p2-v${i}`, true);
+      }
+      const l1 = await plugin.backup.list(p1);
+      eq(l1.length, 3, 'file 1 còn đúng 3 bản trong ngày');
+      eq(l1.map((it) => A.raw.get(it.path)), ['p1-v5', 'p1-v4', 'p1-v3'], 'giữ 3 bản mới nhất, mới nhất trước');
+      const l2keys = [...A.raw.keys()].filter((k) => k.startsWith(`.washi/backup/${today()}/`) && k.endsWith('-notes__a.md__extra.md')).sort();
+      eq(l2keys.length, 2, 'file khác (tên flat trùng tiền tố) không bị đụng');
+      eq(l2keys.map((k) => A.raw.get(k)), ['p2-v1', 'p2-v2'], 'nội dung file khác còn đủ');
+      const total = [...A.raw.keys()].filter((k) => k.startsWith(`.washi/backup/${today()}/`));
+      eq(total.length, 5, 'tổng còn 3 bản file 1 + 2 bản file 2');
+    } finally {
+      global.Date = RealDate;
+    }
+  });
+
+  await run('cài đặt có trần bản sao lưu mỗi ngày mặc định 3', async () => {
+    const { app, plugin } = await env();
+    const st = new WashiSettings(app, plugin);
+    const names = [];
+    const orig = Setting.prototype.setName;
+    Setting.prototype.setName = function (name) { names.push(name); return orig.call(this, name); };
+    try { st.display(); } finally { Setting.prototype.setName = orig; }
+    const i = names.indexOf('Sao lưu tự động');
+    ok(i >= 0 && names[i + 1] === 'Trần bản mỗi ngày', 'có hàng Trần bản mỗi ngày ngay sau Sao lưu tự động');
+    await plugin.saveSettings();
+    eq(plugin.data.backupKeepPerDay, 3, 'mặc định backupKeepPerDay là 3');
+  });
+
   await run('tối ưu: cache đọc file task và commit chỉ vẽ một lần', async () => {
     const { view, app, j } = await env();
     const read = app.vault.cachedRead;

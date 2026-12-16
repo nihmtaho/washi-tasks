@@ -13,7 +13,7 @@ const DEFAULTS = {
   doneKeepDays: 14, theme: 'auto', lastDay: '', focus: null,
   types: ['Dev', 'Office'],
   detailFolds: { links: true, log: true },
-  backupDays: 7, backupFolder: '.washi/backup',
+  backupDays: 7, backupFolder: '.washi/backup', backupKeepPerDay: 3,
   dueSnooze: null, dueNotified: null,
 };
 const TODAY_LIMIT = 3;

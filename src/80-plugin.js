@@ -75,6 +75,7 @@ class WashiSettings extends PluginSettingTab {
     num('Sao lưu tự động',
       'Số ngày giữ bản sao lưu. Trước khi ghi một file, plugin chép bản cũ vào thư mục sao lưu (mỗi file nhiều nhất một bản mỗi 5 phút). 0 để tắt. Khôi phục bằng lệnh "Khôi phục file đang mở từ bản sao lưu".',
       'backupDays');
+    num('Trần bản mỗi ngày', 'Mỗi file giữ tối đa N bản sao lưu mới nhất trong một ngày. Bản cũ hơn trong ngày bị xoá sau lần ghi kế.', 'backupKeepPerDay');
     text('Thư mục sao lưu', 'Thư mục bắt đầu bằng dấu chấm sẽ ẩn khỏi danh sách file của Obsidian.', 'backupFolder');
     new Setting(containerEl).setName('Giao diện')
       .setDesc('Tự động theo theme của Obsidian, hoặc luôn sáng, luôn tối.')
