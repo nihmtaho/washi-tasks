@@ -7,13 +7,13 @@ updated: 2026-12-17
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-17: `673 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 258 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-17: `722 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 266 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
 - `src/20-markdown.js` — đọc/ghi `task-manager.md`, các bước, callout, trường nhiều dòng; dễ vỡ nhất khi đổi heading, thụt dòng hoặc định dạng callout.
 - `src/50-board.js` (+ `51-board-util.js`, `52-day.js`, `76-eod.js`) — view chính, model, kéo thả, phím tắt, bước nhỏ nhất, kết thúc ngày, thanh trạng thái hẹn giờ; dễ vỡ khi thứ tự sự kiện DOM hoặc đồng bộ status thay đổi.
-- `src/70-modal.js`–`74-zoom.js` — hộp chi tiết task, callout và list field, tag/type/domain gập trong "Chi tiết khác", hộp sửa lớn; dễ vỡ khi thân callout bị viết lại.
+- `src/70-modal.js`–`75-newtask.js` — hộp chi tiết task, callout và list field, tag/type/domain gập trong "Chi tiết khác", hộp sửa lớn, hộp thêm task mới; dễ vỡ khi thân callout bị viết lại.
 - `src/35-journal.js`, `src/37-history.js`, `src/36-backup.js` — hoàn tác/lịch sử/redo và sao lưu, trình duyệt sao lưu trước khi ghi; dễ vỡ nếu thiếu `snap` hoặc gộp thao tác sai.
 - `src/80-plugin.js`, `src/38-starter.js` — vòng đời plugin, cài đặt, lệnh, khởi tạo vault, chuyển file; dễ vỡ khi đường dẫn hoặc cài đặt đổi.
 - `src/40-suggest.js`, `src/45-daily.js`, `src/60-ui.js`, `src/77-drift.js`, `src/78-search.js` — gợi ý link/@tên có debounce/cache, trạng thái/tag/domain, helper UI dùng chung, hộp xử lý drift và tìm kiếm toàn cục.
@@ -55,7 +55,7 @@ updated: 2026-12-17
 | Tổng quan tuần từ nhật ký, SVG không dependency | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Chế độ xem tuần, kéo thẻ gán hạn | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Nút "xem" ở đầu trang mở danh sách task trễ hạn và hạn hôm nay | done | | [spec](specs/due-list.md) · [plan](plans/2026-12-17_due-list.md) · [task](tasks/due-list.md) |
-| Hộp thoại thêm task mới, nút/lệnh/phím `a` và giữ vị trí cuộn khi thêm inline | in progress | chưa bắt đầu | [spec](specs/task-dialog.md) · [plan](plans/2026-12-17_task-dialog.md) · [task](tasks/task-dialog.md) |
+| Hộp thoại thêm task mới, nút/lệnh/phím `a` và giữ vị trí cuộn khi thêm inline | done | | [spec](specs/task-dialog.md) · [plan](plans/2026-12-17_task-dialog.md) · [task](tasks/task-dialog.md) |
 
 ## Decisions
 - Markdown trong vault là nguồn dữ liệu duy nhất; không có database, để Obsidian Sync/iCloud/git tiếp tục là cách đồng bộ.

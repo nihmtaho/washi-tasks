@@ -1248,6 +1248,23 @@
 
 /* 0.20.0: tìm kiếm toàn cục và lịch sử hoàn tác */
 .modal.wt.wt-search-modal, .modal.wt.wt-history-modal, .modal.wt.wt-drift-modal { width: min(40rem, 92vw); max-width: 92vw; }
+.modal.wt.wt-newtask-modal { width: min(34rem, 92vw); max-width: 92vw; padding: 1.5rem 1.75rem 1.25rem; }
+.wt select.wt-input {
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: .3rem .4rem;
+  border: 0;
+  border-bottom: 1px solid var(--wt-ink-soft);
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--wt-ink);
+}
+.wt select.wt-input:focus { border-color: var(--wt-copper); box-shadow: 0 1px 0 var(--wt-copper); outline: none; }
+.wt .wt-newtask-row { display: grid; gap: .2rem; margin: .75rem 0; }
+.wt .wt-newtask-label { font-size: .875rem; font-weight: 600; color: var(--wt-copper-ink); }
+.wt .wt-newtask-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
 .wt .wt-search-input { width: 100%; margin: .6rem 0 .75rem; }
 .wt .wt-search-results, .wt .wt-hist-list { max-height: 55vh; overflow: auto; }
 .wt .wt-search-list, .wt .wt-hist-list { list-style: none; margin: 0; padding: 0; }

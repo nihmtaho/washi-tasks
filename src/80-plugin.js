@@ -106,7 +106,7 @@ module.exports = class WashiTasks extends Plugin {
     this.addCommand({
       id: 'new-task', name: 'Thêm task mới vào Chờ làm', callback: async () => {
         const view = await this.activate();
-        if (view) { view.addingTask = true; view.refocus = '.wt-newtask'; view.wtRender(); }
+        if (view && view.wtOpenNewTask) view.wtOpenNewTask();
       },
     });
     this.addRibbonIcon('inbox', 'Ghi nhanh vào Inbox', () => this.openCapture());

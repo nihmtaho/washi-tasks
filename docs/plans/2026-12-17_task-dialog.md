@@ -36,7 +36,7 @@ JavaScript thuần chạy trên mock Obsidian trong Node; không thêm npm, bund
 
 ## File Structure
 - `docs/`: `specs/task-dialog.md`, `plans/2026-12-17_task-dialog.md`, `tasks/task-dialog.md`, `PROJECT.md`.
-- `src/75-newtask.js` (mới), `src/50-board.js`, `src/51-board-util.js`, `src/80-plugin.js`.
+- `src/75-newtask.js` (mới), `src/50-board.js`, `src/51-board-util.js`, `src/80-plugin.js`, `styles.css`.
 - `tests/mock.js` (nếu cần mô phỏng `empty()` làm mất `scrollTop`), `tests/cases.js`.
 - `README.md`, `CHANGELOG.md`.
 

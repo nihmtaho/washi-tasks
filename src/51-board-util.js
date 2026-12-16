@@ -23,14 +23,16 @@ wtMixin(WashiBoard, {
   wtRestoreFocus(keep) {
     if (!keep) return;
     const root = this.contentEl;
-    if (keep.scroll) root.scrollTop = keep.scroll;
-    if (!keep.sel) return;
-    const el = root.querySelector(keep.sel);
-    if (!el) return;
-    if (el.focus) el.focus();
-    if (keep.start != null && el.setSelectionRange) {
-      try { el.setSelectionRange(keep.start, keep.end == null ? keep.start : keep.end); } catch (e) { /* ô không hỗ trợ chọn */ }
+    if (keep.sel) {
+      const el = root.querySelector(keep.sel);
+      if (el) {
+        if (el.focus) el.focus();
+        if (keep.start != null && el.setSelectionRange) {
+          try { el.setSelectionRange(keep.start, keep.end == null ? keep.start : keep.end); } catch (e) { /* ô không hỗ trợ chọn */ }
+        }
+      }
     }
+    root.scrollTop = keep.scroll || 0;
   },
 
   wtInfoSig() {

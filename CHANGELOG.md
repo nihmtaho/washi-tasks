@@ -11,6 +11,7 @@ Thay đổi kể từ 0.20.0.
 ### Added
 - Trần bản sao lưu mỗi ngày mỗi file (`backupKeepPerDay`, mặc định 3, cài đặt *Trần bản mỗi ngày*): sau mỗi lần ghi, bản dư trong ngày bị xoá, giữ N bản mới nhất; retention theo ngày và trình duyệt sao lưu giữ nguyên.
 - A11y bảng: test canh rule focus-visible của thẻ; mọi thao tác ghi đọc nhãn lên vùng `aria-live` (lỗi ghi đọc kèm nhắc nút *Thử lại*); thanh a11y trong `CONSTRAINTS.md` nâng theo duyệt của chủ dự án.
+- Hộp thoại *Thêm task mới* mở từ nút `+ Thêm task` trên đầu trang, lệnh `new-task` hoặc phím `a` (đang mở thì tái sử dụng): nhập Tiêu đề có token `#tag`/`!P1`/`@YYYY-MM-DD`/`@mai`, Loại, Ưu tiên P1–P3, Hạn (`YYYY-MM-DD`, `MM-DD`, `@mai`/`@tomorrow`) và Tag; ô riêng ghi đè token tương ứng, Enter/Ctrl/Cmd+Enter tạo task qua `createTaskFile` với frontmatter đầy đủ, vào đầu Chờ làm và hoàn tác được bằng một bước Journal. Ô thêm inline ở làn Chờ làm vẫn giữ.
 
 ### Changed
 - Thẻ ngoài màn hình không tốn layout/paint: `.wt-card` dùng `content-visibility: auto` (kèm `contain-intrinsic-size` giữ thanh cuộn ổn định) — bảng với hàng trăm thẻ cuộn mượt hơn, hành vi kéo thả/lọc/focus không đổi.
@@ -19,6 +20,7 @@ Thay đổi kể từ 0.20.0.
 
 ### Fixed
 - Nút *xem* ở dòng nhắc hạn mở hộp danh sách đủ việc trễ hạn và hạn hôm nay từ model (kể cả thẻ đang bị lọc Backlog ẩn), xếp việc trễ lâu nhất trước, bấm dòng mở chi tiết, đóng bằng nút *Đóng* hoặc Esc; xem danh sách không ghi file hay cài đặt.
+- Thêm task inline trong làn Chờ làm không còn nhảy trang về đầu khi danh sách dài: vị trí cuộn được khôi phục sau khi vẽ lại/focus (kể cả khi có `refocus`/`editReq`), và blur muộn của ô cũ đã bị thay DOM không còn tắt `addingTask` hay đóng ô mới.
 
 ## [0.20.0] - 2026-12-16
 
