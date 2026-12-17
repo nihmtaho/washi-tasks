@@ -9,11 +9,14 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 Thay đổi kể từ 0.20.0.
 
 ### Added
+- Kéo thả thẻ bằng pointer events cho chuột/bút/cảm ứng: kéo chuột từ thân thẻ sau ngưỡng 6px, cảm ứng chỉ bắt đầu từ tay nắm `.wt-drag-handle` nên không cướp cuộn trang; kéo đổi làn được ở mọi bề rộng, kể cả 390px, và nút *Chuyển làn* vẫn giữ làm phương án dự phòng. Thả vẫn giữ nguyên ngữ nghĩa `wtMove` (Làm ngay, Hôm nay tối đa 3, 3 làn backlog, Đã xong qua `wtComplete`, status và Journal/undo).
+- Hoạt cảnh kéo thả: ghost `.wt-drag-ghost` theo `translate3d`, zone đích sáng `.is-over`, placeholder `.wt-drop-placeholder` đúng vị trí trong Hôm nay/backlog; `pointercancel`, `Escape`, `lostpointercapture` và mất focus cửa sổ hủy kéo không đổi dữ liệu; `prefers-reduced-motion` tắt transition/xoay/animation của ghost/placeholder.
 - Trần bản sao lưu mỗi ngày mỗi file (`backupKeepPerDay`, mặc định 3, cài đặt *Trần bản mỗi ngày*): sau mỗi lần ghi, bản dư trong ngày bị xoá, giữ N bản mới nhất; retention theo ngày và trình duyệt sao lưu giữ nguyên.
 - A11y bảng: test canh rule focus-visible của thẻ; mọi thao tác ghi đọc nhãn lên vùng `aria-live` (lỗi ghi đọc kèm nhắc nút *Thử lại*); thanh a11y trong `CONSTRAINTS.md` nâng theo duyệt của chủ dự án.
 - Hộp thoại *Thêm task mới* mở từ nút `+ Thêm task` trên đầu trang, lệnh `new-task` hoặc phím `a` (đang mở thì tái sử dụng): nhập Tiêu đề có token `#tag`/`!P1`/`@YYYY-MM-DD`/`@mai`, Loại, Ưu tiên P1–P3, Hạn (`YYYY-MM-DD`, `MM-DD`, `@mai`/`@tomorrow`) và Tag; ô riêng ghi đè token tương ứng, Enter/Ctrl/Cmd+Enter tạo task qua `createTaskFile` với frontmatter đầy đủ, vào đầu Chờ làm và hoàn tác được bằng một bước Journal. Ô thêm inline ở làn Chờ làm vẫn giữ.
 
 ### Changed
+- Thay kéo thả HTML5 trên thẻ bảng bằng pointer events (kéo thả các bước trong `src/60-ui.js` giữ nguyên): tay nắm kéo gọn trên desktop, vùng chạm 40×40px ở màn ≤600px và `pointer: coarse`; chặn đúng một click kế tiếp sau kéo thật để không mở nhầm sửa inline/đóng dấu xong, còn click control thường không bị nuốt.
 - Thẻ ngoài màn hình không tốn layout/paint: `.wt-card` dùng `content-visibility: auto` (kèm `contain-intrinsic-size` giữ thanh cuộn ổn định) — bảng với hàng trăm thẻ cuộn mượt hơn, hành vi kéo thả/lọc/focus không đổi.
 - Làn trống tự hướng dẫn: Inbox rỗng hiện mẹo cú pháp `#tag`/`!P1`/`@mai`; làn backlog Đang làm/Chờ làm trống có dòng dẫn kéo việc (Bị chặn giữ "Không có gì bị chặn."), làn có thẻ không hiện chữ.
 - Tìm kiếm `Mod+K` tô sáng từ khoá trong dòng kết quả (gõ không dấu vẫn tô đúng chỗ chữ có dấu) và đoạn trích dòng dài lấy quanh chỗ khớp kèm `…` thay vì luôn cắt 160 ký tự đầu.

@@ -20,6 +20,11 @@ class WashiBoard extends ItemView {
     this.keep = null;
     this.askDone = null;
     this.drag = null;
+    this.wtDragPending = null;
+    this.wtDragRefs = null;
+    this.wtSuppressClick = false;
+    this.wtClickBlocker = null;
+    this.wtClickTimer = null;
     this.lastWritten = null;
     this.pending = false;
     this.timer = null;
@@ -594,8 +599,8 @@ class WashiBoard extends ItemView {
     }
     const card = zone.createDiv({ cls: 'wt-card wt-card-now' + this.wtDueCls(t), attr: { tabindex: '0' } });
     card.dataset.key = key;
-    if (this.addingStep !== key) this.wtDraggable(card, key, 'now');
     const title = card.createEl('p', { cls: 'wt-now-title' });
+    if (this.addingStep !== key) this.wtDraggable(card, key, 'now');
     this.wtDrawId(title, t);
     this.wtDrawTitle(title, t);
     const info = this.info.get(key) || null;
@@ -1449,8 +1454,6 @@ class WashiBoard extends ItemView {
       attr: opts.placeholder ? { placeholder: opts.placeholder } : {},
     });
     el.replaceWith(input);
-    const card = input.closest('[draggable="true"]');
-    if (card) card.setAttr('draggable', 'false');
     if (opts.suggest) new LinkSuggest(this, input, opts.suggest, opts.src);
     if (opts.attach) opts.attach(input, () => finish(true));
     input.focus();
@@ -1667,73 +1670,7 @@ class WashiBoard extends ItemView {
   }
 
   /* ---------- kéo thả ---------- */
-  wtDraggable(el, key, from) {
-    if (window.innerWidth && window.innerWidth <= 600) return;
-    el.setAttr('draggable', 'true');
-    el.addEventListener('dragstart', (e) => {
-      if (e.target !== el) return;
-      this.drag = { key, from };
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', key);
-      el.addClass('is-dragging');
-      this.contentEl.addClass('is-dragging');
-    });
-    el.addEventListener('dragend', () => {
-      el.removeClass('is-dragging');
-      this.contentEl.removeClass('is-dragging');
-      this.wtClearDrop();
-      this.drag = null;
-      if (this.pending) { this.pending = false; this.wtRender(); }
-    });
-  }
-
   wtDropZone(zone, target) {
     zone.dataset.zone = target;
-    zone.addEventListener('dragover', (e) => {
-      if (!this.drag) return;
-      e.preventDefault();
-      e.stopPropagation();
-      e.dataTransfer.dropEffect = 'move';
-      if (!zone.hasClass('is-over')) { this.wtClearDrop(); zone.addClass('is-over'); }
-      if (target !== 'now' && target !== 'done') this.wtDropLine(zone, e.clientY);
-    });
-    zone.addEventListener('dragleave', (e) => {
-      if (!zone.contains(e.relatedTarget)) { zone.removeClass('is-over'); zone.querySelectorAll('.wt-drop-line').forEach((x) => x.remove()); }
-    });
-    zone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!this.drag) return;
-      const idx = this.wtDropIndex(zone, e.clientY);
-      const { key, from } = this.drag;
-      this.drag = null;
-      this.contentEl.removeClass('is-dragging');
-      this.wtClearDrop();
-      this.wtMove(key, from, target, idx);
-    });
-  }
-
-  wtCards(zone) {
-    return Array.from(zone.children).filter((c) => c.classList.contains('wt-card') && !c.classList.contains('is-dragging'));
-  }
-
-  wtDropIndex(zone, y) {
-    const cards = this.wtCards(zone);
-    const i = cards.findIndex((c) => { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; });
-    return i < 0 ? cards.length : i;
-  }
-
-  wtDropLine(zone, y) {
-    const cards = this.wtCards(zone);
-    const i = this.wtDropIndex(zone, y);
-    let line = zone.querySelector(':scope > .wt-drop-line');
-    if (!line) line = createEl('li', { cls: 'wt-drop-line', attr: { 'aria-hidden': 'true' } });
-    if (cards[i]) zone.insertBefore(line, cards[i]);
-    else zone.appendChild(line);
-  }
-
-  wtClearDrop() {
-    this.contentEl.querySelectorAll('.wt-drop-line').forEach((x) => x.remove());
-    this.contentEl.querySelectorAll('.is-over').forEach((x) => x.removeClass('is-over'));
   }
 }

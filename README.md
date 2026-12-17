@@ -20,6 +20,7 @@ Dashboard task cho vault Obsidian. Dữ liệu nằm trong `tasks/task-manager.m
 | `src/51-board-util.js` | helper giữ focus/cuộn, chữ ký info của bảng |
 | `src/52-day.js` | bước nhỏ nhất, mở hộp kết thúc ngày |
 | `src/60-ui.js` | nút icon, kéo thả các bước, tooltip |
+| `src/61-drag.js` | kéo thả thẻ bằng pointer events: tay nắm, ghost, placeholder, hit-test, hủy kéo |
 | `src/70-modal.js` | hộp chi tiết task (khung chính) |
 | `src/71-modal-side.js` | panel phải: Liên kết + Nhật ký |
 | `src/72-modal-fields.js` | callout, Chi tiết / Liên kết dạng danh sách |
@@ -49,6 +50,14 @@ Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa t�
 ## Lọc nhanh trong Backlog
 
 Ô lọc đầu mục Backlog tìm theo tên hoặc mã task, không phân biệt dấu và hoa thường; chỉ ẩn/hiện thẻ trong lúc xem, không ghi vào file hay cài đặt. Số đếm tiêu đề và từng làn cập nhật theo kết quả; Esc hoặc xoá ô lọc để hiện lại tất cả; từ khoá còn khi bảng vẽ lại trong phiên.
+
+## Kéo thả thẻ
+
+- **Chuột/bút**: kéo từ thân thẻ (trừ nút, liên kết, `.wt-title`, `.wt-id`, ô nhập inline và các control khác) sau ngưỡng 6px. Ghost `.wt-drag-ghost` nổi theo con trỏ, làn đích sáng `.is-over`; với *Hôm nay* và 3 làn backlog, placeholder `.wt-drop-placeholder` hiện đúng vị trí sắp thả. *Làm ngay* và *Đã xong* chỉ outline.
+- **Cảm ứng**: chỉ bắt đầu kéo từ tay nắm `.wt-drag-handle` trên thẻ để không cướp cuộn trang; kéo đổi làn được ở mọi bề rộng, kể cả 390px. Nút *Chuyển làn* vẫn giữ làm phương án dự phòng.
+- **Ngữ nghĩa thả**: giữ nguyên `wtMove` — thả vào *Làm ngay* đẩy việc cũ xuống *Hôm nay* nếu còn chỗ, *Hôm nay* tối đa 3 việc, 3 làn backlog xếp theo vị trí placeholder, thả vào *Đã xong* đi qua `wtComplete` (lưu trữ nếu bật), đồng bộ status và hoàn tác được bằng Journal.
+- **Hủy và chặn click**: `pointercancel`, `Escape`, `lostpointercapture` hoặc mất focus cửa sổ hủy kéo, không đổi dữ liệu và dọn sạch ghost/placeholder/`.is-over`/`.is-dragging`. Click kế tiếp ngay sau một lần kéo thật bị chặn một lần; click các control thường vẫn chạy. `prefers-reduced-motion` tắt transition/xoay/animation của ghost/placeholder.
+- Kéo thả các bước trong thẻ và hộp chi tiết vẫn dùng HTML5 như cũ.
 
 ## Thêm task mới
 

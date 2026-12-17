@@ -3,8 +3,25 @@ const NOTICES = [];
 const NOTIFICATIONS = [];
 function Notification(title, opts) { NOTIFICATIONS.push({ title, body: opts && opts.body }); }
 Notification.permission = 'granted';
-const document = { body: null, activeElement: null };
-const window = { innerWidth: 1600, innerHeight: 900, setInterval: () => 0, open() {}, matchMedia: () => ({ matches: true }) };
+const document = { body: null, activeElement: null, elementFromPoint: () => null };
+const window = {
+  innerWidth: 1600, innerHeight: 900, setInterval: () => 0, open() {},
+  matchMedia: () => ({ matches: true }),
+  listeners: {},
+  addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); },
+  removeEventListener(t, fn) {
+    const a = this.listeners[t];
+    if (a) this.listeners[t] = a.filter((f) => f !== fn);
+  },
+  fire(t, ev = {}) {
+    ev.preventDefault = ev.preventDefault || (() => { ev.defaultPrevented = true; });
+    ev.stopPropagation = ev.stopPropagation || (() => {});
+    let stopped = false;
+    ev.stopImmediatePropagation = ev.stopImmediatePropagation || (() => { stopped = true; });
+    for (const f of (this.listeners[t] || []).slice()) { if (stopped) break; f(ev); }
+    return ev;
+  },
+};
 
 function match(n, sel) {
   const last = sel.trim().split(/\s+/).pop();
@@ -25,6 +42,7 @@ class El {
   constructor(tag) {
     this.tag = tag; this.tagName = String(tag).toUpperCase(); this.children = []; this.cls = ''; this.text = '';
     this.attrs = {}; this.dataset = {}; this.listeners = {}; this.parent = null; this.value = '';
+    this.capturedPointers = new Set();
     this.style = { _p: {}, setProperty(k, v) { this._p[k] = v; } };
   }
   _add(e) { e.parent = this; this.children.push(e); return e; }
@@ -60,6 +78,13 @@ class El {
   appendChild(n) { if (n.parent) n.remove(); return this._add(n); }
   insertBefore(n, ref) { if (n.parent) n.remove(); const i = this.children.indexOf(ref); n.parent = this; this.children.splice(i < 0 ? this.children.length : i, 0, n); return n; }
   addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); }
+  removeEventListener(t, fn) {
+    const a = this.listeners[t];
+    if (a) this.listeners[t] = a.filter((f) => f !== fn);
+  }
+  setPointerCapture(id) { this.capturedPointers.add(id); }
+  releasePointerCapture(id) { this.capturedPointers.delete(id); }
+  hasPointerCapture(id) { return this.capturedPointers.has(id); }
   fire(t, ev = {}) {
     ev.target = ev.target || this;
     ev.preventDefault = ev.preventDefault || (() => { ev.defaultPrevented = true; });
