@@ -5,15 +5,16 @@
   python scripts/bump.py minor          0.17.0 -> 0.18.0
   python scripts/bump.py major          0.17.0 -> 1.0.0
   python scripts/bump.py 0.18.0         đặt thẳng
+  python scripts/bump.py 0.21.0-beta    đặt thẳng bản prerelease (không có chữ v)
   thêm --dry-run để chỉ xem sẽ đổi gì, --force để chạy khi mục Unreleased trống
 
 Đổi: manifest.json, versions.json, tests/mock.js, tests/cases.js, CHANGELOG.md
-(mục "## [Unreleased]" thành "## [x.y.z] - YYYY-MM-DD", thêm mục Unreleased trống, cập nhật link so sánh).
+(mục "## [Unreleased]" thành "## [version] - YYYY-MM-DD", thêm mục Unreleased trống, cập nhật link so sánh).
 """
 import datetime, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RE_VER = re.compile(r"^\d+\.\d+\.\d+$")
+RE_VER = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$")
 REPO_URL = "https://github.com/nihmtaho/washi-tasks"
 
 
@@ -25,21 +26,46 @@ def read(path):
     return open(path, encoding="utf-8").read()
 
 
+def parse_version(v):
+    if not RE_VER.match(v):
+        raise SystemExit(f"Version '{v}' phải dạng x.y.z hoặc x.y.z-prerelease (không có chữ v).")
+    core, sep, pre = v.partition("-")
+    return tuple(int(x) for x in core.split(".")), (pre.split(".") if sep else None)
+
+
 def next_version(cur, part):
     if RE_VER.match(part):
         return part
-    ma, mi, pa = (int(x) for x in cur.split("."))
+    base = cur.split("-", 1)[0]
+    ma, mi, pa = (int(x) for x in base.split("."))
     if part == "major":
         return f"{ma + 1}.0.0"
     if part == "minor":
         return f"{ma}.{mi + 1}.0"
     if part == "patch":
         return f"{ma}.{mi}.{pa + 1}"
-    raise SystemExit(f"Không hiểu '{part}'. Dùng patch, minor, major hoặc x.y.z.")
+    raise SystemExit(f"Không hiểu '{part}'. Dùng patch, minor, major, x.y.z hoặc x.y.z-prerelease (không có chữ v).")
 
 
 def newer(a, b):
-    return tuple(map(int, a.split("."))) > tuple(map(int, b.split(".")))
+    ac, ap = parse_version(a)
+    bc, bp = parse_version(b)
+    if ac != bc:
+        return ac > bc
+    if ap is None:
+        return bp is not None
+    if bp is None:
+        return False
+    for x, y in zip(ap, bp):
+        if x == y:
+            continue
+        xn, yn = x.isdigit(), y.isdigit()
+        if xn and yn:
+            return int(x) > int(y)
+        if xn != yn:
+            return not xn
+        return x > y
+    return len(ap) > len(bp)
 
 
 def sub_once(text, pattern, repl, where):
@@ -82,7 +108,12 @@ def plan(part, force=False, today=None):
     versions = json.loads(read(vpath)) if os.path.exists(vpath) else {}
     versions[new] = man.get("minAppVersion", "1.4.0")
     files["versions.json"] = json.dumps(versions, indent=2) + "\n"
-    files["tests/mock.js"] = sub_once(read(p("tests", "mock.js")), r"version: '\d+\.\d+\.\d+'", f"version: '{new}'", "tests/mock.js")
+    files["tests/mock.js"] = sub_once(
+        read(p("tests", "mock.js")),
+        r"version: '\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?'",
+        f"version: '{new}'",
+        "tests/mock.js",
+    )
     files["tests/cases.js"] = read(p("tests", "cases.js")).replace(f"'Washi Tasks v{old}'", f"'Washi Tasks v{new}'")
     if files["tests/cases.js"] == read(p("tests", "cases.js")):
         raise SystemExit("Không tìm thấy 'Washi Tasks vx.y.z' trong tests/cases.js.")

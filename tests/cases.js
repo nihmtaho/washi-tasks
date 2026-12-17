@@ -1222,6 +1222,46 @@ async function run(name, fn) {
     eq(st.containerEl.querySelector('.wt-version-inline').text.trim(), 'v1.2.3', 'header cài đặt đọc version từ manifest');
   });
 
+  await run('phát hành prerelease: bump/build nhận SemVer có hậu tố và so sánh đúng', async () => {
+    const { spawnSync } = await import('node:child_process');
+    const py = ['python3', 'python'].find((x) => spawnSync(x, ['--version']).status === 0);
+    ok(!!py, 'tìm thấy python để kiểm công cụ phát hành');
+    if (!py) return;
+    const script = `import importlib.util
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+bump = load("bump", "scripts/bump.py")
+build = load("build", "build.py")
+assert bump.next_version("0.20.0", "0.21.0-beta") == "0.21.0-beta"
+assert bump.next_version("0.21.0-beta", "patch") == "0.21.1"
+assert bump.next_version("0.21.0-beta", "minor") == "0.22.0"
+assert bump.next_version("0.21.0-beta", "major") == "1.0.0"
+assert bump.newer("0.21.0-beta", "0.20.0")
+assert bump.newer("0.21.0", "0.21.0-beta")
+assert not bump.newer("0.21.0-beta", "0.21.0")
+assert bump.newer("0.21.0-beta.2", "0.21.0-beta.1")
+assert bump.newer("0.21.0-beta", "0.21.0-alpha")
+assert bump.newer("0.21.0-beta.1", "0.21.0-beta")
+assert not bump.newer("0.21.0-beta.1", "0.21.0-beta.1")
+assert build.valid_version("0.21.0-beta")
+assert build.valid_version("0.21.0")
+assert not build.valid_version("v0.21.0-beta")
+assert not build.valid_version("0.21.0-")
+assert not build.valid_version("0.21.0-beta+meta")
+cl = bump.changelog("# Changelog\\n\\n## [Unreleased]\\n\\n### Added\\n- x\\n\\n[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...HEAD\\n", "0.20.0", "0.21.0-beta", "2026-12-17", False)
+assert "## [0.21.0-beta] - 2026-12-17" in cl
+assert "[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.21.0-beta...HEAD" in cl
+assert "[0.21.0-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...0.21.0-beta" in cl
+`;
+    const r = spawnSync(py, ['-c', script], { cwd: process.cwd(), encoding: 'utf8' });
+    ok(r.status === 0, `công cụ phát hành prerelease đúng${r.status === 0 ? '' : `\n     ${String(r.stderr).trim().split('\n').pop()}`}`);
+  });
+
   await run('đã bỏ fusen và brainstorming: không còn UI/lệnh/cài đặt, file cũ giữ nguyên', async () => {
     const fus = '---\ncolor: sakura\npinned: true\n---\n\nghi chú cũ\n';
     const bs = 'brainstroming/cu/brainstorming.md';

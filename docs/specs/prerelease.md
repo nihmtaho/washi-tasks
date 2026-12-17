@@ -36,7 +36,7 @@ Theo `scripts/bump.py` và `build.py`: Python không dependency ngoài thư vi�
 - Không đổi ruleset hay bật auto-merge; không tạo release trước khi tag được merge vào `main`.
 
 ## Acceptance criteria
-- [ ] `bump.py 0.21.0-beta` chấp nhận và cập nhật đúng mọi nơi; `patch`/`minor`/`major` vẫn tạo bản ổn định; `newer` so sánh SemVer đúng cho prerelease.
-- [ ] `build.py --release` chấp nhận `0.21.0-beta`, tạo `dist/0.21.0-beta/` và zip `washi-tasks-0.21.0-beta.zip`, vẫn từ chối tiền tố `v` và phiên bản thiếu mục CHANGELOG.
-- [ ] Workflow Release chạy với tag prerelease, đánh dấu GitHub Release là prerelease và không Latest; tag ổn định vẫn chạy như cũ.
-- [ ] Case test mới trong `tests/cases.js` chứng minh các hành vi trên; toàn bộ suite in `0 lỗi`; tài liệu phát hành và `check-docs.sh` sạch.
+- [x] `bump.py 0.21.0-beta` chấp nhận và cập nhật đúng mọi nơi; `patch`/`minor`/`major` vẫn tạo bản ổn định; `newer` so sánh SemVer đúng cho prerelease.
+- [x] `build.py --release` chấp nhận `0.21.0-beta`, tạo `dist/0.21.0-beta/` và zip `washi-tasks-0.21.0-beta.zip`, vẫn từ chối tiền tố `v` và phiên bản thiếu mục CHANGELOG.
+- [x] Workflow Release chạy với tag prerelease, đánh dấu GitHub Release là prerelease và không Latest; tag ổn định vẫn chạy như cũ.
+- [x] Case test mới trong `tests/cases.js` chứng minh các hành vi trên; toàn bộ suite in `0 lỗi`; tài liệu phát hành và `check-docs.sh` sạch.

@@ -108,12 +108,13 @@ Viết tay `- Xong: a` + dòng thụt `  b` cũng đọc được và sẽ đư�
 ## Phát hành
 
 ```
-python scripts/bump.py patch      # hoặc minor / major / 0.18.0; thêm --dry-run để xem trước
+python scripts/bump.py patch        # hoặc minor / major (bản ổn định); thêm --dry-run để xem trước
+python scripts/bump.py 0.21.0-beta  # đặt thẳng bản prerelease (không có chữ v)
 python build.py --test && node tests/.bundle.js
-python build.py --release         # kiểm tra version, build, gom vào dist/<version>/
+python build.py --release           # kiểm tra version, build, gom vào dist/<version>/
 ```
 
-`bump.py` đổi version ở `manifest.json`, `versions.json`, `tests/mock.js`, `tests/cases.js` và chuyển mục *Unreleased* của [CHANGELOG.md](CHANGELOG.md) thành phiên bản mới. Merge vào `main` qua PR rồi gắn tag trên `main` (`git tag -a 0.18.0 -m "Washi Tasks 0.18.0"; git push origin 0.18.0`): GitHub Actions tạo Release, ghi chú lấy từ CHANGELOG. Hướng dẫn GitHub + BRAT: [docs/RELEASE.md](docs/RELEASE.md).
+`bump.py` đổi version ở `manifest.json`, `versions.json`, `tests/mock.js`, `tests/cases.js` và chuyển mục *Unreleased* của [CHANGELOG.md](CHANGELOG.md) thành phiên bản mới. Merge vào `main` qua PR rồi gắn tag trên `main` (`git tag -a 0.18.0 -m "Washi Tasks 0.18.0"; git push origin 0.18.0`, hoặc `0.21.0-beta` cho bản thử): GitHub Actions tạo Release, ghi chú lấy từ CHANGELOG; tag có dấu `-` được đánh dấu prerelease và không đặt Latest. Hướng dẫn GitHub + BRAT: [docs/RELEASE.md](docs/RELEASE.md).
 
 Lịch sử thay đổi: [CHANGELOG.md](CHANGELOG.md).
 
