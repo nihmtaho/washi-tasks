@@ -7,7 +7,7 @@ updated: 2026-12-17
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-17: `997 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 285 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-17: `1031 kiểm tra đạt, 0 lỗi`, `main.js` 288 KB (302.317 byte). Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
@@ -17,7 +17,7 @@ updated: 2026-12-17
 - `src/70-modal.js`–`75-newtask.js` — hộp chi tiết task, callout và list field, tag/type/domain gập trong "Chi tiết khác", hộp sửa lớn, hộp thêm task mới; dễ vỡ khi thân callout bị viết lại.
 - `src/35-journal.js`, `src/37-history.js`, `src/36-backup.js` — hoàn tác/lịch sử/redo và sao lưu, trình duyệt sao lưu trước khi ghi; dễ vỡ nếu thiếu `snap` hoặc gộp thao tác sai.
 - `src/80-plugin.js`, `src/38-starter.js` — vòng đời plugin, cài đặt, lệnh, khởi tạo vault, chuyển file; dễ vỡ khi đường dẫn hoặc cài đặt đổi.
-- `src/40-suggest.js`, `src/45-daily.js`, `src/60-ui.js`, `src/77-drift.js`, `src/78-search.js` — gợi ý link/@tên có debounce/cache, trạng thái/tag/domain, helper UI dùng chung, hộp xử lý drift và tìm kiếm toàn cục.
+- `src/40-suggest.js`, `src/45-daily.js`, `src/60-ui.js`, `src/77-drift.js`, `src/78-search.js`, `src/79-due.js` — gợi ý link/@tên có debounce/cache, trạng thái/tag/domain, helper UI dùng chung, hộp xử lý drift, tìm kiếm toàn cục và danh sách task trễ hạn/hạn hôm nay.
 - `build.py`, `tests/` — ghép `src/*.js` theo thứ tự tên file thành `main.js`; bundle test chạy trên mock Obsidian trong `tests/mock.js`.
 - `styles.css` — CSS viết tay, font nhúng base64 nằm trong khoảng 40 dòng đầu; sửa rule từ dòng 41 trở đi.
 

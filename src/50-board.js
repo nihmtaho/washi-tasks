@@ -259,8 +259,9 @@ class WashiBoard extends ItemView {
       this.wtAnnounce(lbl);
     } catch (err) {
       console.error('[washi-tasks]', err);
+      const kept = this.j && this.j.cur ? this.j.cur : null;
       if (this.j && this.j.reset) this.j.reset();
-      this.wtRetry = { sync, label: lbl };
+      this.wtRetry = { sync, label: lbl, journal: kept };
       wtNoticeAction(`Không ghi được ${this.file.path}: ${err.message}`, [
         { label: 'Thử lại', fn: () => this.wtRetryCommit() },
       ], 15000);
@@ -268,9 +269,42 @@ class WashiBoard extends ItemView {
     }
   }
 
+  /* Đưa change Journal đã giữ lại vào current change trước khi thử lại. */
+  wtRestoreRetryJournal(kept) {
+    const j = this.j;
+    if (!j || !kept) return;
+    if (!j.cur) {
+      j.cur = kept;
+      if (j.open) j.open();
+      return;
+    }
+    const cur = j.cur;
+    if (cur !== kept) {
+      if (!cur.files) cur.files = new Map();
+      for (const [path, content] of (kept.files || [])) {
+        if (!cur.files.has(path)) cur.files.set(path, content);
+      }
+      cur.created = cur.created || [];
+      for (const path of (kept.created || [])) {
+        if (!cur.created.includes(path)) cur.created.push(path);
+      }
+      cur.trashed = cur.trashed || [];
+      for (const item of (kept.trashed || [])) {
+        if (!cur.trashed.some((x) => x && x[0] === item[0])) cur.trashed.push(item);
+      }
+      cur.moves = cur.moves || [];
+      for (const item of (kept.moves || [])) {
+        if (!cur.moves.some((x) => x && x[0] === item[0] && x[1] === item[1])) cur.moves.push(item);
+      }
+      if (!cur.label && kept.label) cur.label = kept.label;
+    }
+    if (j.open) j.open();
+  }
+
   async wtRetryCommit() {
     if (!this.wtRetry || !this.file || !this.model) return;
     const r = this.wtRetry;
+    if (this.j && r.journal) this.wtRestoreRetryJournal(r.journal);
     await this.wtPersist(r.sync, r.label);
   }
 
@@ -1522,7 +1556,9 @@ class WashiBoard extends ItemView {
     }
     for (const item of this.contentEl.querySelectorAll('.wt-inbox-item')) {
       if (!q) { item.hidden = false; continue; }
-      const txt = typeof item.textAll === 'function' ? item.textAll() : (item.textContent || '');
+      const title = item.querySelector ? item.querySelector('.wt-title') : null;
+      const src = title || item;
+      const txt = typeof src.textAll === 'function' ? src.textAll() : (src.textContent || '');
       item.hidden = !foldVi(txt).includes(q);
     }
     let backlogTotal = 0;

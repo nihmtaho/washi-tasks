@@ -25,6 +25,9 @@ Thay đổi kể từ 0.20.0.
 - Tìm kiếm `Mod+K` tô sáng từ khoá trong dòng kết quả (gõ không dấu vẫn tô đúng chỗ chữ có dấu) và đoạn trích dòng dài lấy quanh chỗ khớp kèm `…` thay vì luôn cắt 160 ký tự đầu.
 
 ### Fixed
+- Kéo thả khi đang lọc/thu gọn quy đổi chỉ số hiển thị sang chỉ số mảng model nên thẻ ẩn không còn làm lệch vị trí thả; thả cuối danh sách hiện vẫn giữ thẻ ẩn phía sau.
+- Lọc text Inbox chỉ đọc chữ tiêu đề `.wt-title` (fallback khi thiếu), không còn khớp nhầm chữ trên nút *thành task* hoặc *xoá*.
+- Thử lại sau lỗi ghi giữ lại thao tác Journal hiện tại (gồm file mới `created`), nên một lần hoàn tác sau *Thử lại* vẫn xoá file task mới và khôi phục `task-manager.md`/model cho cả thêm task mới lẫn nhân bản.
 - Nút *xem* ở dòng nhắc hạn mở hộp danh sách đủ việc trễ hạn và hạn hôm nay từ model (kể cả thẻ đang bị lọc Backlog ẩn), xếp việc trễ lâu nhất trước, bấm dòng mở chi tiết, đóng bằng nút *Đóng* hoặc Esc; xem danh sách không ghi file hay cài đặt.
 - Thêm task inline trong làn Chờ làm không còn nhảy trang về đầu khi danh sách dài: vị trí cuộn được khôi phục sau khi vẽ lại/focus (kể cả khi có `refocus`/`editReq`), và blur muộn của ô cũ đã bị thay DOM không còn tắt `addingTask` hay đóng ô mới.
 

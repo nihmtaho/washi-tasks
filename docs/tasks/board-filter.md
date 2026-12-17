@@ -16,12 +16,12 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `docs/specs/board-filter.md`, `docs/plans/2026-12-17_board-filter.md`, `docs/tasks/board-filter.md`, `docs/PROJECT.md`
       Detail: [T1](../plans/2026-12-17_board-filter.md#task-1)
 - [x] **T2 — Metadata, bộ lọc Backlog và lọc toàn bảng**
-      Done means: `wtLoadInfo` có `type`/`domain` đã chuẩn hoá và `wtInfoSig` phản ánh chúng; thanh `.wt-filter-bar` có ô text cũ, 3 select lấy option đúng, nút `Xoá lọc`, summary; lọc AND toàn bảng + Inbox theo text + summary/counts/empty hint đúng; Esc, `Xoá lọc`, state qua `wtRender`, không ghi file/cài đặt; `j`/`k` bỏ thẻ ẩn; CSS thanh lọc và `[hidden]`; case test mới xanh, suite `0 lỗi`.
+      Done means: `wtLoadInfo` có `type`/`domain` đã chuẩn hoá và `wtInfoSig` phản ánh chúng; thanh `.wt-filter-bar` có ô text cũ, 3 select lấy option đúng, nút `Xoá lọc`, summary; lọc AND toàn bảng + Inbox only theo chữ `.wt-title` (không khớp nút hành động) + summary/counts/empty hint đúng; Esc, `Xoá lọc`, state qua `wtRender`, không ghi file/cài đặt; `j`/`k` bỏ thẻ ẩn; CSS thanh lọc và `[hidden]`; case test mới xanh, suite `0 lỗi`.
       Touches: `src/50-board.js`, `src/51-board-util.js`, `styles.css`, `tests/cases.js`
       Depends on: T1
       Detail: [T2](../plans/2026-12-17_board-filter.md#task-2)
 - [x] **T3 — Thu gọn danh sách dài và hồi quy 500 thẻ**
-      Done means: mỗi làn Backlog hiện tối đa 12 thẻ khi không lọc, có nút `Hiện thêm ${total - 12} việc`/`Thu gọn`; số đếm làn `12/${total}` hoặc `String(total)`; khi lọc bỏ giới hạn 12, ẩn nút và thấy thẻ sâu trong làn; xoá lọc về thu gọn trừ làn đã mở; DOM giữ đủ thẻ; `wtCards` bỏ thẻ hidden; case 500 thẻ được cập nhật có chủ đích cho hành vi mới và xanh; các case Backlog cũ vẫn xanh; suite `0 lỗi`.
+      Done means: mỗi làn Backlog hiện tối đa 12 thẻ khi không lọc, có nút `Hiện thêm ${total - 12} việc`/`Thu gọn`; số đếm làn `12/${total}` hoặc `String(total)`; khi lọc bỏ giới hạn 12, ẩn nút và thấy thẻ sâu trong làn; xoá lọc về thu gọn trừ làn đã mở; DOM giữ đủ thẻ; `wtCards` bỏ thẻ hidden và kéo thả quy đổi đúng chỉ số model khi có thẻ ẩn; case 500 thẻ được cập nhật có chủ đích cho hành vi mới và xanh; các case Backlog cũ vẫn xanh; suite `0 lỗi`.
       Touches: `src/50-board.js`, `src/61-drag.js`, `styles.css`, `tests/cases.js`
       Depends on: T2
       Detail: [T3](../plans/2026-12-17_board-filter.md#task-3)

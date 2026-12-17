@@ -16,7 +16,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `tests/mock.js`, `src/50-board.js`, `src/61-drag.js`, `styles.css`, `tests/cases.js`
       Detail: [T1](../plans/2026-12-17_pointer-drag.md#task-1)
 - [x] **T2 — Kéo chuột/bút, ghost, placeholder, thả và hủy**
-      Done means: chuột/bút kéo sau ngưỡng 6px, ghost `translate3d`, zone `.is-over`, placeholder đúng vị trí trong today/3 làn; thả giữ ngữ nghĩa `wtMove` (now/today/done, giới hạn 3, status, Journal/undo); `pointercancel`/`Escape`/`lostpointercapture`/`blur` hủy không đổi dữ liệu, dọn UI và đưa `this.drag`/`wtDragPending` về `null`; control không bắt đầu kéo, click vẫn chạy; suite in `0 lỗi`.
+      Done means: chuột/bút kéo sau ngưỡng 6px, ghost `translate3d`, zone `.is-over`, placeholder đúng vị trí trong today/3 làn; thả giữ ngữ nghĩa `wtMove` (now/today/done, giới hạn 3, status, Journal/undo) và quy đổi đúng chỉ số model khi làn đích có thẻ ẩn; `pointercancel`/`Escape`/`lostpointercapture`/`blur` hủy không đổi dữ liệu, dọn UI và đưa `this.drag`/`wtDragPending` về `null`; control không bắt đầu kéo, click vẫn chạy; suite in `0 lỗi`.
       Touches: `src/61-drag.js`, `src/50-board.js`, `tests/cases.js`
       Depends on: T1
       Detail: [T2](../plans/2026-12-17_pointer-drag.md#task-2)
