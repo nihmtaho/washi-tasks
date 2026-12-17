@@ -1,6 +1,6 @@
 ---
 title: Quy trình Git và phiên bản
-updated: 2026-12-13
+updated: 2026-12-17
 ---
 # Quy trình Git và phiên bản
 
@@ -26,8 +26,8 @@ Tài liệu này chốt bốn quyết định: mô hình nhánh, đơn vị comm
 - Không dùng `--admin` để vượt bảo vệ nhánh.
 
 ## Phiên bản
-- SemVer `x.y.z`; tag không có chữ `v`, trùng `manifest.json` và `versions.json`.
-- Tăng version bằng `python3 scripts/bump.py patch|minor|major`; đóng gói bằng `python3 build.py --release`.
+- SemVer `x.y.z` cho bản ổn định, `x.y.z-<prerelease>` cho bản thử (ví dụ `0.21.0-beta`); tag không có chữ `v`, trùng `manifest.json` và `versions.json`.
+- Tăng version bằng `python3 scripts/bump.py patch|minor|major` cho bản ổn định, hoặc đặt thẳng bản prerelease bằng `python3 scripts/bump.py 0.21.0-beta`; đóng gói bằng `python3 build.py --release`.
 - Tag chỉ gắn trên `main` sau khi PR đã merge. Luồng đầy đủ ở [RELEASE.md](RELEASE.md).
 
 ## Hook

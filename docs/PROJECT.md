@@ -7,7 +7,7 @@ updated: 2026-12-17
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-17: `1031 kiểm tra đạt, 0 lỗi`, `main.js` 288 KB (302.317 byte). Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-17: `1033 kiểm tra đạt, 0 lỗi`, `main.js` 288 KB (302.317 byte). Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
@@ -35,6 +35,7 @@ updated: 2026-12-17
 | Ngày mới (tự đưa "Mai làm đầu tiên" vào Làm ngay nếu trống), Kết thúc ngày, `daily-log.md` và `done-log.md` | done | | [CHANGELOG](../CHANGELOG.md) |
 | Ghi nhanh vào Inbox từ mọi nơi, gồm cả đoạn đang chọn | done | | [CHANGELOG](../CHANGELOG.md) |
 | Phát hành theo tag: `bump.py`, `build.py --release`, CI và GitHub Release | done | | [RELEASE.md](RELEASE.md) · [CHANGELOG](../CHANGELOG.md) |
+| Hỗ trợ phát hành prerelease (`x.y.z-beta`, GitHub prerelease, BRAT) | done | | [spec](specs/prerelease.md) · [plan](plans/2026-12-17_prerelease.md) · [task](tasks/prerelease.md) |
 | Tinh gọn cho người ADHD: bỏ fusen/brainstorming/nguồn/sức trong ngày/đếm ngược, gập metadata, báo hết giờ, ngày mới tự chọn việc | done | | [spec](specs/adhd-simplify.md) · [task](tasks/adhd-simplify.md) |
 | Lọc/tìm nhanh trong Backlog theo tên hoặc mã task | done | | [spec](specs/backlog-filter.md) · [task](tasks/backlog-filter.md) |
 | Cải thiện trải nghiệm bảng task (lỗi ghi/thử lại, gom drift, bàn phím, tải/rỗng, mobile) | done | | [spec](specs/board-ux.md) · [plan](plans/2026-12-15_board-ux.md) · [task](tasks/board-ux.md) |
@@ -66,7 +67,7 @@ updated: 2026-12-17
 - Parser/serializer giữ nguyên mọi phần không quản lý; thay đổi định dạng phải có test đọc rồi ghi lại giống hệt.
 - Thành viên thêm vào lớp Obsidian (`ItemView`, `Modal`) mang tiền tố `wt` để không trùng API tương lai.
 - Test chạy trên mock Obsidian trong Node; nhờ vậy view thật được kiểm tra mà không cần mở Obsidian.
-- Phát hành theo tag `x.y.z` trùng `manifest.json`: CI chạy test, `build.py --release` đóng gói và GitHub Actions tạo Release; tag không có chữ `v`.
+- Phát hành theo tag `x.y.z` (ổn định) hoặc `x.y.z-<prerelease>` (bản thử, ví dụ `0.21.0-beta`) trùng `manifest.json`: CI chạy test, `build.py --release` đóng gói và GitHub Actions tạo Release; tag không có chữ `v`; prerelease được đánh dấu GitHub prerelease và không đặt Latest.
 - `main` chỉ nhận PR với CI xanh và lịch sử thẳng; `dev` là nhánh làm việc hằng ngày, ruleset nằm trong `.github/rulesets/`; quy trình đầy đủ ở [GIT.md](GIT.md).
 - Quy ước tiền tố `wt` áp dụng cho mọi thành viên mới trên lớp Obsidian; việc đổi tên các thuộc tính cũ của `WashiBoard` được tách thành task riêng để giữ diff nhỏ và test xanh.
 - Bỏ giao diện của fusen, brainstorming, Domains & nguồn, Sức trong ngày và Xong khi nổi bật không xoá dữ liệu cũ: parser/serializer vẫn đọc và ghi lại nguyên vẹn các phần đó trong vault.
