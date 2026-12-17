@@ -75,6 +75,7 @@ class WashiSettings extends PluginSettingTab {
     num('Sao lưu tự động',
       'Số ngày giữ bản sao lưu. Trước khi ghi một file, plugin chép bản cũ vào thư mục sao lưu (mỗi file nhiều nhất một bản mỗi 5 phút). 0 để tắt. Khôi phục bằng lệnh "Khôi phục file đang mở từ bản sao lưu".',
       'backupDays');
+    num('Trần bản mỗi ngày', 'Mỗi file giữ tối đa N bản sao lưu mới nhất trong một ngày. Bản cũ hơn trong ngày bị xoá sau lần ghi kế.', 'backupKeepPerDay');
     text('Thư mục sao lưu', 'Thư mục bắt đầu bằng dấu chấm sẽ ẩn khỏi danh sách file của Obsidian.', 'backupFolder');
     new Setting(containerEl).setName('Giao diện')
       .setDesc('Tự động theo theme của Obsidian, hoặc luôn sáng, luôn tối.')
@@ -105,7 +106,19 @@ module.exports = class WashiTasks extends Plugin {
     this.addCommand({
       id: 'new-task', name: 'Thêm task mới vào Chờ làm', callback: async () => {
         const view = await this.activate();
-        if (view) { view.addingTask = true; view.refocus = '.wt-newtask'; view.wtRender(); }
+        if (view && view.wtOpenNewTask) view.wtOpenNewTask();
+      },
+    });
+    this.addCommand({
+      id: 'duplicate-task', name: 'Nhân bản task đang chọn', callback: async () => {
+        const view = await this.activate();
+        const ae = document.activeElement;
+        const active = ae && ae.closest ? ae.closest('.wt-card[data-key]') : null;
+        const chosen = active || (view && view.contentEl && view.contentEl.querySelector
+          ? view.contentEl.querySelector('.wt-card.is-selected[data-key]') : null);
+        const key = chosen && chosen.dataset ? chosen.dataset.key : '';
+        if (!view || !key) { new Notice('Chọn một thẻ trước khi nhân bản.'); return; }
+        await view.wtDuplicate(key);
       },
     });
     this.addRibbonIcon('inbox', 'Ghi nhanh vào Inbox', () => this.openCapture());

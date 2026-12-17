@@ -23,18 +23,20 @@ wtMixin(WashiBoard, {
   wtRestoreFocus(keep) {
     if (!keep) return;
     const root = this.contentEl;
-    if (keep.scroll) root.scrollTop = keep.scroll;
-    if (!keep.sel) return;
-    const el = root.querySelector(keep.sel);
-    if (!el) return;
-    if (el.focus) el.focus();
-    if (keep.start != null && el.setSelectionRange) {
-      try { el.setSelectionRange(keep.start, keep.end == null ? keep.start : keep.end); } catch (e) { /* ô không hỗ trợ chọn */ }
+    if (keep.sel) {
+      const el = root.querySelector(keep.sel);
+      if (el) {
+        if (el.focus) el.focus();
+        if (keep.start != null && el.setSelectionRange) {
+          try { el.setSelectionRange(keep.start, keep.end == null ? keep.start : keep.end); } catch (e) { /* ô không hỗ trợ chọn */ }
+        }
+      }
     }
+    root.scrollTop = keep.scroll || 0;
   },
 
   wtInfoSig() {
-    const inf = [...this.info.entries()].map(([k, v]) => [k, v.raw, v.steps.map((s) => `${s.done ? 1 : 0}:${s.text}`).join('|'), v.parent, v.tags.join(','), v.repeat]);
+    const inf = [...this.info.entries()].map(([k, v]) => [k, v.raw, v.steps.map((s) => `${s.done ? 1 : 0}:${s.text}`).join('|'), v.parent, v.tags.join(','), v.type, v.domain, v.repeat]);
     return JSON.stringify([inf, this.drift.map((d) => [d.key, d.id, d.path, d.file, d.board]), this.orphans.map((f) => f.path), this.people.size]);
   },
 });

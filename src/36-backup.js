@@ -34,6 +34,15 @@ class Backup {
       await this.ensure(dir);
       const out = `${dir}/${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${backupFlat(path)}`;
       await this.fs.write(out, content);
+      try {
+        const keep = Math.max(1, +this.p.settings.backupKeepPerDay || DEFAULTS.backupKeepPerDay);
+        const flat = backupFlat(path).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp(`^\\d{6}-${flat}$`);
+        const files = (await this.fs.list(dir)).files.filter((f) => re.test(f.split('/').pop())).sort((a, b) => b.split('/').pop().localeCompare(a.split('/').pop()));
+        for (const f of files.slice(keep)) await this.fs.remove(f);
+      } catch (err) {
+        console.warn('[washi-tasks] không dọn được bản dư', path, err);
+      }
       await this.prune();
       this.invalidate();
       return out;

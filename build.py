@@ -11,6 +11,11 @@
 import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+RE_VERSION = re.compile(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
+
+
+def valid_version(ver):
+    return bool(RE_VERSION.fullmatch(ver))
 
 
 def build():
@@ -63,8 +68,8 @@ def release():
     import json, shutil
     man = json.load(open(os.path.join(ROOT, "manifest.json"), encoding="utf-8"))
     ver = man["version"]
-    if not re.fullmatch(r"\d+\.\d+\.\d+", ver):
-        sys.exit(f"version '{ver}' phải dạng x.y.z (BRAT và Obsidian cần đúng dạng này).")
+    if not valid_version(ver):
+        sys.exit(f"version '{ver}' phải dạng x.y.z hoặc x.y.z-prerelease (không có tiền tố v).")
     problems = []
     if not release_notes(ver):
         problems.append(f"CHANGELOG.md chưa có mục ## [{ver}] (chạy scripts/bump.py)")

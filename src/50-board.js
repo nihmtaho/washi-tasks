@@ -1,4 +1,31 @@
 /* ================= view ================= */
+const BACKLOG_LIMIT = 12;
+
+function wtNormDomain(v) {
+  let s = fv(v);
+  if (!s) return '';
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) s = s.slice(1, -1).trim();
+  if (s.startsWith('[[') && s.endsWith(']]')) s = s.slice(2, -2);
+  const bar = s.indexOf('|');
+  if (bar >= 0) s = s.slice(0, bar);
+  s = s.trim();
+  return s ? normalizePath(s).trim() : '';
+}
+
+function wtUniqSorted(values) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of values) {
+    const v = String(raw == null ? '' : raw).trim();
+    if (!v) continue;
+    const k = foldVi(v);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(v);
+  }
+  return out.sort((a, b) => foldVi(a).localeCompare(foldVi(b)) || a.localeCompare(b));
+}
+
 class WashiBoard extends ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -20,6 +47,11 @@ class WashiBoard extends ItemView {
     this.keep = null;
     this.askDone = null;
     this.drag = null;
+    this.wtDragPending = null;
+    this.wtDragRefs = null;
+    this.wtSuppressClick = false;
+    this.wtClickBlocker = null;
+    this.wtClickTimer = null;
     this.lastWritten = null;
     this.pending = false;
     this.timer = null;
@@ -28,6 +60,10 @@ class WashiBoard extends ItemView {
     this.addingTask = false;
     this.doneOpen = false;
     this.wtBacklogQuery = '';
+    this.wtFilterTag = '';
+    this.wtFilterType = '';
+    this.wtFilterDomain = '';
+    this.wtLaneExpanded = new Set();
   }
 
   getViewType() { return VIEW_TYPE; }
@@ -153,7 +189,15 @@ class WashiBoard extends ItemView {
         entry = {
           sig,
           text,
-          info: { steps: stepSection(text.split('\n')).items, parent: fm.parent ? String(fm.parent).trim().toUpperCase() : '', tags: parseTags(fm.tags), repeat: fm.repeat ? String(fm.repeat).trim() : '', raw: text },
+          info: {
+            steps: stepSection(text.split('\n')).items,
+            parent: fm.parent ? String(fm.parent).trim().toUpperCase() : '',
+            tags: parseTags(fm.tags),
+            type: String(fm.type == null ? '' : fm.type).trim(),
+            domain: wtNormDomain(fm.domain),
+            repeat: fm.repeat ? String(fm.repeat).trim() : '',
+            raw: text,
+          },
         };
         cache.set(f.path, entry);
       }
@@ -212,19 +256,55 @@ class WashiBoard extends ItemView {
       const sigAfter = this.wtInfoSig();
       this.wtRetry = null;
       if (!this.wtTyping() && sigBefore !== sigAfter) this.wtRender();
+      this.wtAnnounce(lbl);
     } catch (err) {
       console.error('[washi-tasks]', err);
+      const kept = this.j && this.j.cur ? this.j.cur : null;
       if (this.j && this.j.reset) this.j.reset();
-      this.wtRetry = { sync, label: lbl };
+      this.wtRetry = { sync, label: lbl, journal: kept };
       wtNoticeAction(`Không ghi được ${this.file.path}: ${err.message}`, [
         { label: 'Thử lại', fn: () => this.wtRetryCommit() },
       ], 15000);
+      this.wtAnnounce(`Không ghi được ${this.file.path}. Có nút Thử lại trong thông báo.`);
     }
+  }
+
+  /* Đưa change Journal đã giữ lại vào current change trước khi thử lại. */
+  wtRestoreRetryJournal(kept) {
+    const j = this.j;
+    if (!j || !kept) return;
+    if (!j.cur) {
+      j.cur = kept;
+      if (j.open) j.open();
+      return;
+    }
+    const cur = j.cur;
+    if (cur !== kept) {
+      if (!cur.files) cur.files = new Map();
+      for (const [path, content] of (kept.files || [])) {
+        if (!cur.files.has(path)) cur.files.set(path, content);
+      }
+      cur.created = cur.created || [];
+      for (const path of (kept.created || [])) {
+        if (!cur.created.includes(path)) cur.created.push(path);
+      }
+      cur.trashed = cur.trashed || [];
+      for (const item of (kept.trashed || [])) {
+        if (!cur.trashed.some((x) => x && x[0] === item[0])) cur.trashed.push(item);
+      }
+      cur.moves = cur.moves || [];
+      for (const item of (kept.moves || [])) {
+        if (!cur.moves.some((x) => x && x[0] === item[0] && x[1] === item[1])) cur.moves.push(item);
+      }
+      if (!cur.label && kept.label) cur.label = kept.label;
+    }
+    if (j.open) j.open();
   }
 
   async wtRetryCommit() {
     if (!this.wtRetry || !this.file || !this.model) return;
     const r = this.wtRetry;
+    if (this.j && r.journal) this.wtRestoreRetryJournal(r.journal);
     await this.wtPersist(r.sync, r.label);
   }
 
@@ -410,6 +490,58 @@ class WashiBoard extends ItemView {
     }
   }
 
+  /* Nhân bản task: chép nguyên file, tạo mã mới, thêm vào đầu Chờ làm; cả thao tác là một bước Journal. */
+  async wtDuplicate(key) {
+    if (this.wtDuplicating) return false;
+    const m = this.model;
+    const t = m && m.tasks.get(key);
+    if (!t) {
+      new Notice('Không tìm thấy task để nhân bản.');
+      return false;
+    }
+    const f = this.wtTaskFile(t);
+    if (!f) {
+      new Notice('Không tìm thấy file task để nhân bản.');
+      return false;
+    }
+    if (this.wtRetry) {
+      new Notice('Chưa ghi được thay đổi trước. Bấm Thử lại trong thông báo trước khi nhân bản tiếp.');
+      return false;
+    }
+    this.wtDuplicating = true;
+    try {
+      const text = await this.app.vault.read(f);
+      const newId = this.plugin.nextTaskId(this.model);
+      const folder = normalizePath(this.s.tasksFolder);
+      const dest = `${folder}/${newId}.md`;
+      if (this.app.vault.getAbstractFileByPath(dest)) {
+        new Notice(`Đã có ${dest}, không nhân bản để tránh ghi đè.`);
+        return false;
+      }
+      if (folder && !this.app.vault.getAbstractFileByPath(folder)) {
+        await (this.j ? this.j.ensureFolder(folder) : this.app.vault.createFolder(folder));
+      }
+      await this.app.vault.create(dest, duplicateTaskCopy(text, t.id, newId));
+      if (this.j) this.j.created(dest);
+      const fm = readFm(splitTaskDoc(text).fmText);
+      const priority = String(fm.priority || '').trim().toUpperCase();
+      const urgent = !!(t.urgent || priority === 'P1');
+      const due = fromShort(fm.due) || t.due || '';
+      const path = relPath(dirOf(this.file.path), dest);
+      await this.wtCommit((mm) => {
+        mm.tasks.set(newId, { key: newId, id: newId, title: t.title, path, urgent, due, waiting: '' });
+        mm.lanes.todo.unshift(newId);
+      }, null, `Đã nhân bản ${newId} từ ${t.id || 'việc'}.`);
+      return !this.wtRetry;
+    } catch (err) {
+      console.error('[washi-tasks]', err);
+      new Notice(`Không nhân bản được task: ${err.message}`);
+      return false;
+    } finally {
+      this.wtDuplicating = false;
+    }
+  }
+
   wtOpenSearch() {
     if (this.wtSearch && this.wtSearch.isOpen) { this.wtSearch.close(); }
     const md = new WashiSearchModal(this);
@@ -543,6 +675,7 @@ class WashiBoard extends ItemView {
       }
     }
     if (!wanted) this.wtRestoreFocus(keep);
+    root.scrollTop = keep.scroll;
     this.refocus = null;
   }
 
@@ -556,6 +689,8 @@ class WashiBoard extends ItemView {
       () => { this.showKeys = !this.showKeys; this.wtRender(); }, 'help-circle');
     kb.setAttr('aria-expanded', String(this.showKeys));
     kb.setAttr('aria-haspopup', 'dialog');
+    const nt = hact.createEl('button', { cls: 'wt-btn wt-btn-quiet wt-newtask-dialog', text: '+ Thêm task' });
+    nt.onclick = () => this.wtOpenNewTask();
     const src = hact.createEl('button', { cls: 'wt-btn wt-btn-quiet wt-add', text: 'Mở file markdown' });
     src.onclick = () => this.app.workspace.getLeaf('tab').openFile(this.file);
     if (this.showKeys) this.wtDrawKeys(hact);
@@ -589,8 +724,8 @@ class WashiBoard extends ItemView {
     }
     const card = zone.createDiv({ cls: 'wt-card wt-card-now' + this.wtDueCls(t), attr: { tabindex: '0' } });
     card.dataset.key = key;
-    if (this.addingStep !== key) this.wtDraggable(card, key, 'now');
     const title = card.createEl('p', { cls: 'wt-now-title' });
+    if (this.addingStep !== key) this.wtDraggable(card, key, 'now');
     this.wtDrawId(title, t);
     this.wtDrawTitle(title, t);
     const info = this.info.get(key) || null;
@@ -1086,10 +1221,7 @@ class WashiBoard extends ItemView {
     p.createSpan({ cls: 'wt-nudge-dot', attr: { 'aria-hidden': 'true' } });
     p.createSpan({ text: parts.join(' · ') });
     const go = p.createEl('button', { cls: 'wt-chip wt-nudge-go', text: 'xem' });
-    go.onclick = () => {
-      const el = this.contentEl.querySelector('.wt-card.has-due-late, .wt-card.has-due-today');
-      if (el) { if (el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); el.focus(); }
-    };
+    go.onclick = () => this.wtOpenDueList();
   }
 
   /* ---------- phím tắt ---------- */
@@ -1140,7 +1272,7 @@ class WashiBoard extends ItemView {
     if (k === 'j' || k === 'ArrowDown') go(1);
     else if (k === 'k' || k === 'ArrowUp') go(-1);
     else if (k === 'i') { const el = this.contentEl.querySelector('.wt-inbox-input'); if (el) el.focus(); }
-    else if (k === 'a') { this.addingTask = true; this.refocus = '.wt-newtask'; this.wtRender(); }
+    else if (k === 'a') this.wtOpenNewTask();
     else if (k === 'f') this.wtSetZen(!this.wtZen);
     else if (k === 'u') { if (this.j) this.j.undo(); }
     else if (k === '?') { this.showKeys = !this.showKeys; this.wtRender(); }
@@ -1289,15 +1421,55 @@ class WashiBoard extends ItemView {
     for (const k of m.today) this.wtDrawCard(zone, k, 'today');
   }
 
+  wtFilterOptions() {
+    const active = this.model ? this.model.tasks : null;
+    const tags = [];
+    const types = [];
+    const domains = [];
+    for (const [key, inf] of this.info.entries()) {
+      if (active && !active.has(key)) continue;
+      if (!inf) continue;
+      for (const tag of inf.tags || []) {
+        const v = String(tag == null ? '' : tag).replace(/^#+/, '').trim();
+        if (v) tags.push(v);
+      }
+      const type = String(inf.type == null ? '' : inf.type).trim();
+      if (type) types.push(type);
+      const domain = wtNormDomain(inf.domain);
+      if (domain) domains.push(domain);
+    }
+    return { tags: wtUniqSorted(tags), types: wtUniqSorted(types), domains: wtUniqSorted(domains) };
+  }
+
+  wtFilterSelect(bar, cls, label, values, current, aria) {
+    const sel = bar.createEl('select', { cls: `wt-input ${cls}`, attr: { 'aria-label': aria } });
+    const cur = String(current == null ? '' : current);
+    const opts = values.slice();
+    if (cur && !opts.includes(cur)) opts.push(cur);
+    sel.createEl('option', { value: '', text: label });
+    for (const v of opts) sel.createEl('option', { value: v, text: v });
+    sel.value = cur;
+    for (const o of sel.children) if (o.tag === 'option' && o.value === cur) o.selected = true;
+    return sel;
+  }
+
   wtDrawBacklog(page) {
     const m = this.model;
     const sec = page.createEl('section', { cls: 'wt-backlog' });
     const total = LANES.reduce((n, l) => n + m.lanes[l.key].length, 0);
     this.wtHeading(sec, { mark: '帳', text: 'Backlog', count: String(total), region: true });
-    const filter = sec.createEl('input', {
+    const bar = sec.createDiv({ cls: 'wt-filter-bar' });
+    const filter = bar.createEl('input', {
       type: 'search', cls: 'wt-input wt-backlog-filter', value: this.wtBacklogQuery,
       attr: { placeholder: 'Lọc nhanh trong Backlog…', 'aria-label': 'Lọc nhanh trong Backlog', autocomplete: 'off', spellcheck: 'false' },
     });
+    const opts = this.wtFilterOptions();
+    const tagSel = this.wtFilterSelect(bar, 'wt-filter-tag', 'Mọi tag', opts.tags, this.wtFilterTag, 'Lọc theo tag');
+    const typeSel = this.wtFilterSelect(bar, 'wt-filter-type', 'Mọi loại', opts.types, this.wtFilterType, 'Lọc theo loại');
+    const domSel = this.wtFilterSelect(bar, 'wt-filter-domain', 'Mọi domain', opts.domains, this.wtFilterDomain, 'Lọc theo domain');
+    const clear = bar.createEl('button', { cls: 'wt-chip wt-filter-clear', text: 'Xoá lọc', attr: { type: 'button' } });
+    const summary = bar.createDiv({ cls: 'wt-filter-summary', attr: { 'aria-live': 'polite' } });
+    summary.hidden = true;
     filter.addEventListener('input', () => { this.wtBacklogQuery = filter.value; this.wtFilterBacklog(sec); });
     filter.addEventListener('keydown', (e) => {
       if (e.isComposing) return;
@@ -1309,6 +1481,20 @@ class WashiBoard extends ItemView {
         this.wtFilterBacklog(sec);
       }
     });
+    tagSel.addEventListener('change', () => { this.wtFilterTag = tagSel.value; this.wtFilterBacklog(sec); });
+    typeSel.addEventListener('change', () => { this.wtFilterType = typeSel.value; this.wtFilterBacklog(sec); });
+    domSel.addEventListener('change', () => { this.wtFilterDomain = domSel.value; this.wtFilterBacklog(sec); });
+    clear.onclick = () => {
+      this.wtBacklogQuery = '';
+      this.wtFilterTag = '';
+      this.wtFilterType = '';
+      this.wtFilterDomain = '';
+      filter.value = '';
+      tagSel.value = '';
+      typeSel.value = '';
+      domSel.value = '';
+      this.wtFilterBacklog(sec);
+    };
     const lanes = sec.createDiv({ cls: 'wt-lanes' });
     for (const l of LANES) {
       const col = lanes.createDiv({ cls: `wt-lane is-${l.key}` });
@@ -1320,36 +1506,108 @@ class WashiBoard extends ItemView {
       this.wtDropZone(ul, l.key);
       ul.createEl('li', { cls: 'wt-empty wt-placeholder wt-lane-empty' });
       for (const k of m.lanes[l.key]) this.wtDrawCard(ul, k, l.key);
+      if (m.lanes[l.key].length > BACKLOG_LIMIT) {
+        const moreLi = ul.createEl('li', { cls: 'wt-lane-more-li' });
+        const more = moreLi.createEl('button', {
+          cls: 'wt-lane-more', text: '', attr: { type: 'button', 'aria-expanded': 'false' },
+        });
+        more.onclick = () => {
+          if (this.wtLaneExpanded.has(l.key)) this.wtLaneExpanded.delete(l.key);
+          else this.wtLaneExpanded.add(l.key);
+          this.wtFilterBacklog(sec);
+        };
+      }
       if (l.key === 'todo') this.wtDrawAdd(col);
     }
     this.wtFilterBacklog(sec);
   }
 
   wtFilterBacklog(sec) {
-    const q = foldVi(this.wtBacklogQuery.trim());
+    const q = foldVi(String(this.wtBacklogQuery || '').trim());
+    const tag = foldVi(String(this.wtFilterTag || '').trim().replace(/^#+/, ''));
+    const type = foldVi(String(this.wtFilterType || '').trim());
+    const domain = foldVi(wtNormDomain(this.wtFilterDomain));
+    const active = !!(q || tag || type || domain);
+    const hitOf = (key) => {
+      const t = this.model && this.model.tasks.get(key);
+      if (!t) return false;
+      if (q && !foldVi(`${t.id || ''} ${t.title || ''}`).includes(q)) return false;
+      const inf = this.info.get(key) || {};
+      if (tag) {
+        const tags = (inf.tags || []).map((x) => foldVi(String(x == null ? '' : x).replace(/^#+/, '')));
+        if (!tags.includes(tag)) return false;
+      }
+      if (type && foldVi(String(inf.type == null ? '' : inf.type).trim()) !== type) return false;
+      if (domain && foldVi(wtNormDomain(inf.domain)) !== domain) return false;
+      return true;
+    };
     let total = 0;
     let matched = 0;
+    for (const card of this.contentEl.querySelectorAll('.wt-card[data-key]')) {
+      total++;
+      const hit = active ? hitOf(card.dataset.key) : true;
+      if (hit) matched++;
+      card.hidden = !hit;
+    }
+    const summary = sec.querySelector('.wt-filter-summary');
+    if (summary) {
+      summary.hidden = !active;
+      summary.setText(active ? (matched ? `Đang lọc: ${matched}/${total} việc` : 'Không có việc nào khớp bộ lọc.') : '');
+    }
+    for (const item of this.contentEl.querySelectorAll('.wt-inbox-item')) {
+      if (!q) { item.hidden = false; continue; }
+      const title = item.querySelector ? item.querySelector('.wt-title') : null;
+      const src = title || item;
+      const txt = typeof src.textAll === 'function' ? src.textAll() : (src.textContent || '');
+      item.hidden = !foldVi(txt).includes(q);
+    }
+    let backlogTotal = 0;
+    let backlogMatched = 0;
     for (const col of sec.querySelectorAll('.wt-lane')) {
       const cards = col.querySelectorAll('.wt-card');
+      const expanded = this.wtLaneExpanded.has(col.dataset.lane);
       let shown = 0;
-      for (const card of cards) {
-        total++;
-        const t = this.model.tasks.get(card.dataset.key);
-        const hit = !q || (!!t && foldVi(`${t.id || ''} ${t.title || ''}`).includes(q));
-        card.hidden = !hit;
-        if (hit) shown++;
+      let laneMatched = 0;
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        if (active) {
+          const hit = hitOf(card.dataset.key);
+          card.hidden = !hit;
+          if (hit) { shown++; laneMatched++; }
+        } else {
+          card.hidden = !expanded && i >= BACKLOG_LIMIT;
+          if (!card.hidden) shown++;
+          laneMatched++;
+        }
       }
-      matched += shown;
+      backlogTotal += cards.length;
+      backlogMatched += laneMatched;
       const count = col.querySelector('.wt-count');
-      if (count) count.setText(q && cards.length ? `${shown}/${cards.length}` : String(cards.length));
+      if (count) {
+        if (active) count.setText(cards.length ? `${shown}/${cards.length}` : String(cards.length));
+        else if (cards.length > BACKLOG_LIMIT && !expanded) count.setText(`${BACKLOG_LIMIT}/${cards.length}`);
+        else count.setText(String(cards.length));
+      }
+      const more = col.querySelector('.wt-lane-more');
+      if (more) {
+        const showMore = !active && cards.length > BACKLOG_LIMIT;
+        more.hidden = !showMore;
+        if (showMore) {
+          more.setText(expanded ? 'Thu gọn' : `Hiện thêm ${cards.length - BACKLOG_LIMIT} việc`);
+          more.setAttr('aria-expanded', String(expanded));
+        }
+      }
       const empty = col.querySelector('.wt-lane-empty');
       if (empty) {
         empty.hidden = shown > 0;
-        empty.setText(q && cards.length ? 'Không có việc khớp.' : (col.dataset.lane === 'blocked' ? 'Không có gì bị chặn.' : 'Trống.'));
+        const hint = col.dataset.lane === 'doing' ? 'Kéo việc đang dở dang vào đây.'
+          : col.dataset.lane === 'todo' ? 'Kéo việc chờ tới lượt vào đây.'
+            : 'Không có gì bị chặn.';
+        empty.setText(active && cards.length ? 'Không có việc khớp.' : (cards.length ? '' : hint));
       }
     }
     const head = sec.querySelector('.wt-gh .wt-count');
-    if (head) head.setText(q ? `${matched}/${total}` : String(total));
+    if (head) head.setText(active ? `${backlogMatched}/${backlogTotal}` : String(backlogTotal));
   }
 
   wtDrawAdd(col) {
@@ -1375,6 +1633,7 @@ class WashiBoard extends ItemView {
     });
     input.addEventListener('blur', () => {
       setTimeout(() => {
+        if (!this.addingTask || !this.contentEl.contains(input)) return;
         if (!input.value.trim() && this.addingTask && !this.wtTyping()) { this.addingTask = false; this.wtRender(); }
       }, 150);
     });
@@ -1443,8 +1702,6 @@ class WashiBoard extends ItemView {
       attr: opts.placeholder ? { placeholder: opts.placeholder } : {},
     });
     el.replaceWith(input);
-    const card = input.closest('[draggable="true"]');
-    if (card) card.setAttr('draggable', 'false');
     if (opts.suggest) new LinkSuggest(this, input, opts.suggest, opts.src);
     if (opts.attach) opts.attach(input, () => finish(true));
     input.focus();
@@ -1475,6 +1732,7 @@ class WashiBoard extends ItemView {
     const menu = new Menu();
     const add = (title, icon, fn) => menu.addItem((i) => i.setTitle(title).setIcon(icon).onClick(fn));
     add('Xem chi tiết', 'panel-top-open', () => this.wtOpenDetail(t));
+    add('Nhân bản task', 'copy', () => this.wtDuplicate(key));
     if (!m.now.includes(key)) add('Làm ngay', 'play', () => this.wtMove(key, from, 'now'));
     if (m.today.includes(key)) add('Bỏ khỏi Hôm nay', 'sun-dim', () => this.wtCommit((mm) => { mm.today = mm.today.filter((k) => k !== key); }, null, `Đã bỏ ${t.id || 'việc'} khỏi Hôm nay.`));
     else if (!m.now.includes(key)) add('Thêm vào Hôm nay', 'sun', () => this.wtMove(key, from, 'today'));
@@ -1514,7 +1772,10 @@ class WashiBoard extends ItemView {
       e.preventDefault();
       addInbox();
     });
-    if (!m.inbox.length) return;
+    if (!m.inbox.length) {
+      sec.createEl('p', { cls: 'wt-empty', text: 'Mẹo: #tag gắn thẻ, !P1 ưu tiên, @mai hoặc @YYYY-MM-DD đặt hạn — tự tách khi bấm "thành task".' });
+      return;
+    }
     const ul = sec.createEl('ul', { cls: 'wt-inbox-list' });
     m.inbox.forEach((text, i) => {
       const li = ul.createEl('li', { cls: 'wt-inbox-item' });
@@ -1658,73 +1919,7 @@ class WashiBoard extends ItemView {
   }
 
   /* ---------- kéo thả ---------- */
-  wtDraggable(el, key, from) {
-    if (window.innerWidth && window.innerWidth <= 600) return;
-    el.setAttr('draggable', 'true');
-    el.addEventListener('dragstart', (e) => {
-      if (e.target !== el) return;
-      this.drag = { key, from };
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', key);
-      el.addClass('is-dragging');
-      this.contentEl.addClass('is-dragging');
-    });
-    el.addEventListener('dragend', () => {
-      el.removeClass('is-dragging');
-      this.contentEl.removeClass('is-dragging');
-      this.wtClearDrop();
-      this.drag = null;
-      if (this.pending) { this.pending = false; this.wtRender(); }
-    });
-  }
-
   wtDropZone(zone, target) {
     zone.dataset.zone = target;
-    zone.addEventListener('dragover', (e) => {
-      if (!this.drag) return;
-      e.preventDefault();
-      e.stopPropagation();
-      e.dataTransfer.dropEffect = 'move';
-      if (!zone.hasClass('is-over')) { this.wtClearDrop(); zone.addClass('is-over'); }
-      if (target !== 'now' && target !== 'done') this.wtDropLine(zone, e.clientY);
-    });
-    zone.addEventListener('dragleave', (e) => {
-      if (!zone.contains(e.relatedTarget)) { zone.removeClass('is-over'); zone.querySelectorAll('.wt-drop-line').forEach((x) => x.remove()); }
-    });
-    zone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!this.drag) return;
-      const idx = this.wtDropIndex(zone, e.clientY);
-      const { key, from } = this.drag;
-      this.drag = null;
-      this.contentEl.removeClass('is-dragging');
-      this.wtClearDrop();
-      this.wtMove(key, from, target, idx);
-    });
-  }
-
-  wtCards(zone) {
-    return Array.from(zone.children).filter((c) => c.classList.contains('wt-card') && !c.classList.contains('is-dragging'));
-  }
-
-  wtDropIndex(zone, y) {
-    const cards = this.wtCards(zone);
-    const i = cards.findIndex((c) => { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; });
-    return i < 0 ? cards.length : i;
-  }
-
-  wtDropLine(zone, y) {
-    const cards = this.wtCards(zone);
-    const i = this.wtDropIndex(zone, y);
-    let line = zone.querySelector(':scope > .wt-drop-line');
-    if (!line) line = createEl('li', { cls: 'wt-drop-line', attr: { 'aria-hidden': 'true' } });
-    if (cards[i]) zone.insertBefore(line, cards[i]);
-    else zone.appendChild(line);
-  }
-
-  wtClearDrop() {
-    this.contentEl.querySelectorAll('.wt-drop-line').forEach((x) => x.remove());
-    this.contentEl.querySelectorAll('.is-over').forEach((x) => x.removeClass('is-over'));
   }
 }
