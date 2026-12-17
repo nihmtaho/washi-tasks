@@ -36,7 +36,7 @@ wtMixin(WashiBoard, {
   },
 
   wtInfoSig() {
-    const inf = [...this.info.entries()].map(([k, v]) => [k, v.raw, v.steps.map((s) => `${s.done ? 1 : 0}:${s.text}`).join('|'), v.parent, v.tags.join(','), v.repeat]);
+    const inf = [...this.info.entries()].map(([k, v]) => [k, v.raw, v.steps.map((s) => `${s.done ? 1 : 0}:${s.text}`).join('|'), v.parent, v.tags.join(','), v.type, v.domain, v.repeat]);
     return JSON.stringify([inf, this.drift.map((d) => [d.key, d.id, d.path, d.file, d.board]), this.orphans.map((f) => f.path), this.people.size]);
   },
 });

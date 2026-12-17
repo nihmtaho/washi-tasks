@@ -9,6 +9,7 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 Thay đổi kể từ 0.20.0.
 
 ### Added
+- Lọc toàn bảng theo tag/type/domain từ thanh lọc Backlog (kết hợp AND với tìm theo tên/mã, không phân biệt dấu/hoa thường): 3 select lấy option từ metadata task đang hoạt động, nút *Xoá lọc*, dòng tổng kết `Đang lọc: x/y việc`/báo không khớp; lọc text áp thêm cho Inbox, lọc tag/type/domain không ảnh hưởng Inbox, mục Đã xong giữ nguyên; state là tạm trong phiên, không ghi file hay cài đặt; `j`/`k` và kéo thả bỏ qua thẻ đang ẩn.
 - Kéo thả thẻ bằng pointer events cho chuột/bút/cảm ứng: kéo chuột từ thân thẻ sau ngưỡng 6px, cảm ứng chỉ bắt đầu từ tay nắm `.wt-drag-handle` nên không cướp cuộn trang; kéo đổi làn được ở mọi bề rộng, kể cả 390px, và nút *Chuyển làn* vẫn giữ làm phương án dự phòng. Thả vẫn giữ nguyên ngữ nghĩa `wtMove` (Làm ngay, Hôm nay tối đa 3, 3 làn backlog, Đã xong qua `wtComplete`, status và Journal/undo).
 - Hoạt cảnh kéo thả: ghost `.wt-drag-ghost` theo `translate3d`, zone đích sáng `.is-over`, placeholder `.wt-drop-placeholder` đúng vị trí trong Hôm nay/backlog; `pointercancel`, `Escape`, `lostpointercapture` và mất focus cửa sổ hủy kéo không đổi dữ liệu; `prefers-reduced-motion` tắt transition/xoay/animation của ghost/placeholder.
 - Trần bản sao lưu mỗi ngày mỗi file (`backupKeepPerDay`, mặc định 3, cài đặt *Trần bản mỗi ngày*): sau mỗi lần ghi, bản dư trong ngày bị xoá, giữ N bản mới nhất; retention theo ngày và trình duyệt sao lưu giữ nguyên.
@@ -17,6 +18,7 @@ Thay đổi kể từ 0.20.0.
 - Nhân bản task có callout và các bước: nút icon *Nhân bản task* ở footer hộp chi tiết, mục *Nhân bản task* trong menu ⋯ và lệnh *Nhân bản task đang chọn* (`duplicate-task`) tạo file mã kế tiếp sao chép nguyên văn 4 callout/Các bước/Xong khi/field, đổi `id`/`status: Todo`/`created` (bỏ `done:`) và H1, thêm vào đầu Chờ làm; cả thao tác hoàn tác được bằng một bước Journal, file nguồn không đổi.
 
 ### Changed
+- Làn Backlog thu gọn còn tối đa 12 thẻ đầu mỗi làn khi không lọc, kèm nút *Hiện thêm N việc*/*Thu gọn* (DOM vẫn giữ đủ thẻ, chỉ ẩn bằng `hidden`); khi có bộ lọc bỏ giới hạn 12 để thấy mọi thẻ khớp; xoá lọc về thu gọn trừ làn đã mở. Cập nhật case test 500 thẻ cho hành vi mới: mặc định 12 thẻ hiện + `12/501` + *Hiện thêm 489 việc*, lọc thẻ cuối làn vẫn thấy, Esc về 12, Hiện thêm/Thu gọn đúng.
 - Thay kéo thả HTML5 trên thẻ bảng bằng pointer events (kéo thả các bước trong `src/60-ui.js` giữ nguyên): tay nắm kéo gọn trên desktop, vùng chạm 40×40px ở màn ≤600px và `pointer: coarse`; chặn đúng một click kế tiếp sau kéo thật để không mở nhầm sửa inline/đóng dấu xong, còn click control thường không bị nuốt.
 - Thẻ ngoài màn hình không tốn layout/paint: `.wt-card` dùng `content-visibility: auto` (kèm `contain-intrinsic-size` giữ thanh cuộn ổn định) — bảng với hàng trăm thẻ cuộn mượt hơn, hành vi kéo thả/lọc/focus không đổi.
 - Làn trống tự hướng dẫn: Inbox rỗng hiện mẹo cú pháp `#tag`/`!P1`/`@mai`; làn backlog Đang làm/Chờ làm trống có dòng dẫn kéo việc (Bị chặn giữ "Không có gì bị chặn."), làn có thẻ không hiện chữ.

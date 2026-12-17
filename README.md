@@ -49,7 +49,9 @@ Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa t�
 
 ## Lọc nhanh trong Backlog
 
-Ô lọc đầu mục Backlog tìm theo tên hoặc mã task, không phân biệt dấu và hoa thường; chỉ ẩn/hiện thẻ trong lúc xem, không ghi vào file hay cài đặt. Số đếm tiêu đề và từng làn cập nhật theo kết quả; Esc hoặc xoá ô lọc để hiện lại tất cả; từ khoá còn khi bảng vẽ lại trong phiên.
+Thanh lọc đầu mục Backlog gồm ô tìm theo tên/mã task và 3 select **tag**, **loại**, **domain**, kèm nút **Xoá lọc** và dòng tổng kết. Bộ lọc áp cho toàn bảng (Làm ngay, Hôm nay và 3 làn Backlog) theo kiểu AND, không phân biệt dấu/hoa thường; tag/type/domain lấy từ metadata các task đang hoạt động. Khi có từ khoá text, các mục Inbox không khớp cũng bị ẩn; lọc tag/type/domain không ảnh hưởng Inbox, còn mục Đã xong giữ nguyên. Dòng tổng kết báo `Đang lọc: x/y việc` hoặc `Không có việc nào khớp bộ lọc.`; số đếm tiêu đề/làn cập nhật theo kết quả. Esc xoá từ khoá, `Xoá lọc` đặt lại cả 4 điều khiển; state còn khi bảng vẽ lại trong phiên và không ghi vào file hay cài đặt.
+
+Khi không lọc, mỗi làn Backlog chỉ hiện tối đa 12 thẻ đầu để bảng gọn; làn dài có nút **Hiện thêm N việc** và đổi thành **Thu gọn** khi mở (số đếm làn hiện `12/tổng` khi thu gọn). Khi đang lọc, giới hạn 12 được bỏ để thấy mọi thẻ khớp kể cả thẻ sâu trong làn; xoá lọc trở về thu gọn trừ làn bạn đã mở. `j`/`k` và kéo thả bỏ qua thẻ đang bị ẩn.
 
 ## Kéo thả thẻ
 

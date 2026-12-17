@@ -480,7 +480,171 @@ async function run(name, fn) {
     ok(document.activeElement && document.activeElement.closest('.wt-backlog') && document.activeElement.dataset.key === 'TASK-002', 'j bỏ qua thẻ bị ẩn bởi lọc');
   });
 
-  await run('Backlog 500 thẻ: vẽ đủ, lọc thẻ cuối làn và j focus được', async () => {
+  await run('Backlog: bộ lọc tag/type/domain áp toàn bảng, Inbox theo text và giữ state qua wtRender', async () => {
+    const t1 = FIXTURES['tasks/items/TASK-001.md']
+      .replace(/^domain: .*$/m, 'domain: "[[domains/Tiếng Nhật|JP]]"')
+      .replace(/^created:/m, 'tags:\n  - hoc-tap\n  - dev\ncreated:');
+    const t2 = FIXTURES['tasks/items/TASK-002.md']
+      .replace(/^domain: .*$/m, 'domain: domains/Văn phòng')
+      .replace(/^created:/m, 'tags:\n  - hoc-tap\n  - van-phong\ncreated:');
+    const mgr = FIXTURES[MGR].replace(
+      '## 📥 Inbox – ghi nhanh, phân loại sau\n- ',
+      '## 📥 Inbox – ghi nhanh, phân loại sau\n- Gọi về task văn phòng\n- Mua sữa',
+    );
+    const { view, plugin, fs } = await env({
+      [MGR]: mgr,
+      'tasks/items/TASK-001.md': t1,
+      'tasks/items/TASK-002.md': t2,
+    });
+    const backlog = view.contentEl.querySelector('.wt-backlog');
+    const bar = backlog.querySelector('.wt-filter-bar');
+    const filter = bar && bar.querySelector('.wt-backlog-filter');
+    const tagSel = bar && bar.querySelector('.wt-filter-tag');
+    const typeSel = bar && bar.querySelector('.wt-filter-type');
+    const domSel = bar && bar.querySelector('.wt-filter-domain');
+    const clear = bar && bar.querySelector('.wt-filter-clear');
+    const summary = bar && bar.querySelector('.wt-filter-summary');
+    const card = (key) => backlog.querySelector(`.wt-card[data-key="${key}"]`);
+    const cards = (key) => view.contentEl.querySelectorAll('.wt-card[data-key]').filter((c) => c.dataset.key === key);
+    const lane = (key) => backlog.querySelector(`.wt-lane[data-lane="${key}"]`);
+    const headCount = () => backlog.querySelector('.wt-gh').querySelector('.wt-count');
+    const inbox = () => view.contentEl.querySelectorAll('.wt-inbox-item');
+    const setSel = (el, v) => { el.value = v; el.fire('change'); };
+    const setText = (v) => { filter.value = v; filter.fire('input'); };
+    ok(!!bar, 'có thanh lọc .wt-filter-bar');
+    ok(!!filter && filter.tag === 'input' && filter.getAttr('type') === 'search' && filter.getAttr('placeholder') === 'Lọc nhanh trong Backlog…', 'giữ ô text lọc cũ trong thanh lọc');
+    ok(!!tagSel && tagSel.tagName === 'SELECT' && tagSel.hasClass('wt-input') && tagSel.hasClass('wt-filter-tag'), 'có select tag');
+    ok(!!typeSel && typeSel.tagName === 'SELECT' && typeSel.hasClass('wt-input') && typeSel.hasClass('wt-filter-type'), 'có select loại');
+    ok(!!domSel && domSel.tagName === 'SELECT' && domSel.hasClass('wt-input') && domSel.hasClass('wt-filter-domain'), 'có select domain');
+    ok(!!clear && clear.tag === 'button' && clear.text === 'Xoá lọc', 'có nút Xoá lọc');
+    ok(!!summary && summary.hidden && summary.text === '', 'summary ẩn khi chưa lọc');
+    eq(tagSel.children.map((o) => o.value), ['', 'dev', 'hoc-tap', 'van-phong'], 'option tag duy nhất, sắp xếp không dấu');
+    eq(tagSel.children.map((o) => o.text), ['Mọi tag', 'dev', 'hoc-tap', 'van-phong'], 'nhãn option tag');
+    eq(typeSel.children.map((o) => o.value), ['', 'Dev', 'Office'], 'option loại');
+    eq(typeSel.children.map((o) => o.text), ['Mọi loại', 'Dev', 'Office'], 'nhãn option loại');
+    eq(domSel.children.map((o) => o.value), ['', 'domains/Tiếng Nhật', 'domains/Văn phòng'], 'option domain đã chuẩn hoá bỏ wikilink/alias');
+    eq(domSel.children.map((o) => o.text), ['Mọi domain', 'domains/Tiếng Nhật', 'domains/Văn phòng'], 'nhãn option domain');
+    const filesBefore = JSON.stringify([...fs.entries()]);
+    const settingsBefore = JSON.stringify(plugin.settings);
+    setSel(tagSel, 'dev');
+    ok(backlog.querySelector('.wt-backlog-filter') === filter, 'đổi select không vẽ lại thanh lọc');
+    ok(cards('TASK-001').every((c) => !c.hidden), 'lọc tag giữ thẻ TASK-001 ở Làm ngay/Backlog');
+    ok(cards('TASK-002').every((c) => c.hidden), 'lọc tag ẩn thẻ TASK-002 ở Hôm nay/Backlog');
+    eq(summary.text, 'Đang lọc: 2/4 việc', 'summary đếm mọi thẻ toàn bảng');
+    ok(!summary.hidden, 'summary hiện khi có lọc');
+    eq(headCount().text, '1/2', 'tiêu đề Backlog đếm matched/total khi lọc');
+    eq([lane('doing').querySelector('.wt-count').text, lane('todo').querySelector('.wt-count').text, lane('blocked').querySelector('.wt-count').text], ['1/1', '0/1', '0'], 'đếm từng làn theo kết quả lọc');
+    ok(lane('todo').querySelector('.wt-lane-empty').text === 'Không có việc khớp.' && !lane('todo').querySelector('.wt-lane-empty').hidden, 'làn có việc nhưng không khớp báo rõ');
+    ok(inbox().every((x) => !x.hidden), 'lọc tag không ảnh hưởng Inbox');
+    setSel(tagSel, '');
+    setSel(typeSel, 'Office');
+    ok(cards('TASK-002').every((c) => !c.hidden) && cards('TASK-001').every((c) => c.hidden), 'lọc type đúng');
+    eq(summary.text, 'Đang lọc: 2/4 việc', 'summary khi lọc type');
+    setSel(typeSel, '');
+    setSel(domSel, 'domains/tieng nhat');
+    ok(cards('TASK-001').every((c) => !c.hidden) && cards('TASK-002').every((c) => c.hidden), 'lọc domain không dấu/không phân biệt hoa thường');
+    setSel(domSel, '');
+    setText('van phong');
+    ok(backlog.querySelector('.wt-backlog-filter') === filter, 'gõ text không vẽ lại để giữ focus');
+    ok(card('TASK-002') && !card('TASK-002').hidden && card('TASK-001').hidden, 'lọc text áp cho thẻ Backlog');
+    ok(cards('TASK-001').every((c) => c.hidden) && cards('TASK-002').every((c) => !c.hidden), 'lọc text áp cho Làm ngay/Hôm nay');
+    ok(inbox().length === 2 && !inbox()[0].hidden && inbox()[1].hidden, 'lọc text áp cho Inbox');
+    eq(summary.text, 'Đang lọc: 2/4 việc', 'summary khi lọc text');
+    setSel(tagSel, 'dev');
+    setSel(typeSel, 'Dev');
+    setSel(domSel, 'domains/tieng nhat');
+    setText('task dev');
+    ok(cards('TASK-001').every((c) => !c.hidden) && cards('TASK-002').every((c) => c.hidden), 'kết hợp AND text + tag + type + domain');
+    eq(summary.text, 'Đang lọc: 2/4 việc', 'summary giữ đúng khi AND');
+    ok(inbox().every((x) => x.hidden), 'text không khớp ẩn hết Inbox');
+    setSel(tagSel, 'dev');
+    setSel(typeSel, 'Office');
+    setSel(domSel, '');
+    setText('');
+    ok(cards('TASK-001').every((c) => c.hidden) && cards('TASK-002').every((c) => c.hidden), 'AND không khớp thì ẩn hết thẻ');
+    eq(summary.text, 'Không có việc nào khớp bộ lọc.', 'summary báo không khớp');
+    eq(headCount().text, '0/2', 'tiêu đề Backlog 0/2 khi không khớp');
+    ok(lane('doing').querySelector('.wt-lane-empty').text === 'Không có việc khớp.' && lane('todo').querySelector('.wt-lane-empty').text === 'Không có việc khớp.', 'cả hai làn có việc đều báo không khớp');
+    ok(inbox().every((x) => !x.hidden), 'tag/type/domain không ảnh hưởng Inbox khi text rỗng');
+    clear.click();
+    eq([view.wtBacklogQuery, view.wtFilterTag, view.wtFilterType, view.wtFilterDomain], ['', '', '', ''], 'Xoá lọc reset cả 4 state');
+    eq([filter.value, tagSel.value, typeSel.value, domSel.value], ['', '', '', ''], 'Xoá lọc reset value các control');
+    ok(view.contentEl.querySelectorAll('.wt-card[data-key]').every((c) => !c.hidden), 'Xoá lọc hiện lại mọi thẻ');
+    ok(summary.hidden && summary.text === '', 'Xoá lọc ẩn summary');
+    eq(headCount().text, '2', 'tiêu đề Backlog về đủ 2');
+    eq([lane('doing').querySelector('.wt-count').text, lane('todo').querySelector('.wt-count').text], ['1', '1'], 'đếm làn về mặc định');
+    ok(inbox().every((x) => !x.hidden), 'Xoá lọc hiện lại Inbox');
+    setSel(tagSel, 'dev');
+    setText('van phong');
+    ok(cards('TASK-001').every((c) => c.hidden) && cards('TASK-002').every((c) => c.hidden), 'AND text + tag không khớp');
+    let stopped = false;
+    let prevented = false;
+    filter.fire('keydown', { key: 'Escape', preventDefault() { prevented = true; }, stopPropagation() { stopped = true; } });
+    ok(prevented && stopped, 'Esc trong ô lọc chặn nổi sự kiện');
+    eq(filter.value, '', 'Esc xoá text');
+    eq(view.wtBacklogQuery, '', 'Esc xoá state text');
+    eq(tagSel.value, 'dev', 'Esc giữ select đang chọn');
+    ok(cards('TASK-001').every((c) => !c.hidden) && cards('TASK-002').every((c) => c.hidden), 'Esc lọc lại theo select còn lại');
+    eq(summary.text, 'Đang lọc: 2/4 việc', 'summary cập nhật sau Esc');
+    clear.click();
+    setSel(tagSel, 'van-phong');
+    setSel(typeSel, 'office');
+    setSel(domSel, 'domains/Văn phòng');
+    setText('van phong');
+    ok(cards('TASK-002').every((c) => !c.hidden) && cards('TASK-001').every((c) => c.hidden), 'state lọc chọn đúng TASK-002');
+    view.wtRender();
+    const backlog2 = view.contentEl.querySelector('.wt-backlog');
+    const bar2 = backlog2.querySelector('.wt-filter-bar');
+    const filter2 = bar2.querySelector('.wt-backlog-filter');
+    const tagSel2 = bar2.querySelector('.wt-filter-tag');
+    const typeSel2 = bar2.querySelector('.wt-filter-type');
+    const domSel2 = bar2.querySelector('.wt-filter-domain');
+    const summary2 = bar2.querySelector('.wt-filter-summary');
+    eq([filter2.value, tagSel2.value, typeSel2.value, domSel2.value], ['van phong', 'van-phong', 'office', 'domains/Văn phòng'], 'wtRender dựng lại value/selected từ state');
+    ok(typeSel2.children.some((o) => o.value === 'office' && o.text === 'office'), 'giữ option cho giá trị đang chọn không còn trong danh sách');
+    ok(view.contentEl.querySelectorAll('.wt-card[data-key]').filter((c) => c.dataset.key === 'TASK-002').every((c) => !c.hidden) && view.contentEl.querySelectorAll('.wt-card[data-key]').filter((c) => c.dataset.key === 'TASK-001').every((c) => c.hidden), 'wtRender vẫn áp bộ lọc');
+    eq(summary2.text, 'Đang lọc: 2/4 việc', 'wtRender vẫn cập nhật summary');
+    ok(!summary2.hidden, 'summary vẫn hiện sau wtRender');
+    eq(JSON.stringify([...fs.entries()]), filesBefore, 'lọc và vẽ lại không ghi file');
+    eq(JSON.stringify(plugin.settings), settingsBefore, 'lọc không lưu cài đặt');
+    view.wtFilterTag = 'tag-da-mat';
+    view.wtRender();
+    const bar3 = view.contentEl.querySelector('.wt-filter-bar');
+    const tagSel3 = bar3.querySelector('.wt-filter-tag');
+    ok(tagSel3.children.some((o) => o.value === 'tag-da-mat'), 'thêm option cho tag đang chọn không còn trong danh sách');
+    eq(tagSel3.value, 'tag-da-mat', 'giữ state tag đã mất sau wtRender');
+    const sig0 = view.wtInfoSig();
+    view.info.get('TASK-001').type = ' Loại khác ';
+    ok(view.wtInfoSig() !== sig0, 'wtInfoSig đổi khi type đổi');
+    view.info.get('TASK-001').type = 'Dev';
+    const sig1 = view.wtInfoSig();
+    view.info.get('TASK-001').domain = 'domains/khac';
+    ok(view.wtInfoSig() !== sig1, 'wtInfoSig đổi khi domain đổi');
+  });
+
+  await run('Backlog: j/k bỏ qua thẻ bị ẩn bởi bộ lọc tag', async () => {
+    const t1 = FIXTURES['tasks/items/TASK-001.md']
+      .replace(/^created:/m, 'tags:\n  - dev\ncreated:');
+    const t2 = FIXTURES['tasks/items/TASK-002.md']
+      .replace(/^created:/m, 'tags:\n  - office\ncreated:');
+    const { view } = await env({
+      'tasks/items/TASK-001.md': t1,
+      'tasks/items/TASK-002.md': t2,
+    });
+    const backlog = view.contentEl.querySelector('.wt-backlog');
+    const tagSel = backlog.querySelector('.wt-filter-tag');
+    tagSel.value = 'dev';
+    tagSel.fire('change');
+    document.activeElement = null;
+    view.contentEl.fire('keydown', { key: 'j' });
+    ok(document.activeElement && document.activeElement.dataset.key === 'TASK-001', 'j đầu tiên focus thẻ hiện TASK-001');
+    view.contentEl.fire('keydown', { key: 'j' });
+    ok(document.activeElement && document.activeElement.closest('.wt-backlog') && document.activeElement.dataset.key === 'TASK-001', 'j bỏ qua thẻ TASK-002 bị ẩn và tới thẻ hiện trong Backlog');
+    view.contentEl.fire('keydown', { key: 'k' });
+    ok(document.activeElement && document.activeElement.closest('.wt-now') && document.activeElement.dataset.key === 'TASK-001', 'k quay lại thẻ Làm ngay đang hiện');
+  });
+
+  await run('Backlog 500 thẻ: thu gọn 12 thẻ, Hiện thêm/Thu gọn, lọc thẻ cuối làn và j focus được', async () => {
     const { view } = await env();
     const last = 'TASK-999';
     await view.wtCommit((m) => {
@@ -494,20 +658,48 @@ async function run(name, fn) {
     const lane = backlog.querySelector('.wt-lane[data-lane="todo"]');
     const card = (key) => backlog.querySelector(`.wt-card[data-key="${key}"]`);
     const filter = backlog.querySelector('.wt-backlog-filter');
-    eq(lane.querySelectorAll('.wt-card').length, 501, 'làn Chờ làm vẽ đủ 501 thẻ (1 sẵn có + 500 thêm)');
-    eq(backlog.querySelector('.wt-gh .wt-count').text, '502', 'tiêu đề Backlog đếm đủ 502 việc');
+    const visible = () => lane.querySelectorAll('.wt-card').filter((c) => !c.hidden);
+    const laneCount = () => lane.querySelector('.wt-count');
+    const headCount = () => backlog.querySelector('.wt-gh .wt-count');
+    const more = () => lane.querySelector('.wt-lane-more');
+    eq(lane.querySelectorAll('.wt-card').length, 501, 'DOM vẫn giữ đủ 501 thẻ làn Chờ làm (1 sẵn có + 500 thêm)');
+    eq(visible().length, 12, 'mặc định chỉ hiện 12 thẻ đầu làn');
+    eq(laneCount().text, '12/501', 'đếm làn hiện 12/501 khi thu gọn');
+    ok(!!more() && !more().hidden && more().text === 'Hiện thêm 489 việc', 'có nút Hiện thêm 489 việc');
+    eq(headCount().text, '502', 'tiêu đề Backlog đếm đủ 502 việc');
+    eq(backlog.querySelector('.wt-lane[data-lane="doing"]').querySelectorAll('.wt-lane-more').length, 0, 'làn ngắn không có nút Hiện thêm');
     filter.value = 'viec mau 499';
     filter.fire('input');
     ok(!card(last).hidden, 'lọc theo tên thấy thẻ cuối làn');
-    eq(lane.querySelector('.wt-count').text, '1/501', 'đếm đúng kết quả lọc trong làn');
-    eq(backlog.querySelector('.wt-gh .wt-count').text, '1/502', 'đếm đúng kết quả lọc ở tiêu đề');
+    eq(visible().length, 1, 'khi lọc chỉ còn thẻ khớp hiện');
+    ok(more().hidden, 'đang lọc thì ẩn nút Hiện thêm');
+    eq(laneCount().text, '1/501', 'đếm đúng kết quả lọc trong làn');
+    eq(headCount().text, '1/502', 'đếm đúng kết quả lọc ở tiêu đề');
     filter.fire('keydown', { key: 'Escape' });
     eq(filter.value, '', 'Esc xoá lọc');
-    ok(!card(last).hidden && Array.from(lane.querySelectorAll('.wt-card')).filter((c) => !c.hidden).length === 501, 'Esc hiện lại đủ 501 thẻ trong làn');
-    eq(backlog.querySelector('.wt-gh .wt-count').text, '502', 'đếm lại đủ sau khi xoá lọc');
+    ok(card(last).hidden, 'Esc ẩn lại thẻ cuối làn vì quay về thu gọn');
+    eq(visible().length, 12, 'Esc trở về 12 thẻ thu gọn');
+    eq(laneCount().text, '12/501', 'đếm lại 12/501 sau khi xoá lọc');
+    eq(headCount().text, '502', 'tiêu đề trở lại đủ 502');
+    ok(!more().hidden && more().text === 'Hiện thêm 489 việc', 'nút Hiện thêm hiện lại');
+    const moreEl = more();
+    moreEl.click();
+    ok(lane.querySelector('.wt-lane-more') === moreEl, 'Hiện thêm chỉ đổi DOM, không vẽ lại');
+    eq(visible().length, 501, 'bấm Hiện thêm hiện đủ 501 thẻ');
+    ok(more().text === 'Thu gọn', 'nút đổi thành Thu gọn');
+    eq(laneCount().text, '501', 'đếm làn đủ 501 khi mở');
+    view.wtRender();
+    const backlog2 = view.contentEl.querySelector('.wt-backlog');
+    const lane2 = backlog2.querySelector('.wt-lane[data-lane="todo"]');
+    eq(lane2.querySelectorAll('.wt-card').filter((c) => !c.hidden).length, 501, 'trạng thái mở còn sau khi vẽ lại');
+    eq(lane2.querySelector('.wt-lane-more').text, 'Thu gọn', 'nút vẫn Thu gọn sau khi vẽ lại');
+    lane2.querySelector('.wt-lane-more').click();
+    eq(lane2.querySelectorAll('.wt-card').filter((c) => !c.hidden).length, 12, 'bấm Thu gọn về 12 thẻ');
+    ok(lane2.querySelector('.wt-lane-more').text === 'Hiện thêm 489 việc', 'nút đổi lại Hiện thêm 489 việc');
+    eq(lane2.querySelector('.wt-count').text, '12/501', 'đếm lại 12/501 sau Thu gọn');
     document.activeElement = null;
     view.contentEl.fire('keydown', { key: 'j' });
-    ok(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.key && view.model.tasks.has(document.activeElement.dataset.key), 'j focus được một thẻ không lỗi');
+    ok(document.activeElement && !document.activeElement.hidden && document.activeElement.dataset && document.activeElement.dataset.key && view.model.tasks.has(document.activeElement.dataset.key), 'j focus được một thẻ đang hiện');
   });
 
   await run('gợi ý @tên', async () => {
