@@ -63,6 +63,10 @@ Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa t�
 
 Nút `+ Thêm task` trên đầu trang, lệnh `new-task` và phím `a` mở hộp thoại *Thêm task mới* (đang mở thì tái sử dụng). Hộp có Tiêu đề bắt buộc hỗ trợ token `#tag`, `!P1`, `@YYYY-MM-DD`, `@mai`; Loại, Ưu tiên P1–P3 (mặc định P2), Hạn (`YYYY-MM-DD`, `MM-DD`, `@mai`/`@tomorrow`) và Tag — ô riêng ghi đè token tương ứng. Enter/Ctrl/Cmd+Enter tạo task với frontmatter đầy đủ vào đầu Chờ làm, Esc huỷ; thêm inline ở làn Chờ làm vẫn giữ và không còn nhảy về đầu trang khi danh sách dài.
 
+## Nhân bản task
+
+Nút icon *Nhân bản task* ở footer hộp chi tiết, mục *Nhân bản task* trong menu `⋯` của thẻ và lệnh *Nhân bản task đang chọn* (`duplicate-task`) tạo task mới từ task đang chọn: file mới lấy mã kế tiếp trong thư mục task và sao chép nguyên văn 4 callout, Các bước, Xong khi cùng mọi field (`type`, `priority`, `due`, `parent`, `domain`, `tags`, `repeat`, …). Chỉ đổi `id:` sang mã mới, `status:` thành `Todo`, `created:` thành hôm nay (nếu có), bỏ dòng `done:` và thay mã cũ trong dòng H1; file gốc không bị chạm. Task mới vào đầu Chờ làm và cả thao tác hoàn tác được bằng một bước Journal. Lệnh bảng lệnh nhân bản thẻ đang focus; chưa chọn thẻ thì báo *Chọn một thẻ trước khi nhân bản.*
+
 ## 0.20.0: ghi nhanh, hoàn tác, nhắc hạn, tìm kiếm, sao lưu
 
 - **Ghi nhanh có cú pháp**: trong dòng Inbox hoặc task mới, `#tag`, `!P1`, `@YYYY-MM-DD` và `@mai`/`@tomorrow` được tách thành tags/priority/due khi tạo task; `@Tên` và token sai giữ nguyên trong tiêu đề. Inbox trống hiện đúng một dòng mẹo nhắc cú pháp này, làn backlog trống có dòng dẫn kéo việc.

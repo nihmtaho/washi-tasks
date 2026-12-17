@@ -117,6 +117,182 @@ async function run(name, fn) {
     ok(fs.get(MGR).includes('- Gọi @Hà về spec'), 'Inbox có lại dòng cũ');
   });
 
+  await run('nhân bản: helper giữ nguyên body, đổi id/status/created, xoá done và H1', async () => {
+    const src = FIXTURES['tasks/items/TASK-001.md']
+      .replace('type: Dev', 'type: Dev\ntags:\n  - dev\nrepeat: weekly')
+      .replace('status: Blocked', 'status: Done\ndone: 2026-12-12')
+      .replace('- [ ] Bước 1', '- [x] Bước 1')
+      .replace('## 🎯 Xong khi\n- ', '## 🎯 Xong khi\n- Hoàn tất báo cáo\n- ');
+    const before = src;
+    const copy = duplicateTaskCopy(src, 'TASK-001', 'TASK-009');
+    eq(src, before, 'file gốc không đổi');
+    ok(/^id: TASK-009$/m.test(copy), 'id đổi sang TASK-009');
+    ok(/^status: Todo$/m.test(copy), 'status thành Todo');
+    ok(new RegExp(`^created: ${today()}$`, 'm').test(copy), 'created thành hôm nay');
+    ok(!/^done:/m.test(copy), 'bỏ dòng done');
+    ok(/^type: Dev$/m.test(copy) && /^priority: P1$/m.test(copy) && /^due: 2026-12-11$/m.test(copy)
+      && /^parent: TASK-002$/m.test(copy) && /^domain: 1\.4\.7\.9-02-poc-autotest$/m.test(copy)
+      && /^repeat: weekly$/m.test(copy) && /^  - dev$/m.test(copy), 'giữ nguyên field khác');
+    ok(copy.includes('# TASK-009 – Tên task dev') && !copy.includes('# TASK-001'), 'H1 đổi mã mới');
+    const bodyAfterH1 = (t) => {
+      const ls = String(t).split('\n');
+      return ls.slice(ls.findIndex((l) => /^# /.test(l)) + 1).join('\n');
+    };
+    eq(bodyAfterH1(copy), bodyAfterH1(src), 'toàn bộ body sau H1 giữ nguyên');
+    eq(readCallouts(copy), readCallouts(src), '4 callout giữ nguyên');
+    eq(stepSection(copy.split('\n')).items.map((x) => [x.done, x.text]),
+      stepSection(src.split('\n')).items.map((x) => [x.done, x.text]), 'Các bước giữ nguyên cả tick cũ');
+    eq(goalItems(copy.split('\n')).items.map((x) => x.text),
+      goalItems(src.split('\n')).items.map((x) => x.text), 'Xong khi giữ nguyên');
+    const doc = splitTaskDoc(copy);
+    eq(readFm(doc.fmText).id, 'TASK-009', 'splitTaskDoc/readFm đọc được frontmatter mới');
+    eq(readCallouts(copy).detail, readCallouts(src).detail, 'roundtrip callout Chi tiết đọc lại giống hệt');
+    const noFm = '# TASK-001 – Không frontmatter\n\n## ✅ Các bước\n- [x] Việc cũ\n';
+    eq(duplicateTaskCopy(noFm, 'TASK-001', 'TASK-010'),
+      '# TASK-010 – Không frontmatter\n\n## ✅ Các bước\n- [x] Việc cũ\n', 'không frontmatter vẫn copy body, thay H1');
+  });
+
+  await run('nhân bản: nút footer tạo file mới, vào đầu Chờ làm và hoàn tác một bước', async () => {
+    const { view, j, fs } = await env();
+    const srcPath = 'tasks/items/TASK-001.md';
+    const beforeSrc = fs.get(srcPath);
+    const beforeMgr = fs.get(MGR);
+    view.wtOpenDetail(view.model.tasks.get('TASK-001'));
+    const md = view.detail;
+    await md.wtRefresh();
+    const btn = md.contentEl.querySelector('.wt-d-duplicate');
+    ok(btn && btn.getAttr('aria-label') === 'Nhân bản task', 'footer có nút Nhân bản task');
+    btn.click();
+    await settle(800);
+    const newPath = 'tasks/items/TASK-003.md';
+    ok(fs.has(newPath), 'tạo file TASK-003');
+    eq(view.model.lanes.todo[0], 'TASK-003', 'task mới vào đầu Chờ làm');
+    const t = view.model.tasks.get('TASK-003');
+    ok(t && t.id === 'TASK-003' && t.title === 'Tên task dev' && t.urgent === true
+      && t.due === '2026-12-11' && t.path === 'items/TASK-003.md', 'model đúng title/due/urgent/path');
+    const txt = fs.get(newPath) || '';
+    ok(txt.includes('# TASK-003 – Tên task dev') && /^status: Todo$/m.test(txt), 'H1 mới và status Todo');
+    eq(readCallouts(txt), readCallouts(beforeSrc), '4 callout trong file mới giữ nguyên');
+    eq(stepSection(txt.split('\n')).items.map((x) => [x.done, x.text]),
+      stepSection(beforeSrc.split('\n')).items.map((x) => [x.done, x.text]), 'Các bước giữ nguyên');
+    eq(fs.get(srcPath), beforeSrc, 'file gốc nguyên vẹn');
+    flush(j);
+    eq(j.history.length, 1, 'toàn bộ thao tác nhân bản là một bước Journal');
+    eq(j.history[0].label, 'Đã nhân bản TASK-003 từ TASK-001.', 'nhãn bước Journal');
+    await j.undo();
+    await view.wtReload();
+    ok(!fs.has(newPath), 'một undo xoá file mới');
+    eq(fs.get(MGR), beforeMgr, 'một undo khôi phục task-manager.md');
+    ok(!view.model.tasks.has('TASK-003') && !view.model.lanes.todo.includes('TASK-003'), 'model khôi phục sau undo');
+  });
+
+  await run('nhân bản: mục menu ⋯ Nhân bản task hoạt động và hoàn tác được', async () => {
+    const { view, j, fs } = await env();
+    const beforeMgr = fs.get(MGR);
+    const card = view.contentEl.querySelector('.wt-card[data-key="TASK-002"]');
+    card.querySelector('.wt-more').click();
+    const menu = Menu.last;
+    const item = menu && menu.items.find((x) => x.title === 'Nhân bản task');
+    ok(!!item && item.icon === 'copy', 'menu có mục Nhân bản task');
+    await item.cb();
+    await settle();
+    ok(fs.has('tasks/items/TASK-003.md'), 'menu tạo file TASK-003');
+    const t = view.model.tasks.get('TASK-003');
+    ok(t && t.title === 'Tên task văn phòng' && t.path === 'items/TASK-003.md', 'model đúng');
+    eq(view.model.lanes.todo[0], 'TASK-003', 'đầu Chờ làm');
+    const txt = fs.get('tasks/items/TASK-003.md') || '';
+    ok(txt.includes('# TASK-003 – Tên task văn phòng') && !txt.includes('# TASK-002 – Tên task văn phòng'), 'H1 đổi mã');
+    flush(j);
+    eq(j.history.length, 1, 'một bước Journal');
+    await j.undo();
+    await view.wtReload();
+    ok(!fs.has('tasks/items/TASK-003.md'), 'undo xoá file mới');
+    eq(fs.get(MGR), beforeMgr, 'undo khôi phục bảng');
+  });
+
+  await run('nhân bản: lệnh duplicate-task nhân bản thẻ đang focus, không có thẻ thì Notice', async () => {
+    const { view, plugin, app, fs } = await env();
+    const leaf = { view, app };
+    app.workspace.getLeavesOfType = () => [leaf];
+    app.workspace.revealLeaf = () => {};
+    const card = view.contentEl.querySelector('.wt-card[data-key="TASK-002"]');
+    card.focus();
+    ok(document.activeElement === card, 'thẻ TASK-002 đang focus');
+    await plugin.cmds['duplicate-task'].callback();
+    await settle();
+    ok(fs.has('tasks/items/TASK-003.md') && view.model.tasks.has('TASK-003'), 'lệnh nhân bản thẻ đang focus');
+    ok((fs.get('tasks/items/TASK-003.md') || '').includes('# TASK-003 – Tên task văn phòng'), 'file mới đúng nguồn focus');
+    document.activeElement = null;
+    const n0 = NOTICES.length;
+    await plugin.cmds['duplicate-task'].callback();
+    await settle();
+    ok(NOTICES.slice(n0).some((n) => n.msg === 'Chọn một thẻ trước khi nhân bản.'), 'không có thẻ thì Notice tiếng Việt');
+    ok(!fs.has('tasks/items/TASK-004.md'), 'không có thẻ thì không tạo file mới');
+  });
+
+  await run('nhân bản: gọi liên tiếp hai lần tạo TASK-003/TASK-004 không ghi đè', async () => {
+    const { view, fs } = await env();
+    const r1 = await view.wtDuplicate('TASK-001');
+    const r2 = await view.wtDuplicate('TASK-001');
+    ok(r1 === true && r2 === true, 'hai lần gọi đều thành công');
+    ok(fs.has('tasks/items/TASK-003.md') && fs.has('tasks/items/TASK-004.md'), 'có đủ hai file mới');
+    ok((fs.get('tasks/items/TASK-003.md') || '').includes('# TASK-003 – Tên task dev'), 'TASK-003 giữ mã của nó');
+    ok((fs.get('tasks/items/TASK-004.md') || '').includes('# TASK-004 – Tên task dev'), 'TASK-004 không ghi đè TASK-003');
+    eq(view.model.lanes.todo.slice(0, 2), ['TASK-004', 'TASK-003'], 'hai task mới ở đầu Chờ làm');
+  });
+
+  await run('nhân bản: thiếu file nguồn báo Notice, wtRetry không tạo thêm file trùng', async () => {
+    const a = await env();
+    a.fs.delete('tasks/items/TASK-002.md');
+    const n0 = NOTICES.length;
+    const r = await a.view.wtDuplicate('TASK-002');
+    eq(r, false, 'thiếu file nguồn trả về false');
+    ok(NOTICES.slice(n0).some((n) => n.msg === 'Không tìm thấy file task để nhân bản.'), 'Notice thiếu file nguồn');
+    ok(!a.fs.has('tasks/items/TASK-003.md') && !a.view.model.tasks.has('TASK-003'), 'không tạo task mồ côi');
+
+    const b = await env();
+    const orig = b.app.vault.process;
+    let fail = true;
+    b.app.vault.process = async (f, fn) => {
+      if (fail) { fail = false; throw new Error('đĩa đầy'); }
+      return orig(f, fn);
+    };
+    const nBefore = NOTICES.length;
+    const r2 = await b.view.wtDuplicate('TASK-001');
+    eq(r2, false, 'wtPersist lỗi trả về false');
+    ok(b.fs.has('tasks/items/TASK-003.md') && b.view.wtRetry, 'file đã tạo và còn wtRetry');
+    const n1 = NOTICES.length;
+    const r3 = await b.view.wtDuplicate('TASK-001');
+    eq(r3, false, 'gọi lại khi còn wtRetry không nhân bản tiếp');
+    ok(NOTICES.slice(n1).some((n) => /nhân bản/i.test(n.msg)), 'gọi lại khi còn wtRetry báo Notice');
+    ok(!b.fs.has('tasks/items/TASK-004.md') && !b.view.model.tasks.has('TASK-004'), 'không tạo thêm file trùng');
+    const btn = [...NOTICES.slice(nBefore)].reverse().find((n) => n.frag && n.frag.querySelector('.wt-notice-btn'));
+    ok(!!btn, 'Notice lỗi ghi có nút Thử lại');
+    btn.frag.querySelector('.wt-notice-btn').click();
+    await settle();
+    ok(b.fs.get(MGR).includes('TASK-003') && !b.view.wtRetry, 'Thử lại ghi bảng, không tạo thêm file');
+    ok(!b.fs.has('tasks/items/TASK-004.md') && !b.fs.has('tasks/items/TASK-005.md'), 'Thử lại không tạo file trùng');
+    flush(b.j);
+  });
+
+  await run('nhân bản: task nguồn thiếu và đích đã tồn tại không ghi đè', async () => {
+    const { view, plugin, fs } = await env();
+    const n0 = NOTICES.length;
+    const r = await view.wtDuplicate('TASK-999');
+    eq(r, false, 'task nguồn thiếu trả về false');
+    ok(NOTICES.slice(n0).some((n) => n.msg === 'Không tìm thấy task để nhân bản.'), 'Notice task nguồn thiếu');
+    eq(view.model.tasks.size, 2, 'không thêm task mồ côi');
+
+    const before = fs.get('tasks/items/TASK-002.md');
+    plugin.nextTaskId = () => 'TASK-002';
+    const n1 = NOTICES.length;
+    const r2 = await view.wtDuplicate('TASK-001');
+    eq(r2, false, 'đích đã tồn tại trả về false');
+    ok(NOTICES.slice(n1).some((n) => /Đã có/.test(n.msg) && /ghi đè/.test(n.msg)), 'Notice không ghi đè đích');
+    eq(fs.get('tasks/items/TASK-002.md'), before, 'file đích giữ nguyên');
+    eq(view.model.tasks.size, 2, 'không thêm task khi đích trùng');
+  });
+
   await run('tự cập nhật khi sửa status trong file', async () => {
     const { app, view, j, fs } = await env();
     j.self.clear();

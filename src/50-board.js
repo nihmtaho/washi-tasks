@@ -417,6 +417,58 @@ class WashiBoard extends ItemView {
     }
   }
 
+  /* Nhân bản task: chép nguyên file, tạo mã mới, thêm vào đầu Chờ làm; cả thao tác là một bước Journal. */
+  async wtDuplicate(key) {
+    if (this.wtDuplicating) return false;
+    const m = this.model;
+    const t = m && m.tasks.get(key);
+    if (!t) {
+      new Notice('Không tìm thấy task để nhân bản.');
+      return false;
+    }
+    const f = this.wtTaskFile(t);
+    if (!f) {
+      new Notice('Không tìm thấy file task để nhân bản.');
+      return false;
+    }
+    if (this.wtRetry) {
+      new Notice('Chưa ghi được thay đổi trước. Bấm Thử lại trong thông báo trước khi nhân bản tiếp.');
+      return false;
+    }
+    this.wtDuplicating = true;
+    try {
+      const text = await this.app.vault.read(f);
+      const newId = this.plugin.nextTaskId(this.model);
+      const folder = normalizePath(this.s.tasksFolder);
+      const dest = `${folder}/${newId}.md`;
+      if (this.app.vault.getAbstractFileByPath(dest)) {
+        new Notice(`Đã có ${dest}, không nhân bản để tránh ghi đè.`);
+        return false;
+      }
+      if (folder && !this.app.vault.getAbstractFileByPath(folder)) {
+        await (this.j ? this.j.ensureFolder(folder) : this.app.vault.createFolder(folder));
+      }
+      await this.app.vault.create(dest, duplicateTaskCopy(text, t.id, newId));
+      if (this.j) this.j.created(dest);
+      const fm = readFm(splitTaskDoc(text).fmText);
+      const priority = String(fm.priority || '').trim().toUpperCase();
+      const urgent = !!(t.urgent || priority === 'P1');
+      const due = fromShort(fm.due) || t.due || '';
+      const path = relPath(dirOf(this.file.path), dest);
+      await this.wtCommit((mm) => {
+        mm.tasks.set(newId, { key: newId, id: newId, title: t.title, path, urgent, due, waiting: '' });
+        mm.lanes.todo.unshift(newId);
+      }, null, `Đã nhân bản ${newId} từ ${t.id || 'việc'}.`);
+      return !this.wtRetry;
+    } catch (err) {
+      console.error('[washi-tasks]', err);
+      new Notice(`Không nhân bản được task: ${err.message}`);
+      return false;
+    } finally {
+      this.wtDuplicating = false;
+    }
+  }
+
   wtOpenSearch() {
     if (this.wtSearch && this.wtSearch.isOpen) { this.wtSearch.close(); }
     const md = new WashiSearchModal(this);
@@ -1484,6 +1536,7 @@ class WashiBoard extends ItemView {
     const menu = new Menu();
     const add = (title, icon, fn) => menu.addItem((i) => i.setTitle(title).setIcon(icon).onClick(fn));
     add('Xem chi tiết', 'panel-top-open', () => this.wtOpenDetail(t));
+    add('Nhân bản task', 'copy', () => this.wtDuplicate(key));
     if (!m.now.includes(key)) add('Làm ngay', 'play', () => this.wtMove(key, from, 'now'));
     if (m.today.includes(key)) add('Bỏ khỏi Hôm nay', 'sun-dim', () => this.wtCommit((mm) => { mm.today = mm.today.filter((k) => k !== key); }, null, `Đã bỏ ${t.id || 'việc'} khỏi Hôm nay.`));
     else if (!m.now.includes(key)) add('Thêm vào Hôm nay', 'sun', () => this.wtMove(key, from, 'today'));

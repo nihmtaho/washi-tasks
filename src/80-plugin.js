@@ -109,6 +109,18 @@ module.exports = class WashiTasks extends Plugin {
         if (view && view.wtOpenNewTask) view.wtOpenNewTask();
       },
     });
+    this.addCommand({
+      id: 'duplicate-task', name: 'Nhân bản task đang chọn', callback: async () => {
+        const view = await this.activate();
+        const ae = document.activeElement;
+        const active = ae && ae.closest ? ae.closest('.wt-card[data-key]') : null;
+        const chosen = active || (view && view.contentEl && view.contentEl.querySelector
+          ? view.contentEl.querySelector('.wt-card.is-selected[data-key]') : null);
+        const key = chosen && chosen.dataset ? chosen.dataset.key : '';
+        if (!view || !key) { new Notice('Chọn một thẻ trước khi nhân bản.'); return; }
+        await view.wtDuplicate(key);
+      },
+    });
     this.addRibbonIcon('inbox', 'Ghi nhanh vào Inbox', () => this.openCapture());
     this.addCommand({ id: 'capture-inbox', name: 'Ghi nhanh vào Inbox (ở bất kỳ đâu)', callback: () => this.openCapture() });
     this.addCommand({
