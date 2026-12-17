@@ -21,6 +21,23 @@ const flush = (j) => j.close();
 const settle = async (n = 300) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
 const wait = (ms = 100) => new Promise((r) => setTimeout(r, ms));
 
+/* Tiện ích cho các case kéo thả thẻ bằng pointer events. */
+const zoneOf = (view, target) => view.contentEl.querySelectorAll('[data-zone]').find((z) => z.dataset.zone === target);
+const cardAt = (view, zone, key) => view.contentEl.querySelectorAll('.wt-card').find((c) => c.parent === zone && c.dataset.key === key);
+function setRect(el, r) {
+  const full = Object.assign({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }, r);
+  full.right = r.right != null ? r.right : full.left + full.width;
+  full.bottom = r.bottom != null ? r.bottom : full.top + full.height;
+  el.getBoundingClientRect = () => full;
+  return el;
+}
+const ptrDown = (el, o = {}) => el.fire('pointerdown', Object.assign(
+  { button: 0, isPrimary: true, pointerId: 1, pointerType: 'mouse', clientX: 0, clientY: 0 }, o));
+const ptrMove = (o = {}) => window.fire('pointermove', Object.assign(
+  { pointerId: 1, clientX: 0, clientY: 0, cancelable: true }, o));
+const ptrUp = (o = {}) => window.fire('pointerup', Object.assign(
+  { pointerId: 1, clientX: 0, clientY: 0 }, o));
+
 async function run(name, fn) {
   const before = R.fail.length;
   try { await fn(); } catch (e) { R.fail.push(`${name}: lỗi ${e.stack.split('\n').slice(0, 3).join(' / ')}`); }
@@ -2332,6 +2349,402 @@ async function run(name, fn) {
     input2.fire('blur');
     await wait(200);
     ok(!view.addingTask && !view.contentEl.querySelector('.wt-newtask'), 'blur của ô hiện tại vẫn đóng ô rỗng');
+  });
+
+  await run('kéo thả: tay nắm kéo trên thẻ và API pointer của mock', async () => {
+    const { view } = await env();
+    const nowCard = zoneOf(view, 'now').querySelector('.wt-card-now');
+    const todayCard = cardAt(view, zoneOf(view, 'today'), 'TASK-002');
+    for (const card of [nowCard, todayCard]) {
+      ok(card.hasClass('has-drag-handle'), 'thẻ có has-drag-handle');
+      const h = card.querySelector('.wt-drag-handle');
+      ok(!!h && h.tagName === 'BUTTON' && h.getAttr('type') === 'button' && h.getAttr('tabindex') === '-1', 'tay nắm là button, tabindex -1');
+      const sr = h && h.querySelector('.wt-sr');
+      ok(!!h && ((h.getAttr('aria-labelledby') && sr && sr.text === 'Kéo để chuyển việc') || h.getAttr('aria-label') === 'Kéo để chuyển việc'), 'tay nắm có nhãn tiếng Việt');
+    }
+    ok(nowCard.querySelector('.wt-now-title').contains(nowCard.querySelector('.wt-drag-handle')), 'tay nắm Làm ngay nằm trong tiêu đề');
+    ok(todayCard.children[0].hasClass('wt-drag-handle'), 'tay nắm thẻ thường là con đầu');
+    const doneRow = view.contentEl.querySelector('.wt-row.is-done');
+    ok(!!doneRow && !doneRow.querySelector('.wt-drag-handle') && !doneRow.hasClass('has-drag-handle'), 'dòng Đã xong không có tay nắm');
+    ok(view.contentEl.querySelectorAll('.wt-card').every((c) => c.getAttr('draggable') == null), 'thẻ không còn draggable="true"');
+
+    const el = createEl('div');
+    el.setPointerCapture(3);
+    ok(el.hasPointerCapture(3), 'mock setPointerCapture ghi nhận');
+    el.releasePointerCapture(3);
+    ok(!el.hasPointerCapture(3), 'mock releasePointerCapture gỡ nhận');
+    ok(document.elementFromPoint() === null, 'document.elementFromPoint mặc định null');
+    let got = 0;
+    const fn = () => { got++; };
+    window.addEventListener('x-test', fn);
+    window.fire('x-test');
+    window.removeEventListener('x-test', fn);
+    window.fire('x-test');
+    eq(got, 1, 'window listener thêm/gỡ đúng');
+  });
+
+  await run('CSS kéo thả: tay nắm, ghost, placeholder, reduced-motion', async () => {
+    const handleRule = (STYLES_SRC.match(/\.wt \.wt-drag-handle\s*\{([^}]*)\}/) || [])[1] || '';
+    ok(/touch-action:\s*none/.test(handleRule), 'tay nắm có touch-action: none');
+    ok(/cursor:\s*grab/.test(handleRule), 'tay nắm có cursor: grab');
+    ok(/\.wt \.wt-card\.has-drag-handle\s*\{[^}]*cursor:\s*grab/.test(STYLES_SRC), 'thẻ has-drag-handle cursor grab');
+    ok(!/\.wt \.wt-card\[draggable='true'\]/.test(STYLES_SRC), 'bỏ rule draggable cũ trên thẻ');
+    const narrowBlocks = STYLES_SRC.match(/@media \(max-width: 600px\)\s*\{([\s\S]*?)\n\}/g) || [];
+    ok(narrowBlocks.some((b) => /\.wt \.wt-drag-handle\s*\{[^}]*min-width:\s*40px[^}]*min-height:\s*40px/.test(b)), 'tay nắm ≥40px ở màn hẹp');
+    const coarse = (STYLES_SRC.match(/@media \(pointer: coarse\)\s*\{([\s\S]*?)\n\}/) || [])[1] || '';
+    ok(/\.wt \.wt-drag-handle\s*\{[^}]*min-width:\s*40px[^}]*min-height:\s*40px/.test(coarse), 'tay nắm ≥40px ở pointer coarse');
+    const ghost = (STYLES_SRC.match(/\.wt \.wt-drag-ghost\s*\{([^}]*)\}/) || [])[1] || '';
+    ok(/position:\s*fixed/.test(ghost) && /pointer-events:\s*none/.test(ghost), 'ghost fixed và pointer-events: none');
+    ok(/transition:[^;]*var\(--wt-dur-fast\)[^;]*var\(--wt-ease-out\)/.test(ghost) && /rotate:\s*var\(--wt-drag-rot\)/.test(ghost), 'ghost transition/rotation dùng token');
+    const ph = (STYLES_SRC.match(/\.wt \.wt-drop-placeholder\s*\{([^}]*)\}/) || [])[1] || '';
+    ok(/outline:\s*[^;]*dashed var\(--wt-copper\)/.test(ph), 'placeholder outline đồng dashed');
+    ok(/transition:[^;]*height var\(--wt-dur-fast\)[^;]*opacity var\(--wt-dur\)[^;]*var\(--wt-ease-out\)/.test(ph), 'placeholder transition dùng token');
+    const blocks = STYLES_SRC.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g) || [];
+    ok(blocks.some((b) => /\.wt \.wt-drag-ghost/.test(b) && /\.wt \.wt-drop-placeholder/.test(b) &&
+      /transition:\s*none/.test(b) && /animation:\s*none/.test(b) && /rotate:\s*none/.test(b)), 'reduced-motion riêng cho ghost/placeholder');
+    ok(/\.wt \.wt-zone\.is-over,\s*\n\.wt \.wt-done\.is-over > summary/.test(STYLES_SRC), 'giữ rule is-over cho zone và Đã xong');
+  });
+
+  await run('kéo chuột đổi làn: ghost, placeholder, .is-over, Journal và hoàn tác', async () => {
+    const { view, j, fs } = await env();
+    const beforeMgr = fs.get(MGR);
+    const beforeFile = fs.get('tasks/items/TASK-002.md');
+    const origHit = document.elementFromPoint;
+    try {
+      const today = zoneOf(view, 'today');
+      const blocked = zoneOf(view, 'blocked');
+      const card = cardAt(view, today, 'TASK-002');
+      setRect(card, { left: 100, top: 100, width: 280, height: 60 });
+      let hitArgs = [];
+      document.elementFromPoint = (x, y) => { hitArgs.push([x, y]); return blocked; };
+      ptrDown(card, { pointerId: 7, clientX: 120, clientY: 110 });
+      ok(!!view.wtDragPending && !view.drag, 'pointerdown chờ qua ngưỡng 6px');
+      ok(!card.hasPointerCapture(7), 'chưa capture trước ngưỡng');
+      ptrMove({ pointerId: 7, clientX: 123, clientY: 112 });
+      ok(!!view.wtDragPending && !view.drag, 'dưới 6px chưa kéo');
+      ptrMove({ pointerId: 7, clientX: 300, clientY: 300 });
+      ok(!!view.drag && view.drag.active, 'vượt 6px kích hoạt kéo');
+      ok(view.wtDragPending === null, 'xóa wtDragPending khi kéo');
+      ok(card.hasClass('is-dragging') && view.contentEl.hasClass('is-dragging'), 'thẻ và bảng có is-dragging');
+      ok(card.hasPointerCapture(7), 'setPointerCapture được gọi');
+      const ghost = view.contentEl.querySelector('.wt-drag-ghost');
+      ok(!!ghost && ghost.getAttr('aria-hidden') === 'true', 'ghost có aria-hidden');
+      ok(!!ghost && ghost.style.width === '280px' && ghost.style.height === '60px', 'ghost theo rect thẻ gốc');
+      ok(!!ghost && /^translate3d\(280px, 290px, 0\)$/.test(ghost.style.transform), `ghost translate3d đúng: ${ghost && ghost.style.transform}`);
+      ok(blocked.hasClass('is-over'), 'zone đích có is-over');
+      const ph = blocked.querySelector('.wt-drop-placeholder');
+      ok(!!ph && ph.parent === blocked, 'placeholder nằm trong làn đích');
+      ok(!!ph && ph.hasClass('is-settled'), 'placeholder settled khi reduced-motion');
+      ok(hitArgs.length > 0 && hitArgs[0][0] === 300 && hitArgs[0][1] === 300, 'hit-test dùng elementFromPoint');
+      ptrUp({ pointerId: 7, clientX: 300, clientY: 300 });
+      await settle();
+      eq(laneOf(view.model, 'TASK-002'), 'blocked', 'TASK-002 sang làn Bị chặn');
+      ok(!view.model.today.includes('TASK-002'), 'gỡ TASK-002 khỏi Hôm nay');
+      ok(/status: Blocked/.test(fs.get('tasks/items/TASK-002.md')), 'file task đổi status Blocked');
+      ok(view.drag === null && view.wtDragPending === null, 'state kéo về null');
+      ok(!view.contentEl.querySelector('.wt-drag-ghost') && !view.contentEl.querySelector('.wt-drop-placeholder') &&
+        !view.contentEl.querySelector('.is-over') && !view.contentEl.querySelector('.is-dragging') &&
+        !view.contentEl.hasClass('is-dragging'), 'dọn sạch ghost/placeholder/is-over/is-dragging');
+      ok(!card.hasPointerCapture(7), 'nhả pointer capture sau thả');
+      flush(j);
+      await j.undo();
+      eq(fs.get(MGR), beforeMgr, 'hoàn tác khôi phục task-manager.md');
+      eq(fs.get('tasks/items/TASK-002.md'), beforeFile, 'hoàn tác khôi phục file task');
+      await view.wtReload();
+      eq(laneOf(view.model, 'TASK-002'), 'todo', 'model trở lại Chờ làm');
+      ok(view.model.today.includes('TASK-002'), 'TASK-002 trở lại Hôm nay');
+      await wait(5);
+    } finally { document.elementFromPoint = origHit; }
+  });
+
+  await run('kéo thả: sắp thứ tự trong cùng một làn theo placeholder', async () => {
+    const { view, j, fs } = await env();
+    const beforeMgr = fs.get(MGR);
+    const origHit = document.elementFromPoint;
+    try {
+      view.model.tasks.set('TASK-010', { key: 'TASK-010', id: 'TASK-010', title: 'Việc A', path: '', urgent: false, due: '', waiting: '' });
+      view.model.tasks.set('TASK-011', { key: 'TASK-011', id: 'TASK-011', title: 'Việc B', path: '', urgent: false, due: '', waiting: '' });
+      view.model.tasks.set('TASK-012', { key: 'TASK-012', id: 'TASK-012', title: 'Việc C', path: '', urgent: false, due: '', waiting: '' });
+      view.model.lanes.todo = ['TASK-010', 'TASK-011', 'TASK-012'];
+      view.wtRender();
+      const zone = zoneOf(view, 'todo');
+      const c010 = cardAt(view, zone, 'TASK-010');
+      const c011 = cardAt(view, zone, 'TASK-011');
+      const c012 = cardAt(view, zone, 'TASK-012');
+      setRect(c010, { left: 0, top: 100, width: 300, height: 40 });
+      setRect(c011, { left: 0, top: 150, width: 300, height: 40 });
+      setRect(c012, { left: 0, top: 200, width: 300, height: 40 });
+      c012.hidden = true;
+      eq(view.wtCards(zone).map((c) => c.dataset.key), ['TASK-010', 'TASK-011'], 'wtCards bỏ qua thẻ [hidden]');
+      document.elementFromPoint = () => c011;
+      ptrDown(c011, { pointerId: 3, clientX: 10, clientY: 160 });
+      ptrMove({ pointerId: 3, clientX: 10, clientY: 110 });
+      eq(view.drag.index, 0, 'chỉ số 0 khi trên thẻ đầu');
+      eq(view.wtCards(zone).map((c) => c.dataset.key), ['TASK-010'], 'wtCards bỏ qua thẻ đang kéo');
+      const ph = zone.querySelector('.wt-drop-placeholder');
+      const kids = Array.from(zone.children);
+      ok(!!ph && kids.indexOf(ph) < kids.indexOf(c010), 'placeholder đứng trước thẻ đầu');
+      ptrMove({ pointerId: 3, clientX: 10, clientY: 130 });
+      eq(view.drag.index, 1, 'chỉ số 1 khi dưới thẻ đầu');
+      const kids2 = Array.from(zone.children);
+      ok(!!ph && kids2.indexOf(ph) === kids2.indexOf(c010) + 1, 'placeholder di chuyển sau thẻ đầu');
+      ptrMove({ pointerId: 3, clientX: 10, clientY: 110 });
+      ptrUp({ pointerId: 3, clientX: 10, clientY: 110 });
+      await settle();
+      eq(view.model.lanes.todo, ['TASK-011', 'TASK-010', 'TASK-012'], 'đổi thứ tự trong làn');
+      flush(j);
+      await j.undo();
+      eq(fs.get(MGR), beforeMgr, 'hoàn tác khôi phục task-manager.md');
+      await view.wtReload();
+      eq(view.model.lanes.todo, ['TASK-002'], 'model làn Chờ làm trở lại');
+      await wait(5);
+    } finally { document.elementFromPoint = origHit; }
+  });
+
+  await run('kéo thả: thả vào Làm ngay, Đã xong và giới hạn Hôm nay 3', async () => {
+    {
+      const { view, fs } = await env();
+      const origHit = document.elementFromPoint;
+      try {
+        const today = zoneOf(view, 'today');
+        const now = zoneOf(view, 'now');
+        const card = cardAt(view, today, 'TASK-002');
+        setRect(card, { left: 100, top: 100, width: 280, height: 60 });
+        document.elementFromPoint = () => now;
+        ptrDown(card, { pointerId: 4, clientX: 120, clientY: 110 });
+        ptrMove({ pointerId: 4, clientX: 300, clientY: 300 });
+        ok(now.hasClass('is-over'), 'Làm ngay có is-over');
+        ok(!view.contentEl.querySelector('.wt-drop-placeholder'), 'không chèn placeholder vào Làm ngay');
+        ptrUp({ pointerId: 4, clientX: 300, clientY: 300 });
+        await settle();
+        eq(view.model.now, ['TASK-002'], 'TASK-002 vào Làm ngay');
+        ok(view.model.today.includes('TASK-001'), 'việc cũ TASK-001 xuống Hôm nay');
+        ok(/status: Doing/.test(fs.get('tasks/items/TASK-002.md')), 'TASK-002 đổi status Doing');
+        await wait(5);
+      } finally { document.elementFromPoint = origHit; }
+    }
+    {
+      const { view, fs, j } = await env();
+      const origHit = document.elementFromPoint;
+      try {
+        const today = zoneOf(view, 'today');
+        const done = zoneOf(view, 'done');
+        const card = cardAt(view, today, 'TASK-002');
+        setRect(card, { left: 100, top: 100, width: 280, height: 60 });
+        document.elementFromPoint = () => done;
+        let completed = 0;
+        const origComplete = view.wtComplete.bind(view);
+        view.wtComplete = (...a) => { completed++; return origComplete(...a); };
+        ptrDown(card, { pointerId: 5, clientX: 120, clientY: 110 });
+        ptrMove({ pointerId: 5, clientX: 300, clientY: 300 });
+        ok(done.hasClass('is-over'), 'Đã xong có is-over');
+        ok(!view.contentEl.querySelector('.wt-drop-placeholder'), 'không chèn placeholder vào Đã xong');
+        ptrUp({ pointerId: 5, clientX: 300, clientY: 300 });
+        await settle();
+        eq(completed, 1, 'thả vào Đã xong gọi wtComplete');
+        ok(view.model.done.some((d) => d.id === 'TASK-002'), 'TASK-002 vào Đã xong');
+        ok(!view.model.tasks.has('TASK-002'), 'TASK-002 rời bảng');
+        ok(!fs.has('tasks/items/TASK-002.md') && fs.has('tasks/items/archived/TASK-002.md'), 'file TASK-002 vào lưu trữ');
+        flush(j);
+        await j.undo();
+        ok(fs.has('tasks/items/TASK-002.md'), 'hoàn tác đưa file về chỗ cũ');
+        await wait(5);
+      } finally { document.elementFromPoint = origHit; }
+    }
+    {
+      const { view } = await env();
+      const origHit = document.elementFromPoint;
+      try {
+        view.model.tasks.set('TASK-020', { key: 'TASK-020', id: 'TASK-020', title: 'Việc 1', path: '', urgent: false, due: '', waiting: '' });
+        view.model.tasks.set('TASK-021', { key: 'TASK-021', id: 'TASK-021', title: 'Việc 2', path: '', urgent: false, due: '', waiting: '' });
+        view.model.tasks.set('TASK-022', { key: 'TASK-022', id: 'TASK-022', title: 'Việc 3', path: '', urgent: false, due: '', waiting: '' });
+        view.model.tasks.set('TASK-023', { key: 'TASK-023', id: 'TASK-023', title: 'Việc 4', path: '', urgent: false, due: '', waiting: '' });
+        view.model.today = ['TASK-020', 'TASK-021', 'TASK-022'];
+        view.model.lanes.todo = ['TASK-023'];
+        view.wtRender();
+        const zone = zoneOf(view, 'todo');
+        const card = cardAt(view, zone, 'TASK-023');
+        const today = zoneOf(view, 'today');
+        setRect(card, { left: 100, top: 100, width: 280, height: 60 });
+        document.elementFromPoint = () => today;
+        ptrDown(card, { pointerId: 8, clientX: 120, clientY: 110 });
+        ptrMove({ pointerId: 8, clientX: 300, clientY: 300 });
+        ptrUp({ pointerId: 8, clientX: 300, clientY: 300 });
+        await settle();
+        eq(view.model.today, ['TASK-020', 'TASK-021', 'TASK-022'], 'Hôm nay vẫn tối đa 3');
+        ok(!view.model.today.includes('TASK-023'), 'không thêm việc thứ 4 vào Hôm nay');
+        await wait(5);
+      } finally { document.elementFromPoint = origHit; }
+    }
+  });
+
+  await run('kéo thả: pointercancel, Escape, lostpointercapture, blur hủy và dọn sạch', async () => {
+    const { view, fs } = await env();
+    const beforeMgr = fs.get(MGR);
+    const origHit = document.elementFromPoint;
+    try {
+      const start = () => {
+        const today = zoneOf(view, 'today');
+        const blocked = zoneOf(view, 'blocked');
+        const card = cardAt(view, today, 'TASK-002');
+        setRect(card, { left: 100, top: 100, width: 280, height: 60 });
+        document.elementFromPoint = () => blocked;
+        ptrDown(card, { pointerId: 9, clientX: 120, clientY: 110 });
+        ptrMove({ pointerId: 9, clientX: 320, clientY: 320 });
+        ok(!!view.drag && view.drag.active && view.wtDragPending === null, 'kéo đang active');
+        return card;
+      };
+      const checkClean = (label) => {
+        ok(view.drag === null && view.wtDragPending === null, `${label}: state về null`);
+        ok(!view.contentEl.querySelector('.wt-drag-ghost') && !view.contentEl.querySelector('.wt-drop-placeholder') &&
+          !view.contentEl.querySelector('.is-over') && !view.contentEl.querySelector('.is-dragging') &&
+          !view.contentEl.hasClass('is-dragging'), `${label}: UI sạch`);
+        ok(fs.get(MGR) === beforeMgr && view.model.today.includes('TASK-002'), `${label}: dữ liệu không đổi`);
+      };
+      start();
+      window.fire('pointercancel', { pointerId: 9 });
+      checkClean('pointercancel');
+      await wait(5);
+      start();
+      window.fire('keydown', { key: 'Escape' });
+      checkClean('Escape');
+      await wait(5);
+      const card3 = start();
+      card3.fire('lostpointercapture', { pointerId: 9 });
+      checkClean('lostpointercapture');
+      await wait(5);
+      start();
+      window.fire('blur', {});
+      checkClean('blur');
+      await wait(5);
+
+      const card4 = cardAt(view, zoneOf(view, 'today'), 'TASK-002');
+      ptrDown(card4, { pointerId: 11, clientX: 120, clientY: 110 });
+      ok(!!view.wtDragPending && !view.drag, 'chờ trước ngưỡng');
+      window.fire('keydown', { key: 'Escape' });
+      ok(view.wtDragPending === null && view.drag === null, 'Esc hủy cả trạng thái chờ');
+      ok(fs.get(MGR) === beforeMgr, 'không đổi dữ liệu sau chuỗi hủy');
+    } finally { document.elementFromPoint = origHit; }
+  });
+
+  await run('kéo thả: control không bắt đầu kéo và click control vẫn chạy', async () => {
+    const { view } = await env();
+    const card = () => cardAt(view, zoneOf(view, 'today'), 'TASK-002');
+    for (const sel of ['.wt-check', '.wt-lane-move', '.wt-more', '.wt-id', '.wt-title']) {
+      const ctl = card().querySelector(sel);
+      ok(!!ctl, `có control ${sel}`);
+      ptrDown(card(), { target: ctl, pointerId: 1, clientX: 10, clientY: 10 });
+      ok(view.wtDragPending === null && view.drag === null, `${sel} không bắt đầu kéo`);
+    }
+    card().querySelector('.wt-title').click();
+    const input = card().querySelector('.wt-inline');
+    ok(!!input && input.tagName === 'INPUT', 'click .wt-title mở ô sửa inline');
+    ptrDown(card(), { target: input, pointerId: 1, clientX: 10, clientY: 10 });
+    ok(view.wtDragPending === null && view.drag === null, 'input inline không bắt đầu kéo');
+    ptrDown(card(), { pointerId: 1, clientX: 10, clientY: 10 });
+    ok(view.wtDragPending === null && view.drag === null, 'thẻ đang sửa inline không bắt đầu kéo');
+    view.wtRender();
+
+    const beforeMenu = Menu.last;
+    card().querySelector('.wt-more').click();
+    ok(Menu.last !== beforeMenu, 'click .wt-more vẫn mở menu');
+    card().querySelector('.wt-id').click();
+    ok(!!view.detail && view.detail.isOpen, 'click .wt-id vẫn mở chi tiết');
+    if (view.detail) view.detail.close();
+    view.wtRender();
+    let completed = 0;
+    const origComplete = view.wtComplete;
+    view.wtComplete = () => { completed++; };
+    card().querySelector('.wt-check').click();
+    eq(completed, 1, 'click .wt-check vẫn chạy');
+    view.wtComplete = origComplete;
+    view.wtRender();
+    card().querySelector('.wt-lane-move').click();
+    await settle();
+    eq(laneOf(view.model, 'TASK-002'), 'blocked', 'click .wt-lane-move vẫn đổi làn');
+  });
+
+  await run('kéo thả: chặn đúng một click kế tiếp sau kéo thật', async () => {
+    const { view } = await env();
+    const origHit = document.elementFromPoint;
+    try {
+      const today = zoneOf(view, 'today');
+      const blocked = zoneOf(view, 'blocked');
+      const card = cardAt(view, today, 'TASK-002');
+      setRect(card, { left: 100, top: 100, width: 280, height: 60 });
+      document.elementFromPoint = () => blocked;
+      ptrDown(card, { pointerId: 6, clientX: 120, clientY: 110 });
+      ptrMove({ pointerId: 6, clientX: 320, clientY: 320 });
+      ok(view.wtSuppressClick === true, 'bật cờ chặn click khi kéo');
+      ptrUp({ pointerId: 6, clientX: 320, clientY: 320 });
+      await settle();
+      ok(view.wtSuppressClick === true, 'cờ chặn còn sau pointerup');
+      const ev1 = window.fire('click', {});
+      ok(ev1.defaultPrevented === true, 'click kế tiếp bị chặn');
+      ok(view.wtSuppressClick === false, 'chỉ chặn một click');
+      const ev2 = window.fire('click', {});
+      ok(!ev2.defaultPrevented, 'click sau nữa không bị chặn');
+      await wait(5);
+      ok(view.wtClickBlocker === null, 'gỡ listener chặn click sau tick');
+      const nowCard = zoneOf(view, 'now').querySelector('.wt-card-now');
+      nowCard.querySelector('.wt-lane-move').click();
+      await settle();
+      ok(!view.model.now.includes('TASK-001') && laneOf(view.model, 'TASK-001') === 'todo', 'click control thường không bị nuốt');
+    } finally { document.elementFromPoint = origHit; }
+  });
+
+  await run('kéo thả: cảm ứng chỉ từ tay nắm, kéo được ở window.innerWidth=390', async () => {
+    const { view, fs } = await env();
+    const origHit = document.elementFromPoint;
+    const origWidth = window.innerWidth;
+    try {
+      window.innerWidth = 390;
+      const today = zoneOf(view, 'today');
+      const blocked = zoneOf(view, 'blocked');
+      const card = cardAt(view, today, 'TASK-002');
+      setRect(card, { left: 100, top: 100, width: 280, height: 60 });
+      document.elementFromPoint = () => blocked;
+      ptrDown(card, { pointerId: 20, pointerType: 'touch', clientX: 120, clientY: 110 });
+      ok(view.wtDragPending === null && view.drag === null, 'cảm ứng thân thẻ không bắt đầu kéo');
+      ptrMove({ pointerId: 20, clientX: 400, clientY: 400 });
+      ok(view.drag === null, 'cảm ứng thân thẻ không kích hoạt dù di chuyển');
+      const handle = card.querySelector('.wt-drag-handle');
+      ptrDown(card, { target: handle, pointerId: 21, pointerType: 'touch', clientX: 120, clientY: 110 });
+      ok(!!view.wtDragPending && !view.drag, 'cảm ứng tay nắm bắt đầu chờ');
+      ptrMove({ pointerId: 21, clientX: 400, clientY: 400 });
+      ok(!!view.drag && view.drag.active, 'cảm ứng tay nắm kéo được ở 390px');
+      ok(blocked.hasClass('is-over'), 'zone đích is-over ở màn hẹp');
+      ptrUp({ pointerId: 21, clientX: 400, clientY: 400 });
+      await settle();
+      eq(laneOf(view.model, 'TASK-002'), 'blocked', 'đổi làn ở window.innerWidth=390');
+      ok(/status: Blocked/.test(fs.get('tasks/items/TASK-002.md')), 'status file task đổi theo');
+      await wait(5);
+    } finally {
+      document.elementFromPoint = origHit;
+      window.innerWidth = origWidth;
+    }
+  });
+
+  await run('kéo thả: hit-test fallback theo rect khi elementFromPoint trả null', async () => {
+    const { view } = await env();
+    const origHit = document.elementFromPoint;
+    try {
+      document.elementFromPoint = () => null;
+      const today = zoneOf(view, 'today');
+      const blocked = zoneOf(view, 'blocked');
+      const card = cardAt(view, today, 'TASK-002');
+      setRect(card, { left: 100, top: 100, width: 280, height: 60 });
+      setRect(blocked, { left: 400, top: 400, width: 200, height: 100 });
+      ptrDown(card, { pointerId: 30, clientX: 120, clientY: 110 });
+      ptrMove({ pointerId: 30, clientX: 500, clientY: 450 });
+      ok(!!view.drag && view.drag.zoneEl === blocked && blocked.hasClass('is-over'), 'fallback quét rect tìm đúng zone');
+      ok(!!blocked.querySelector('.wt-drop-placeholder'), 'fallback đặt placeholder trong làn');
+      ptrUp({ pointerId: 30, clientX: 900, clientY: 900 });
+      await settle();
+      eq(laneOf(view.model, 'TASK-002'), 'todo', 'thả ngoài zone không đổi làn');
+      ok(view.drag === null && view.wtDragPending === null, 'thả ngoài zone dọn state');
+      await wait(5);
+    } finally { document.elementFromPoint = origHit; }
   });
 
   console.log(`\n${R.pass} kiểm tra đạt, ${R.fail.length} lỗi`);

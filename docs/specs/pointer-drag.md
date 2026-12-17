@@ -44,11 +44,11 @@ Theo `src/50-board.js` quanh `wtMove`/`wtDrawCard` và `src/60-ui.js`: UI qua `c
 - Rủi ro: placeholder chiếm chỗ có thể làm `wtDropIndex` nhảy nếu tính lại rect liên tục — tính index trên `wtCards` đã loại thẻ đang kéo/hidden/placeholder và chỉ cập nhật khi đổi vị trí; pointer capture/`lostpointercapture` có thể khác nhau giữa Chromium và mock — mọi lời gọi capture phải bọc `try/catch`; chặn click sau kéo phải chỉ ăn đúng click kế tiếp, không nuốt click control thường.
 
 ## Acceptance criteria
-- [ ] Chuột/bút kéo từ thân thẻ (trừ control và đang sửa inline) sau ngưỡng 6px; cảm ứng chỉ bắt đầu từ `.wt-drag-handle`; kéo đổi làn được ở mọi bề rộng, kể cả `window.innerWidth = 390`.
-- [ ] Ghost `.wt-drag-ghost` có `aria-hidden="true"`, `pointer-events:none`, `translate3d(x,y,0)` và kích thước theo rect thẻ gốc; nguồn có `.is-dragging`, `contentEl` có `.is-dragging`.
-- [ ] Zone đích có `.is-over`; `today` và 3 làn backlog chèn `.wt-drop-placeholder` đúng vị trí theo `wtDropIndex`; `now`/`done` chỉ outline, không chèn placeholder.
-- [ ] Thả giữ nguyên ngữ nghĩa `wtMove`: now/today/3 làn backlog/done, giới hạn Hôm nay 3, đồng bộ status, Journal/undo, lọc Backlog; thả `done` đi qua `wtComplete`.
-- [ ] `pointercancel`, `Escape`, `lostpointercapture`, `window blur` hủy kéo, không đổi dữ liệu, dọn ghost/placeholder/`.is-over`/`.is-dragging`; `this.drag` và `this.wtDragPending` về `null`.
-- [ ] `pointerdown` trên `.wt-check`, `.wt-lane-move`, `.wt-more`, `.wt-id`, `.wt-title`, input/textarea không bắt đầu kéo; click các control vẫn chạy; click kế tiếp sau kéo thật bị chặn.
-- [ ] `prefers-reduced-motion` tắt transition/rotation/animation của ghost/placeholder ở CSS và JS, nhưng kéo thả vẫn đúng vị trí.
-- [ ] Kéo bước trong `src/60-ui.js` không đổi; các case Alt+↑/↓, nút chuyển làn, lọc Backlog, `content-visibility` vẫn xanh; suite in `0 lỗi`; `check-docs.sh` sạch.
+- [x] Chuột/bút kéo từ thân thẻ (trừ control và đang sửa inline) sau ngưỡng 6px; cảm ứng chỉ bắt đầu từ `.wt-drag-handle`; kéo đổi làn được ở mọi bề rộng, kể cả `window.innerWidth = 390`.
+- [x] Ghost `.wt-drag-ghost` có `aria-hidden="true"`, `pointer-events:none`, `translate3d(x,y,0)` và kích thước theo rect thẻ gốc; nguồn có `.is-dragging`, `contentEl` có `.is-dragging`.
+- [x] Zone đích có `.is-over`; `today` và 3 làn backlog chèn `.wt-drop-placeholder` đúng vị trí theo `wtDropIndex`; `now`/`done` chỉ outline, không chèn placeholder.
+- [x] Thả giữ nguyên ngữ nghĩa `wtMove`: now/today/3 làn backlog/done, giới hạn Hôm nay 3, đồng bộ status, Journal/undo, lọc Backlog; thả `done` đi qua `wtComplete`.
+- [x] `pointercancel`, `Escape`, `lostpointercapture`, `window blur` hủy kéo, không đổi dữ liệu, dọn ghost/placeholder/`.is-over`/`.is-dragging`; `this.drag` và `this.wtDragPending` về `null`.
+- [x] `pointerdown` trên `.wt-check`, `.wt-lane-move`, `.wt-more`, `.wt-id`, `.wt-title`, input/textarea không bắt đầu kéo; click các control vẫn chạy; click kế tiếp sau kéo thật bị chặn.
+- [x] `prefers-reduced-motion` tắt transition/rotation/animation của ghost/placeholder ở CSS và JS, nhưng kéo thả vẫn đúng vị trí.
+- [x] Kéo bước trong `src/60-ui.js` không đổi; các case Alt+↑/↓, nút chuyển làn, lọc Backlog, `content-visibility` vẫn xanh; suite in `0 lỗi`; `check-docs.sh` sạch.

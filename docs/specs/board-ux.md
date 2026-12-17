@@ -31,7 +31,7 @@ Theo `src/50-board.js` và `src/70-modal.js`: thành viên mới trên lớp Obs
 - `bash scripts/check-docs.sh` trên các tài liệu đã sửa — không FAIL.
 
 ## Out of scope
-- Kéo thả cảm ứng và hoạt cảnh kéo thả do [spec riêng](pointer-drag.md) xử lý; bản này chỉ giữ nút chuyển làn làm phương án dự phòng.
+- Kéo thả thẻ bằng chuột/cảm ứng và hoạt cảnh kéo thả (ghost, placeholder, reduced-motion) do [spec riêng](pointer-drag.md) xử lý; nút *Chuyển làn* vẫn giữ làm phương án dự phòng cho bàn phím và người không kéo được.
 - Không thêm i18n, không đổi trạng thái `Todo | Doing | Blocked | Done`, không thêm dependency.
 - Rủi ro: mock Obsidian không có layout thật; CSS mobile kiểm bằng rule và thuộc tính, còn hiển thị thật cần mở Obsidian.
 

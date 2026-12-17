@@ -7,12 +7,13 @@ updated: 2026-12-17
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-17: `722 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 266 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-17: `849 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 275 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
 - `src/20-markdown.js` — đọc/ghi `task-manager.md`, các bước, callout, trường nhiều dòng; dễ vỡ nhất khi đổi heading, thụt dòng hoặc định dạng callout.
-- `src/50-board.js` (+ `51-board-util.js`, `52-day.js`, `76-eod.js`) — view chính, model, kéo thả, phím tắt, bước nhỏ nhất, kết thúc ngày, thanh trạng thái hẹn giờ; dễ vỡ khi thứ tự sự kiện DOM hoặc đồng bộ status thay đổi.
+- `src/50-board.js` (+ `51-board-util.js`, `52-day.js`, `76-eod.js`) — view chính, model, phím tắt, bước nhỏ nhất, kết thúc ngày, thanh trạng thái hẹn giờ; dễ vỡ khi thứ tự sự kiện DOM hoặc đồng bộ status thay đổi.
+- `src/61-drag.js` — kéo thả thẻ bằng pointer events: tay nắm `.wt-drag-handle`, ghost, placeholder, hit-test, hủy kéo và chặn click kế tiếp; dễ vỡ khi thứ tự sự kiện pointer hoặc dọn trạng thái `.is-over`/`.is-dragging`.
 - `src/70-modal.js`–`75-newtask.js` — hộp chi tiết task, callout và list field, tag/type/domain gập trong "Chi tiết khác", hộp sửa lớn, hộp thêm task mới; dễ vỡ khi thân callout bị viết lại.
 - `src/35-journal.js`, `src/37-history.js`, `src/36-backup.js` — hoàn tác/lịch sử/redo và sao lưu, trình duyệt sao lưu trước khi ghi; dễ vỡ nếu thiếu `snap` hoặc gộp thao tác sai.
 - `src/80-plugin.js`, `src/38-starter.js` — vòng đời plugin, cài đặt, lệnh, khởi tạo vault, chuyển file; dễ vỡ khi đường dẫn hoặc cài đặt đổi.
@@ -47,8 +48,8 @@ updated: 2026-12-17
 | Cache tìm kiếm toàn cục theo mtime | done | | [spec](specs/search-cache-guard.md) · [plan](plans/2026-12-16_search-cache-guard.md) · [task](tasks/search-cache-guard.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Subset font base64 trong CSS | bỏ | | [ADR](adr/0002-khong-subset-font-literata.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Vẽ bảng theo làn, `content-visibility`, giới hạn thẻ | done | | [spec](specs/card-visibility.md) · [plan](plans/2026-12-16_card-visibility.md) · [task](tasks/card-visibility.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
-| Kéo thả pointer events cho chuột + cảm ứng | in progress | | [spec](specs/pointer-drag.md) · [plan](plans/2026-12-17_pointer-drag.md) · [task](tasks/pointer-drag.md) |
-| Hoạt cảnh kéo thả: ghost, placeholder, reduced-motion | in progress | | [spec](specs/pointer-drag.md) · [plan](plans/2026-12-17_pointer-drag.md) · [task](tasks/pointer-drag.md) |
+| Kéo thả pointer events cho chuột + cảm ứng | done | | [spec](specs/pointer-drag.md) · [plan](plans/2026-12-17_pointer-drag.md) · [task](tasks/pointer-drag.md) |
+| Hoạt cảnh kéo thả: ghost, placeholder, reduced-motion | done | | [spec](specs/pointer-drag.md) · [plan](plans/2026-12-17_pointer-drag.md) · [task](tasks/pointer-drag.md) |
 | Nhân bản task có callout và các bước | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Lọc toàn bảng theo tag/type/domain | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Chọn nhiều thẻ và thao tác nhóm | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
@@ -72,6 +73,5 @@ updated: 2026-12-17
 - Lọc Backlog là trạng thái tạm trên view (không ghi cài đặt hay markdown); thẻ không khớp chỉ bị ẩn bằng thuộc tính `hidden`, từ khoá giữ trong phiên xem.
 
 ## Next
-1. Ý 1–8 đã xử lý (ý 7 bỏ bằng ADR; ý 8 thu nhỏ còn `content-visibility`) — làm ý 9 (kéo thả pointer events cho chuột + cảm ứng) theo [lộ trình](plans/2026-12-16_roadmap-2026.md); glm-5.3 viết spec/plan/task, subagent `deepseek-v4.1-flash#max` thực thi code.
-2. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
-3. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
+1. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
+2. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
