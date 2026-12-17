@@ -71,6 +71,7 @@ updated: 2026-12-17
 - Quy ước tiền tố `wt` áp dụng cho mọi thành viên mới trên lớp Obsidian; việc đổi tên các thuộc tính cũ của `WashiBoard` được tách thành task riêng để giữ diff nhỏ và test xanh.
 - Bỏ giao diện của fusen, brainstorming, Domains & nguồn, Sức trong ngày và Xong khi nổi bật không xoá dữ liệu cũ: parser/serializer vẫn đọc và ghi lại nguyên vẹn các phần đó trong vault.
 - Lọc toàn bảng theo text/tag/type/domain và thu gọn làn Backlog (12 thẻ/làn + `Hiện thêm`/`Thu gọn`) là trạng thái tạm trên view (`wtBacklogQuery`/`wtFilter*`/`wtLaneExpanded`), không ghi cài đặt hay markdown; thẻ không khớp hoặc bị thu gọn chỉ bị ẩn bằng thuộc tính `hidden`, DOM vẫn giữ đủ thẻ và state giữ trong phiên xem.
+- Phân vai model cho subagent từ phiên sau: `opencode-go/deepseek-v4.1-flash` với `#max` viết spec/plan/task; cùng model với `#high` làm coding, debugger, sửa lỗi và test; `opencode-go/hy4-flash` với effort mặc định (`none`) làm việc nhẹ như research. Phiên cha điều phối, review và giữ commit; không tự đổi sang model khác nếu model không khả dụng.
 
 ## Next
 1. Tuần sau làm tiếp ý 13–15 của lộ trình: chọn nhiều thẻ + thao tác nhóm, tổng quan tuần SVG không dependency, chế độ xem tuần 7 cột kéo thẻ gán `due:` (mỗi ý một nhánh spec → plan → task → TDD; xem [lộ trình](plans/2026-12-16_roadmap-2026.md)).
