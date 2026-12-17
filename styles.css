@@ -119,7 +119,7 @@
 }
 .wt .wt-card-now { position: relative; }
 .wt .wt-now-title { margin-bottom: .7rem; font-size: 2rem; font-weight: 500; line-height: 1.22; letter-spacing: -.01em; }
-.wt .wt-now-title .wt-id { display: block; width: max-content; margin-bottom: .2rem; font-size: .85rem; letter-spacing: 0; }
+.wt .wt-now-title .wt-id { display: inline-block; width: max-content; vertical-align: middle; margin-bottom: .1rem; margin-right: .35rem; font-size: .85rem; letter-spacing: 0; }
 .wt .wt-next { margin-bottom: .45rem; font-size: 1.0625rem; }
 .wt .wt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.25rem; }
 
@@ -409,7 +409,7 @@
 .wt .wt-drag-handle:hover { color: var(--wt-ink); background: var(--wt-copper-pale); }
 .wt .wt-drag-handle:active { cursor: grabbing; }
 .wt .wt-drag-handle svg { width: 1rem; height: 1rem; }
-.wt .wt-card-now .wt-now-title .wt-drag-handle { margin-right: .4rem; }
+.wt .wt-card-now .wt-now-title .wt-drag-handle { vertical-align: middle; margin-right: .3rem; }
 .wt .wt-row.has-drag-handle { grid-template-columns: auto 1.4rem minmax(0, 1fr) auto; }
 .wt .wt-card.is-dragging { opacity: .35; }
 .wt.is-dragging .wt-zone,

@@ -16,7 +16,7 @@ Sau mỗi task, `python3 build.py --test && node tests/.bundle.js` phải in `..
       Touches: `src/20-markdown.js`, `src/50-board.js`, `tests/cases.js`
       Detail: [T1](../plans/2026-12-17_duplicate-task.md#task-1)
 - [x] **T2 — Lối vào footer, menu và lệnh duplicate-task**
-      Done means: footer `TaskModal` có nút icon `copy` aria-label `Nhân bản task` (`.wt-d-duplicate`) hoạt động, menu `⋯` có mục `Nhân bản task` hoạt động, lệnh `duplicate-task` tên `Nhân bản task đang chọn` nhân bản thẻ đang focus; không có thẻ thì Notice `Chọn một thẻ trước khi nhân bản.` và không tạo file; khi `wtPersist` lỗi còn `wtRetry`, bấm *Thử lại* chỉ ghi bảng và gọi nhân bản lần nữa không tạo file trùng; các nút/lệnh cũ giữ nguyên; suite in `0 lỗi`.
+      Done means: footer `TaskModal` có nút icon `copy` aria-label `Nhân bản task` (`.wt-d-duplicate`) hoạt động, menu `⋯` có mục `Nhân bản task` hoạt động, lệnh `duplicate-task` tên `Nhân bản task đang chọn` nhân bản thẻ đang focus; không có thẻ thì Notice `Chọn một thẻ trước khi nhân bản.` và không tạo file; khi `wtPersist` lỗi còn `wtRetry`, bấm *Thử lại* chỉ ghi bảng, không tạo file trùng và vẫn giữ `created` để một `undo()` xoá file mới; gọi nhân bản lần nữa không tạo file trùng; các nút/lệnh cũ giữ nguyên; suite in `0 lỗi`.
       Touches: `src/70-modal.js`, `src/50-board.js`, `src/80-plugin.js`, `tests/cases.js`
       Depends on: T1
       Detail: [T2](../plans/2026-12-17_duplicate-task.md#task-2)

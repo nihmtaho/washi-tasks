@@ -203,7 +203,10 @@ wtMixin(WashiBoard, {
     let index = null;
     if (zoneEl) {
       target = zoneEl.dataset.zone;
-      if (target !== 'now' && target !== 'done') index = this.wtDropIndex(zoneEl, y);
+      if (target !== 'now' && target !== 'done') {
+        const visibleIndex = this.wtDropIndex(zoneEl, y);
+        index = this.wtDragModelIndex(zoneEl, target, visibleIndex, d.key);
+      }
     }
     const { key, from } = d;
     this.wtDragCleanup();
@@ -271,6 +274,33 @@ wtMixin(WashiBoard, {
       return y < r.top + h / 2;
     });
     return i < 0 ? cards.length : i;
+  },
+
+  /* Quy đổi chỉ số hiển thị (bỏ thẻ đang kéo/thẻ ẩn) thành chỉ số trong mảng model,
+   * sau khi loại key giống `put` của wtMove, để thẻ ẩn không làm lệch vị trí thả. */
+  wtDragModelIndex(zoneEl, target, visibleIndex, key) {
+    if (!this.model) return visibleIndex;
+    const arr = target === 'today' ? this.model.today : (this.model.lanes && this.model.lanes[target]);
+    if (!Array.isArray(arr)) return visibleIndex;
+    const full = arr.filter((k) => k !== key);
+    if (!full.length) return 0;
+    const cards = this.wtCards(zoneEl);
+    if (!cards.length) return full.length;
+    const at = Math.max(0, Math.min(Number(visibleIndex) || 0, cards.length));
+    if (at >= cards.length) {
+      const last = cards[cards.length - 1];
+      const i = last && last.dataset ? full.indexOf(last.dataset.key) : -1;
+      return i >= 0 ? i + 1 : full.length;
+    }
+    const before = cards[at];
+    const i = before && before.dataset ? full.indexOf(before.dataset.key) : -1;
+    if (i >= 0) return i;
+    for (let j = at - 1; j >= 0; j--) {
+      const k = cards[j] && cards[j].dataset ? cards[j].dataset.key : null;
+      const found = k ? full.indexOf(k) : -1;
+      if (found >= 0) return found + 1;
+    }
+    return Math.min(at, full.length);
   },
 
   wtDropPlaceholder(zoneEl, index) {

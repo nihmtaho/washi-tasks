@@ -30,6 +30,7 @@ Dashboard task cho vault Obsidian. Dữ liệu nằm trong `tasks/task-manager.m
 | `src/76-eod.js` | kết thúc ngày (không đếm ngược) |
 | `src/77-drift.js` | hộp xử lý lệch trạng thái bảng/file |
 | `src/78-search.js` | tìm kiếm toàn cục |
+| `src/79-due.js` | danh sách task trễ hạn và hạn hôm nay |
 | `src/80-plugin.js` | cài đặt, lệnh, plugin |
 
 `main.js` được ghép từ `src/`. Đừng sửa thẳng `main.js`.
@@ -49,7 +50,7 @@ Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa t�
 
 ## Lọc nhanh trong Backlog
 
-Thanh lọc đầu mục Backlog gồm ô tìm theo tên/mã task và 3 select **tag**, **loại**, **domain**, kèm nút **Xoá lọc** và dòng tổng kết. Bộ lọc áp cho toàn bảng (Làm ngay, Hôm nay và 3 làn Backlog) theo kiểu AND, không phân biệt dấu/hoa thường; tag/type/domain lấy từ metadata các task đang hoạt động. Khi có từ khoá text, các mục Inbox không khớp cũng bị ẩn; lọc tag/type/domain không ảnh hưởng Inbox, còn mục Đã xong giữ nguyên. Dòng tổng kết báo `Đang lọc: x/y việc` hoặc `Không có việc nào khớp bộ lọc.`; số đếm tiêu đề/làn cập nhật theo kết quả. Esc xoá từ khoá, `Xoá lọc` đặt lại cả 4 điều khiển; state còn khi bảng vẽ lại trong phiên và không ghi vào file hay cài đặt.
+Thanh lọc đầu mục Backlog gồm ô tìm theo tên/mã task và 3 select **tag**, **loại**, **domain**, kèm nút **Xoá lọc** và dòng tổng kết. Bộ lọc áp cho toàn bảng (Làm ngay, Hôm nay và 3 làn Backlog) theo kiểu AND, không phân biệt dấu/hoa thường; tag/type/domain lấy từ metadata các task đang hoạt động. Khi có từ khoá text, các mục Inbox có chữ tiêu đề (`.wt-title`) không khớp cũng bị ẩn, không tính chữ trên nút `thành task`/`xoá`; lọc tag/type/domain không ảnh hưởng Inbox, còn mục Đã xong giữ nguyên. Dòng tổng kết báo `Đang lọc: x/y việc` hoặc `Không có việc nào khớp bộ lọc.`; số đếm tiêu đề/làn cập nhật theo kết quả. Esc xoá từ khoá, `Xoá lọc` đặt lại cả 4 điều khiển; state còn khi bảng vẽ lại trong phiên và không ghi vào file hay cài đặt.
 
 Khi không lọc, mỗi làn Backlog chỉ hiện tối đa 12 thẻ đầu để bảng gọn; làn dài có nút **Hiện thêm N việc** và đổi thành **Thu gọn** khi mở (số đếm làn hiện `12/tổng` khi thu gọn). Khi đang lọc, giới hạn 12 được bỏ để thấy mọi thẻ khớp kể cả thẻ sâu trong làn; xoá lọc trở về thu gọn trừ làn bạn đã mở. `j`/`k` và kéo thả bỏ qua thẻ đang bị ẩn.
 
@@ -57,7 +58,7 @@ Khi không lọc, mỗi làn Backlog chỉ hiện tối đa 12 thẻ đầu đ�
 
 - **Chuột/bút**: kéo từ thân thẻ (trừ nút, liên kết, `.wt-title`, `.wt-id`, ô nhập inline và các control khác) sau ngưỡng 6px. Ghost `.wt-drag-ghost` nổi theo con trỏ, làn đích sáng `.is-over`; với *Hôm nay* và 3 làn backlog, placeholder `.wt-drop-placeholder` hiện đúng vị trí sắp thả. *Làm ngay* và *Đã xong* chỉ outline.
 - **Cảm ứng**: chỉ bắt đầu kéo từ tay nắm `.wt-drag-handle` trên thẻ để không cướp cuộn trang; kéo đổi làn được ở mọi bề rộng, kể cả 390px. Nút *Chuyển làn* vẫn giữ làm phương án dự phòng.
-- **Ngữ nghĩa thả**: giữ nguyên `wtMove` — thả vào *Làm ngay* đẩy việc cũ xuống *Hôm nay* nếu còn chỗ, *Hôm nay* tối đa 3 việc, 3 làn backlog xếp theo vị trí placeholder, thả vào *Đã xong* đi qua `wtComplete` (lưu trữ nếu bật), đồng bộ status và hoàn tác được bằng Journal.
+- **Ngữ nghĩa thả**: giữ nguyên `wtMove` — thả vào *Làm ngay* đẩy việc cũ xuống *Hôm nay* nếu còn chỗ, *Hôm nay* tối đa 3 việc, 3 làn backlog xếp theo vị trí placeholder (chỉ số thả được quy đổi theo mảng model nên thẻ đang ẩn không làm lệch thứ tự), thả vào *Đã xong* đi qua `wtComplete` (lưu trữ nếu bật), đồng bộ status và hoàn tác được bằng Journal.
 - **Hủy và chặn click**: `pointercancel`, `Escape`, `lostpointercapture` hoặc mất focus cửa sổ hủy kéo, không đổi dữ liệu và dọn sạch ghost/placeholder/`.is-over`/`.is-dragging`. Click kế tiếp ngay sau một lần kéo thật bị chặn một lần; click các control thường vẫn chạy. `prefers-reduced-motion` tắt transition/xoay/animation của ghost/placeholder.
 - Kéo thả các bước trong thẻ và hộp chi tiết vẫn dùng HTML5 như cũ.
 
