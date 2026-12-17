@@ -439,6 +439,7 @@ class TaskModal extends Modal {
       const ur = wtIconBtn(f, 'flame', t.urgent ? 'Bỏ gấp' : 'Đánh dấu gấp', 'wt-d-urgent' + (t.urgent ? ' is-on' : ''),
         () => this.wtRun(() => v.wtEdit(k, { urgent: !t.urgent })), 'alert-triangle');
       ur.setAttr('aria-pressed', String(!!t.urgent));
+      wtIconBtn(f, 'copy', 'Nhân bản task', 'wt-d-duplicate', () => this.wtRun(() => v.wtDuplicate(k)));
     } else if (this.wtRef.done) {
       wtIconBtn(f, 'rotate-ccw', 'Mở lại task', 'wt-ibtn-primary', () => this.wtReopen());
     }

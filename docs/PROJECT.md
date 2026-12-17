@@ -7,7 +7,7 @@ updated: 2026-12-17
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-17: `849 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 275 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-17: `912 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 278 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
@@ -50,7 +50,7 @@ updated: 2026-12-17
 | Vẽ bảng theo làn, `content-visibility`, giới hạn thẻ | done | | [spec](specs/card-visibility.md) · [plan](plans/2026-12-16_card-visibility.md) · [task](tasks/card-visibility.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Kéo thả pointer events cho chuột + cảm ứng | done | | [spec](specs/pointer-drag.md) · [plan](plans/2026-12-17_pointer-drag.md) · [task](tasks/pointer-drag.md) |
 | Hoạt cảnh kéo thả: ghost, placeholder, reduced-motion | done | | [spec](specs/pointer-drag.md) · [plan](plans/2026-12-17_pointer-drag.md) · [task](tasks/pointer-drag.md) |
-| Nhân bản task có callout và các bước | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Nhân bản task có callout và các bước | done | | [spec](specs/duplicate-task.md) · [plan](plans/2026-12-17_duplicate-task.md) · [task](tasks/duplicate-task.md) |
 | Lọc toàn bảng theo tag/type/domain | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Chọn nhiều thẻ và thao tác nhóm | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Tổng quan tuần từ nhật ký, SVG không dependency | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |

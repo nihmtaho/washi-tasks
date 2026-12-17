@@ -403,6 +403,25 @@ function repeatCopy(text, oldId, newId, due) {
   return applyLogEntry(out, `↻ Lặp lại từ ${oldId || 'việc trước'}`);
 }
 
+/* Bản sao task nguyên văn: chỉ đổi id/status/created trong frontmatter (nếu có), bỏ done, thay mã trong H1. */
+function duplicateTaskCopy(text, oldId, newId) {
+  let lines = String(text || '').split('\n');
+  if (lines[0] === '---') {
+    const end = lines.indexOf('---', 1);
+    if (end > 0) {
+      const fm = lines.slice(1, end)
+        .filter((l) => !/^done:/.test(l))
+        .map((l) => l
+          .replace(/^id:.*$/, `id: ${newId}`)
+          .replace(/^status:.*$/, 'status: Todo')
+          .replace(/^created:.*$/, `created: ${today()}`));
+      lines = ['---', ...fm, ...lines.slice(end)];
+    }
+  }
+  if (oldId) lines = lines.map((l) => (/^#\s/.test(l) ? l.split(oldId).join(newId) : l));
+  return lines.join('\n');
+}
+
 /* Dòng trong done-log.md: "- [x] [TASK-001 – Tên](đường-dẫn) · 2026-12-11" */
 function parseDoneLog(text) {
   const out = [];
