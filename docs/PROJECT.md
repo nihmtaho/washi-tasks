@@ -35,6 +35,7 @@ updated: 2026-12-17
 | Ngày mới (tự đưa "Mai làm đầu tiên" vào Làm ngay nếu trống), Kết thúc ngày, `daily-log.md` và `done-log.md` | done | | [CHANGELOG](../CHANGELOG.md) |
 | Ghi nhanh vào Inbox từ mọi nơi, gồm cả đoạn đang chọn | done | | [CHANGELOG](../CHANGELOG.md) |
 | Phát hành theo tag: `bump.py`, `build.py --release`, CI và GitHub Release | done | | [RELEASE.md](RELEASE.md) · [CHANGELOG](../CHANGELOG.md) |
+| Hỗ trợ phát hành prerelease (`x.y.z-beta`, GitHub prerelease, BRAT) | in progress | | [spec](specs/prerelease.md) · [plan](plans/2026-12-17_prerelease.md) · [task](tasks/prerelease.md) |
 | Tinh gọn cho người ADHD: bỏ fusen/brainstorming/nguồn/sức trong ngày/đếm ngược, gập metadata, báo hết giờ, ngày mới tự chọn việc | done | | [spec](specs/adhd-simplify.md) · [task](tasks/adhd-simplify.md) |
 | Lọc/tìm nhanh trong Backlog theo tên hoặc mã task | done | | [spec](specs/backlog-filter.md) · [task](tasks/backlog-filter.md) |
 | Cải thiện trải nghiệm bảng task (lỗi ghi/thử lại, gom drift, bàn phím, tải/rỗng, mobile) | done | | [spec](specs/board-ux.md) · [plan](plans/2026-12-15_board-ux.md) · [task](tasks/board-ux.md) |
