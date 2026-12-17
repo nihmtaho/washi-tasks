@@ -1,4 +1,31 @@
 /* ================= view ================= */
+const BACKLOG_LIMIT = 12;
+
+function wtNormDomain(v) {
+  let s = fv(v);
+  if (!s) return '';
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) s = s.slice(1, -1).trim();
+  if (s.startsWith('[[') && s.endsWith(']]')) s = s.slice(2, -2);
+  const bar = s.indexOf('|');
+  if (bar >= 0) s = s.slice(0, bar);
+  s = s.trim();
+  return s ? normalizePath(s).trim() : '';
+}
+
+function wtUniqSorted(values) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of values) {
+    const v = String(raw == null ? '' : raw).trim();
+    if (!v) continue;
+    const k = foldVi(v);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(v);
+  }
+  return out.sort((a, b) => foldVi(a).localeCompare(foldVi(b)) || a.localeCompare(b));
+}
+
 class WashiBoard extends ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -33,6 +60,10 @@ class WashiBoard extends ItemView {
     this.addingTask = false;
     this.doneOpen = false;
     this.wtBacklogQuery = '';
+    this.wtFilterTag = '';
+    this.wtFilterType = '';
+    this.wtFilterDomain = '';
+    this.wtLaneExpanded = new Set();
   }
 
   getViewType() { return VIEW_TYPE; }
@@ -158,7 +189,15 @@ class WashiBoard extends ItemView {
         entry = {
           sig,
           text,
-          info: { steps: stepSection(text.split('\n')).items, parent: fm.parent ? String(fm.parent).trim().toUpperCase() : '', tags: parseTags(fm.tags), repeat: fm.repeat ? String(fm.repeat).trim() : '', raw: text },
+          info: {
+            steps: stepSection(text.split('\n')).items,
+            parent: fm.parent ? String(fm.parent).trim().toUpperCase() : '',
+            tags: parseTags(fm.tags),
+            type: String(fm.type == null ? '' : fm.type).trim(),
+            domain: wtNormDomain(fm.domain),
+            repeat: fm.repeat ? String(fm.repeat).trim() : '',
+            raw: text,
+          },
         };
         cache.set(f.path, entry);
       }
@@ -1348,15 +1387,55 @@ class WashiBoard extends ItemView {
     for (const k of m.today) this.wtDrawCard(zone, k, 'today');
   }
 
+  wtFilterOptions() {
+    const active = this.model ? this.model.tasks : null;
+    const tags = [];
+    const types = [];
+    const domains = [];
+    for (const [key, inf] of this.info.entries()) {
+      if (active && !active.has(key)) continue;
+      if (!inf) continue;
+      for (const tag of inf.tags || []) {
+        const v = String(tag == null ? '' : tag).replace(/^#+/, '').trim();
+        if (v) tags.push(v);
+      }
+      const type = String(inf.type == null ? '' : inf.type).trim();
+      if (type) types.push(type);
+      const domain = wtNormDomain(inf.domain);
+      if (domain) domains.push(domain);
+    }
+    return { tags: wtUniqSorted(tags), types: wtUniqSorted(types), domains: wtUniqSorted(domains) };
+  }
+
+  wtFilterSelect(bar, cls, label, values, current, aria) {
+    const sel = bar.createEl('select', { cls: `wt-input ${cls}`, attr: { 'aria-label': aria } });
+    const cur = String(current == null ? '' : current);
+    const opts = values.slice();
+    if (cur && !opts.includes(cur)) opts.push(cur);
+    sel.createEl('option', { value: '', text: label });
+    for (const v of opts) sel.createEl('option', { value: v, text: v });
+    sel.value = cur;
+    for (const o of sel.children) if (o.tag === 'option' && o.value === cur) o.selected = true;
+    return sel;
+  }
+
   wtDrawBacklog(page) {
     const m = this.model;
     const sec = page.createEl('section', { cls: 'wt-backlog' });
     const total = LANES.reduce((n, l) => n + m.lanes[l.key].length, 0);
     this.wtHeading(sec, { mark: '帳', text: 'Backlog', count: String(total), region: true });
-    const filter = sec.createEl('input', {
+    const bar = sec.createDiv({ cls: 'wt-filter-bar' });
+    const filter = bar.createEl('input', {
       type: 'search', cls: 'wt-input wt-backlog-filter', value: this.wtBacklogQuery,
       attr: { placeholder: 'Lọc nhanh trong Backlog…', 'aria-label': 'Lọc nhanh trong Backlog', autocomplete: 'off', spellcheck: 'false' },
     });
+    const opts = this.wtFilterOptions();
+    const tagSel = this.wtFilterSelect(bar, 'wt-filter-tag', 'Mọi tag', opts.tags, this.wtFilterTag, 'Lọc theo tag');
+    const typeSel = this.wtFilterSelect(bar, 'wt-filter-type', 'Mọi loại', opts.types, this.wtFilterType, 'Lọc theo loại');
+    const domSel = this.wtFilterSelect(bar, 'wt-filter-domain', 'Mọi domain', opts.domains, this.wtFilterDomain, 'Lọc theo domain');
+    const clear = bar.createEl('button', { cls: 'wt-chip wt-filter-clear', text: 'Xoá lọc', attr: { type: 'button' } });
+    const summary = bar.createDiv({ cls: 'wt-filter-summary', attr: { 'aria-live': 'polite' } });
+    summary.hidden = true;
     filter.addEventListener('input', () => { this.wtBacklogQuery = filter.value; this.wtFilterBacklog(sec); });
     filter.addEventListener('keydown', (e) => {
       if (e.isComposing) return;
@@ -1368,6 +1447,20 @@ class WashiBoard extends ItemView {
         this.wtFilterBacklog(sec);
       }
     });
+    tagSel.addEventListener('change', () => { this.wtFilterTag = tagSel.value; this.wtFilterBacklog(sec); });
+    typeSel.addEventListener('change', () => { this.wtFilterType = typeSel.value; this.wtFilterBacklog(sec); });
+    domSel.addEventListener('change', () => { this.wtFilterDomain = domSel.value; this.wtFilterBacklog(sec); });
+    clear.onclick = () => {
+      this.wtBacklogQuery = '';
+      this.wtFilterTag = '';
+      this.wtFilterType = '';
+      this.wtFilterDomain = '';
+      filter.value = '';
+      tagSel.value = '';
+      typeSel.value = '';
+      domSel.value = '';
+      this.wtFilterBacklog(sec);
+    };
     const lanes = sec.createDiv({ cls: 'wt-lanes' });
     for (const l of LANES) {
       const col = lanes.createDiv({ cls: `wt-lane is-${l.key}` });
@@ -1379,39 +1472,106 @@ class WashiBoard extends ItemView {
       this.wtDropZone(ul, l.key);
       ul.createEl('li', { cls: 'wt-empty wt-placeholder wt-lane-empty' });
       for (const k of m.lanes[l.key]) this.wtDrawCard(ul, k, l.key);
+      if (m.lanes[l.key].length > BACKLOG_LIMIT) {
+        const moreLi = ul.createEl('li', { cls: 'wt-lane-more-li' });
+        const more = moreLi.createEl('button', {
+          cls: 'wt-lane-more', text: '', attr: { type: 'button', 'aria-expanded': 'false' },
+        });
+        more.onclick = () => {
+          if (this.wtLaneExpanded.has(l.key)) this.wtLaneExpanded.delete(l.key);
+          else this.wtLaneExpanded.add(l.key);
+          this.wtFilterBacklog(sec);
+        };
+      }
       if (l.key === 'todo') this.wtDrawAdd(col);
     }
     this.wtFilterBacklog(sec);
   }
 
   wtFilterBacklog(sec) {
-    const q = foldVi(this.wtBacklogQuery.trim());
+    const q = foldVi(String(this.wtBacklogQuery || '').trim());
+    const tag = foldVi(String(this.wtFilterTag || '').trim().replace(/^#+/, ''));
+    const type = foldVi(String(this.wtFilterType || '').trim());
+    const domain = foldVi(wtNormDomain(this.wtFilterDomain));
+    const active = !!(q || tag || type || domain);
+    const hitOf = (key) => {
+      const t = this.model && this.model.tasks.get(key);
+      if (!t) return false;
+      if (q && !foldVi(`${t.id || ''} ${t.title || ''}`).includes(q)) return false;
+      const inf = this.info.get(key) || {};
+      if (tag) {
+        const tags = (inf.tags || []).map((x) => foldVi(String(x == null ? '' : x).replace(/^#+/, '')));
+        if (!tags.includes(tag)) return false;
+      }
+      if (type && foldVi(String(inf.type == null ? '' : inf.type).trim()) !== type) return false;
+      if (domain && foldVi(wtNormDomain(inf.domain)) !== domain) return false;
+      return true;
+    };
     let total = 0;
     let matched = 0;
+    for (const card of this.contentEl.querySelectorAll('.wt-card[data-key]')) {
+      total++;
+      const hit = active ? hitOf(card.dataset.key) : true;
+      if (hit) matched++;
+      card.hidden = !hit;
+    }
+    const summary = sec.querySelector('.wt-filter-summary');
+    if (summary) {
+      summary.hidden = !active;
+      summary.setText(active ? (matched ? `Đang lọc: ${matched}/${total} việc` : 'Không có việc nào khớp bộ lọc.') : '');
+    }
+    for (const item of this.contentEl.querySelectorAll('.wt-inbox-item')) {
+      if (!q) { item.hidden = false; continue; }
+      const txt = typeof item.textAll === 'function' ? item.textAll() : (item.textContent || '');
+      item.hidden = !foldVi(txt).includes(q);
+    }
+    let backlogTotal = 0;
+    let backlogMatched = 0;
     for (const col of sec.querySelectorAll('.wt-lane')) {
       const cards = col.querySelectorAll('.wt-card');
+      const expanded = this.wtLaneExpanded.has(col.dataset.lane);
       let shown = 0;
-      for (const card of cards) {
-        total++;
-        const t = this.model.tasks.get(card.dataset.key);
-        const hit = !q || (!!t && foldVi(`${t.id || ''} ${t.title || ''}`).includes(q));
-        card.hidden = !hit;
-        if (hit) shown++;
+      let laneMatched = 0;
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        if (active) {
+          const hit = hitOf(card.dataset.key);
+          card.hidden = !hit;
+          if (hit) { shown++; laneMatched++; }
+        } else {
+          card.hidden = !expanded && i >= BACKLOG_LIMIT;
+          if (!card.hidden) shown++;
+          laneMatched++;
+        }
       }
-      matched += shown;
+      backlogTotal += cards.length;
+      backlogMatched += laneMatched;
       const count = col.querySelector('.wt-count');
-      if (count) count.setText(q && cards.length ? `${shown}/${cards.length}` : String(cards.length));
+      if (count) {
+        if (active) count.setText(cards.length ? `${shown}/${cards.length}` : String(cards.length));
+        else if (cards.length > BACKLOG_LIMIT && !expanded) count.setText(`${BACKLOG_LIMIT}/${cards.length}`);
+        else count.setText(String(cards.length));
+      }
+      const more = col.querySelector('.wt-lane-more');
+      if (more) {
+        const showMore = !active && cards.length > BACKLOG_LIMIT;
+        more.hidden = !showMore;
+        if (showMore) {
+          more.setText(expanded ? 'Thu gọn' : `Hiện thêm ${cards.length - BACKLOG_LIMIT} việc`);
+          more.setAttr('aria-expanded', String(expanded));
+        }
+      }
       const empty = col.querySelector('.wt-lane-empty');
       if (empty) {
         empty.hidden = shown > 0;
         const hint = col.dataset.lane === 'doing' ? 'Kéo việc đang dở dang vào đây.'
           : col.dataset.lane === 'todo' ? 'Kéo việc chờ tới lượt vào đây.'
             : 'Không có gì bị chặn.';
-        empty.setText(q && cards.length ? 'Không có việc khớp.' : (cards.length ? '' : hint));
+        empty.setText(active && cards.length ? 'Không có việc khớp.' : (cards.length ? '' : hint));
       }
     }
     const head = sec.querySelector('.wt-gh .wt-count');
-    if (head) head.setText(q ? `${matched}/${total}` : String(total));
+    if (head) head.setText(active ? `${backlogMatched}/${backlogTotal}` : String(backlogTotal));
   }
 
   wtDrawAdd(col) {

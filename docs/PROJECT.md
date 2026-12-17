@@ -7,7 +7,7 @@ updated: 2026-12-17
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-17: `912 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 278 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-17: `997 kiểm tra đạt, 0 lỗi`, `main.js` khoảng 285 KB. Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
@@ -51,7 +51,7 @@ updated: 2026-12-17
 | Kéo thả pointer events cho chuột + cảm ứng | done | | [spec](specs/pointer-drag.md) · [plan](plans/2026-12-17_pointer-drag.md) · [task](tasks/pointer-drag.md) |
 | Hoạt cảnh kéo thả: ghost, placeholder, reduced-motion | done | | [spec](specs/pointer-drag.md) · [plan](plans/2026-12-17_pointer-drag.md) · [task](tasks/pointer-drag.md) |
 | Nhân bản task có callout và các bước | done | | [spec](specs/duplicate-task.md) · [plan](plans/2026-12-17_duplicate-task.md) · [task](tasks/duplicate-task.md) |
-| Lọc toàn bảng theo tag/type/domain | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
+| Lọc toàn bảng theo tag/type/domain; bộ lọc Backlog (tag/type/domain + Xoá lọc) và thu gọn 12 thẻ/làn + Hiện thêm | done | | [spec](specs/board-filter.md) · [plan](plans/2026-12-17_board-filter.md) · [task](tasks/board-filter.md) · [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Chọn nhiều thẻ và thao tác nhóm | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Tổng quan tuần từ nhật ký, SVG không dependency | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Chế độ xem tuần, kéo thẻ gán hạn | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
@@ -70,8 +70,9 @@ updated: 2026-12-17
 - `main` chỉ nhận PR với CI xanh và lịch sử thẳng; `dev` là nhánh làm việc hằng ngày, ruleset nằm trong `.github/rulesets/`; quy trình đầy đủ ở [GIT.md](GIT.md).
 - Quy ước tiền tố `wt` áp dụng cho mọi thành viên mới trên lớp Obsidian; việc đổi tên các thuộc tính cũ của `WashiBoard` được tách thành task riêng để giữ diff nhỏ và test xanh.
 - Bỏ giao diện của fusen, brainstorming, Domains & nguồn, Sức trong ngày và Xong khi nổi bật không xoá dữ liệu cũ: parser/serializer vẫn đọc và ghi lại nguyên vẹn các phần đó trong vault.
-- Lọc Backlog là trạng thái tạm trên view (không ghi cài đặt hay markdown); thẻ không khớp chỉ bị ẩn bằng thuộc tính `hidden`, từ khoá giữ trong phiên xem.
+- Lọc toàn bảng theo text/tag/type/domain và thu gọn làn Backlog (12 thẻ/làn + `Hiện thêm`/`Thu gọn`) là trạng thái tạm trên view (`wtBacklogQuery`/`wtFilter*`/`wtLaneExpanded`), không ghi cài đặt hay markdown; thẻ không khớp hoặc bị thu gọn chỉ bị ẩn bằng thuộc tính `hidden`, DOM vẫn giữ đủ thẻ và state giữ trong phiên xem.
 
 ## Next
-1. Đổi tên thuộc tính `WashiBoard` (`model`, `file`, `plugin`, `s`, `j`, …) sang tiền tố `wt` theo quy ước; viết spec/task riêng trước khi sửa vì diff lớn.
-2. Thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI để state file không lệch mà không ai biết.
+1. Tuần sau làm tiếp ý 13–15 của lộ trình: chọn nhiều thẻ + thao tác nhóm, tổng quan tuần SVG không dependency, chế độ xem tuần 7 cột kéo thẻ gán `due:` (mỗi ý một nhánh spec → plan → task → TDD; xem [lộ trình](plans/2026-12-16_roadmap-2026.md)).
+2. Kiểm tra bằng mắt trên Obsidian thật (vault dev) các mục vừa xong: nút *xem* danh sách trễ hạn, hộp thoại *Thêm task mới* và giữ vị trí cuộn, kéo thả pointer + hoạt cảnh, nhân bản task, bộ lọc toàn bảng và thu gọn Backlog; sửa lỗi phát sinh trước khi phát hành.
+3. Sau khi kiểm tra thật đạt: đưa `dev` lên `main` qua PR, phát hành 0.21.0 (bump + changelog + tag) và thêm `bash scripts/check-docs.sh docs/PROJECT.md` vào CI; đổi tên thuộc tính `WashiBoard` sang tiền tố `wt` để tuần sau khi có spec riêng.
