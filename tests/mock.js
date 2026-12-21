@@ -163,7 +163,7 @@ class ItemView {
   registerDomEvent(el, t, fn) { el.addEventListener(t, fn); }
 }
 class Plugin {
-  constructor(app) { this.app = app; this.data = null; this.cmds = {}; this.manifest = { version: '0.21.0-beta' }; }
+  constructor(app) { this.app = app; this.data = null; this.cmds = {}; this.manifest = { version: '0.21.1-beta' }; }
   async loadData() { return this.data; }
   async saveData(d) { this.data = JSON.parse(JSON.stringify(d)); }
   registerView() {} addRibbonIcon() {} addSettingTab() {}

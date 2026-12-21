@@ -8,6 +8,18 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 <!-- Chưa có thay đổi. -->
 
+## [0.21.1-beta] - 2026-12-21
+
+Thay đổi sau bản 0.21.0-beta.
+
+### Changed
+- Hộp chi tiết task: tag và task cha chuyển ngay dưới tiêu đề, lặp lại chuyển ngay dưới thanh trạng thái, loại + domain chuyển vào thanh hành động dưới cùng (sau nút *Nhân bản task*), và **Xong khi** đứng trước **Các bước**; bỏ mục *Chi tiết khác* gập sẵn, giữ nguyên mọi thao tác sửa.
+- Danh sách task dài ở 3 làn Backlog, Inbox và Đã xong có `max-height` + cuộn dọc bên trong; nút *Hiện thêm*/*Thu gọn* vẫn nằm ngoài vùng cuộn của làn.
+- Hoạt cảnh kéo thả dễ đoán hơn: placeholder tại vị trí sắp thả hiển thị tên thẻ đang kéo và cao bằng thẻ gốc; các thẻ lân cận trượt mượt bằng FLIP khi placeholder đổi chỗ; thẻ vừa thả có phản hồi hạ cánh nhẹ; `prefers-reduced-motion` tắt các hoạt cảnh này nhưng vẫn thả đúng vị trí.
+
+### Fixed
+- Hộp chi tiết task không vẽ lại khi file và trạng thái không đổi, bỏ qua lần đọc cũ về muộn và chỉ dựng markdown mục *Nội dung khác* khi mở ra.
+
 ## [0.21.0-beta] - 2026-12-17
 
 Thay đổi kể từ 0.20.0.
@@ -177,7 +189,8 @@ Tinh gọn Washi Tasks cho người ADHD và thêm lọc nhanh trong Backlog.
 
 - Bảng đọc / ghi `task-manager.md`, kéo thả giữa Làm ngay, Hôm nay, các làn và Đã xong; sửa tại chỗ; Inbox; tạo task từ mẫu; checklist các bước; lưu trữ task đã xong; hộp chi tiết task; giao diện washi sáng / mực đêm tối.
 
-[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.21.0-beta...HEAD
+[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.21.1-beta...HEAD
+[0.21.1-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.21.0-beta...0.21.1-beta
 [0.21.0-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...0.21.0-beta
 [0.20.0]: https://github.com/nihmtaho/washi-tasks/compare/0.19.0...0.20.0
 [0.19.0]: https://github.com/nihmtaho/washi-tasks/compare/0.18.1...0.19.0

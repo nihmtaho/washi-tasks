@@ -1,20 +1,20 @@
 ---
 title: Washi Tasks
-updated: 2026-12-17
+updated: 2026-12-21
 ---
 # Washi Tasks là plugin Obsidian biến file markdown trong vault thành bảng task hằng ngày cho một người dùng.
 
 ## Run & verify
 - Cài để dùng thật: `python3 build.py --install "<vault>/.obsidian/plugins/washi-tasks"` (hoặc đặt `WASHI_PLUGIN_DIR`), rồi bật plugin trong Obsidian và mở bảng bằng icon con dấu hoặc lệnh *Mở bảng task hôm nay*.
 - Test: `python3 build.py --test && node tests/.bundle.js`.
-- Đã chạy 2026-12-17: `1033 kiểm tra đạt, 0 lỗi`, `main.js` 288 KB (302.317 byte). Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
+- Đã chạy 2026-12-21: `1074 kiểm tra đạt, 0 lỗi`, `main.js` 292 KB (306.767 byte). Máy macOS này không có `python` trên PATH nên dùng `python3`; CI dùng `python` trên Ubuntu.
 - Kiểm tra tài liệu: `bash scripts/check-docs.sh docs/PROJECT.md`.
 
 ## Module map
 - `src/20-markdown.js` — đọc/ghi `task-manager.md`, các bước, callout, trường nhiều dòng; dễ vỡ nhất khi đổi heading, thụt dòng hoặc định dạng callout.
 - `src/50-board.js` (+ `51-board-util.js`, `52-day.js`, `76-eod.js`) — view chính, model, phím tắt, bước nhỏ nhất, kết thúc ngày, thanh trạng thái hẹn giờ; dễ vỡ khi thứ tự sự kiện DOM hoặc đồng bộ status thay đổi.
-- `src/61-drag.js` — kéo thả thẻ bằng pointer events: tay nắm `.wt-drag-handle`, ghost, placeholder, hit-test, hủy kéo và chặn click kế tiếp; dễ vỡ khi thứ tự sự kiện pointer hoặc dọn trạng thái `.is-over`/`.is-dragging`.
-- `src/70-modal.js`–`75-newtask.js` — hộp chi tiết task, callout và list field, tag/type/domain gập trong "Chi tiết khác", hộp sửa lớn, hộp thêm task mới; dễ vỡ khi thân callout bị viết lại.
+- `src/61-drag.js` — kéo thả thẻ bằng pointer events: tay nắm `.wt-drag-handle`, ghost, placeholder có tên thẻ + chiều cao thẻ gốc, FLIP thẻ lân cận, hạ cánh, hit-test, hủy kéo và chặn click kế tiếp; dễ vỡ khi thứ tự sự kiện pointer hoặc dọn trạng thái `.is-over`/`.is-dragging`.
+- `src/70-modal.js`–`75-newtask.js` — hộp chi tiết task với tag/task cha dưới tiêu đề, lặp lại dưới trạng thái, loại/domain ở footer, Xong khi trước Các bước; callout và list field, hộp sửa lớn, hộp thêm task mới; dễ vỡ khi thứ tự section/footer hoặc thân callout bị viết lại.
 - `src/35-journal.js`, `src/37-history.js`, `src/36-backup.js` — hoàn tác/lịch sử/redo và sao lưu, trình duyệt sao lưu trước khi ghi; dễ vỡ nếu thiếu `snap` hoặc gộp thao tác sai.
 - `src/80-plugin.js`, `src/38-starter.js` — vòng đời plugin, cài đặt, lệnh, khởi tạo vault, chuyển file; dễ vỡ khi đường dẫn hoặc cài đặt đổi.
 - `src/40-suggest.js`, `src/45-daily.js`, `src/60-ui.js`, `src/77-drift.js`, `src/78-search.js`, `src/79-due.js` — gợi ý link/@tên có debounce/cache, trạng thái/tag/domain, helper UI dùng chung, hộp xử lý drift, tìm kiếm toàn cục và danh sách task trễ hạn/hạn hôm nay.
@@ -58,6 +58,7 @@ updated: 2026-12-17
 | Chế độ xem tuần, kéo thẻ gán hạn | idea | | [lộ trình](plans/2026-12-16_roadmap-2026.md) |
 | Nút "xem" ở đầu trang mở danh sách task trễ hạn và hạn hôm nay | done | | [spec](specs/due-list.md) · [plan](plans/2026-12-17_due-list.md) · [task](tasks/due-list.md) |
 | Hộp thoại thêm task mới, nút/lệnh/phím `a` và giữ vị trí cuộn khi thêm inline | done | | [spec](specs/task-dialog.md) · [plan](plans/2026-12-17_task-dialog.md) · [task](tasks/task-dialog.md) |
+| Sắp xếp hộp chi tiết task, giới hạn chiều cao danh sách và hoạt cảnh kéo thả rõ vị trí | done | | [spec](specs/dialog-board-polish.md) · [plan](plans/2026-12-21_dialog-board-polish.md) · [task](tasks/dialog-board-polish.md) |
 
 ## Decisions
 - Markdown trong vault là nguồn dữ liệu duy nhất; không có database, để Obsidian Sync/iCloud/git tiếp tục là cách đồng bộ.

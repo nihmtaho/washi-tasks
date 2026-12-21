@@ -1,15 +1,17 @@
 ---
 title: Tinh gọn Washi Tasks cho người ADHD
-updated: 2026-12-15
+updated: 2026-12-21
 ---
 # Tinh gọn Washi Tasks cho người ADHD
+
+> Cập nhật 2026-12-21: bố cục "Chi tiết khác" đã được thay bằng tag/task cha dưới tiêu đề, lặp lại dưới trạng thái, loại/domain ở footer và Xong khi trước Các bước theo [dialog-board-polish](dialog-board-polish.md); các hành vi còn lại của spec này giữ nguyên.
 
 ## Problem
 Bảng hằng ngày đang có hơn 12 khối và nhiều lối ghi chú/trạng thái chồng nhau, khiến người ADHD phải quyết định trước khi bắt tay làm. Cần cắt bề mặt trước, rồi chỉ thêm hai chi tiết giúp bớt mù thời gian và bớt quyết định buổi sáng.
 
 ## Use cases
 1. Người dùng mở bảng: thấy Làm ngay, Hôm nay, Inbox, Backlog, nút Kết thúc ngày; Review tuần nằm trong mục gập; không còn fusen, brainstorming, Domains & nguồn, Sức trong ngày, hint/footer.
-2. Mở chi tiết task: thấy tiêu đề, trạng thái, hạn, Các bước, callout và Nhật ký; loại/domain/task cha/tag/lặp lại/Xong khi nằm trong mục gập "Chi tiết khác"; thẻ ngoài bảng chỉ còn gấp, hạn và tiến độ bước.
+2. Mở chi tiết task: thấy tiêu đề, tag/task cha ngay dưới tiêu đề, trạng thái, lặp lại, Xong khi, Các bước, callout và Nhật ký; loại/domain nằm trong footer; thẻ ngoài bảng chỉ còn gấp, hạn và tiến độ bước.
 3. Hết hẹn giờ khi đang ở app/tab khác: nhận thông báo hệ thống; trong lúc chạy, thanh trạng thái hiện thời gian còn lại.
 4. Sáng hôm sau bấm Bắt đầu ngày: việc "Mai làm đầu tiên" tự vào Làm ngay nếu ô đó trống và việc còn được giữ trong Hôm nay.
 
@@ -33,7 +35,7 @@ Bảng hằng ngày đang có hơn 12 khối và nhiều lối ghi chú/trạng 
 ## Acceptance criteria
 - [x] Không còn UI/cài đặt/lệnh/nút/phím `s` của fusen, brainstorming, Domains & nguồn, Sức trong ngày, focusLog, hint/footer trên bảng.
 - [x] Bảng chính còn Làm ngay, Hôm nay, Inbox, Backlog và nút Kết thúc ngày; Review tuần là `<details>` đóng sẵn; EOD chỉ còn trong hộp Kết thúc ngày, không đếm ngược.
-- [x] Chi tiết task gập metadata và Xong khi trong "Chi tiết khác"; thẻ không còn tag/lặp lại/chờ.
+- [x] Chi tiết task gọn metadata và Xong khi (bố cục hiện tại theo [dialog-board-polish](dialog-board-polish.md)); thẻ không còn tag/lặp lại/chờ.
 - [x] Hết giờ có thông báo hệ thống khi có `Notification` cho phép và thanh trạng thái cập nhật `mm:ss` mỗi giây khi đang chạy.
 - [x] Bắt đầu ngày mới đưa "Mai làm đầu tiên" vào Làm ngay khi Làm ngay trống và việc còn trong Hôm nay.
 - [x] Suite in `0 lỗi`; roundtrip và dữ liệu cũ của tính năng đã bỏ giữ nguyên.

@@ -20,7 +20,7 @@ Dashboard task cho vault Obsidian. Dữ liệu nằm trong `tasks/task-manager.m
 | `src/51-board-util.js` | helper giữ focus/cuộn, chữ ký info của bảng |
 | `src/52-day.js` | bước nhỏ nhất, mở hộp kết thúc ngày |
 | `src/60-ui.js` | nút icon, kéo thả các bước, tooltip |
-| `src/61-drag.js` | kéo thả thẻ bằng pointer events: tay nắm, ghost, placeholder, hit-test, hủy kéo |
+| `src/61-drag.js` | kéo thả thẻ bằng pointer events: tay nắm, ghost, placeholder có tên thẻ + FLIP, hit-test, hạ cánh, hủy kéo |
 | `src/70-modal.js` | hộp chi tiết task (khung chính) |
 | `src/71-modal-side.js` | panel phải: Liên kết + Nhật ký |
 | `src/72-modal-fields.js` | callout, Chi tiết / Liên kết dạng danh sách |
@@ -52,19 +52,19 @@ Quy ước: mọi thuộc tính và hàm tự đặt trong lớp kế thừa t�
 
 Thanh lọc đầu mục Backlog gồm ô tìm theo tên/mã task và 3 select **tag**, **loại**, **domain**, kèm nút **Xoá lọc** và dòng tổng kết. Bộ lọc áp cho toàn bảng (Làm ngay, Hôm nay và 3 làn Backlog) theo kiểu AND, không phân biệt dấu/hoa thường; tag/type/domain lấy từ metadata các task đang hoạt động. Khi có từ khoá text, các mục Inbox có chữ tiêu đề (`.wt-title`) không khớp cũng bị ẩn, không tính chữ trên nút `thành task`/`xoá`; lọc tag/type/domain không ảnh hưởng Inbox, còn mục Đã xong giữ nguyên. Dòng tổng kết báo `Đang lọc: x/y việc` hoặc `Không có việc nào khớp bộ lọc.`; số đếm tiêu đề/làn cập nhật theo kết quả. Esc xoá từ khoá, `Xoá lọc` đặt lại cả 4 điều khiển; state còn khi bảng vẽ lại trong phiên và không ghi vào file hay cài đặt.
 
-Khi không lọc, mỗi làn Backlog chỉ hiện tối đa 12 thẻ đầu để bảng gọn; làn dài có nút **Hiện thêm N việc** và đổi thành **Thu gọn** khi mở (số đếm làn hiện `12/tổng` khi thu gọn). Khi đang lọc, giới hạn 12 được bỏ để thấy mọi thẻ khớp kể cả thẻ sâu trong làn; xoá lọc trở về thu gọn trừ làn bạn đã mở. `j`/`k` và kéo thả bỏ qua thẻ đang bị ẩn.
+Khi không lọc, mỗi làn Backlog chỉ hiện tối đa 12 thẻ đầu để bảng gọn; làn dài có nút **Hiện thêm N việc** và đổi thành **Thu gọn** khi mở (số đếm làn hiện `12/tổng` khi thu gọn). Khi đang lọc, giới hạn 12 được bỏ để thấy mọi thẻ khớp kể cả thẻ sâu trong làn; xoá lọc trở về thu gọn trừ làn bạn đã mở. `j`/`k` và kéo thả bỏ qua thẻ đang bị ẩn. Các danh sách task dài ở 3 làn Backlog, Inbox và Đã xong có chiều cao tối đa và tự cuộn bên trong; nút **Hiện thêm**/**Thu gọn** vẫn nằm ngoài vùng cuộn của làn.
 
 ## Kéo thả thẻ
 
-- **Chuột/bút**: kéo từ thân thẻ (trừ nút, liên kết, `.wt-title`, `.wt-id`, ô nhập inline và các control khác) sau ngưỡng 6px. Ghost `.wt-drag-ghost` nổi theo con trỏ, làn đích sáng `.is-over`; với *Hôm nay* và 3 làn backlog, placeholder `.wt-drop-placeholder` hiện đúng vị trí sắp thả. *Làm ngay* và *Đã xong* chỉ outline.
+- **Chuột/bút**: kéo từ thân thẻ (trừ nút, liên kết, `.wt-title`, `.wt-id`, ô nhập inline và các control khác) sau ngưỡng 6px. Ghost `.wt-drag-ghost` nổi theo con trỏ, làn đích sáng `.is-over`; với *Hôm nay* và 3 làn backlog, placeholder `.wt-drop-placeholder` hiện đúng vị trí sắp thả, mang tên thẻ đang kéo và cao bằng thẻ gốc. Khi placeholder đổi chỗ, các thẻ lân cận trượt mượt bằng FLIP; thẻ vừa thả có phản hồi hạ cánh nhẹ. *Làm ngay* và *Đã xong* chỉ outline.
 - **Cảm ứng**: chỉ bắt đầu kéo từ tay nắm `.wt-drag-handle` trên thẻ để không cướp cuộn trang; kéo đổi làn được ở mọi bề rộng, kể cả 390px. Nút *Chuyển làn* vẫn giữ làm phương án dự phòng.
 - **Ngữ nghĩa thả**: giữ nguyên `wtMove` — thả vào *Làm ngay* đẩy việc cũ xuống *Hôm nay* nếu còn chỗ, *Hôm nay* tối đa 3 việc, 3 làn backlog xếp theo vị trí placeholder (chỉ số thả được quy đổi theo mảng model nên thẻ đang ẩn không làm lệch thứ tự), thả vào *Đã xong* đi qua `wtComplete` (lưu trữ nếu bật), đồng bộ status và hoàn tác được bằng Journal.
-- **Hủy và chặn click**: `pointercancel`, `Escape`, `lostpointercapture` hoặc mất focus cửa sổ hủy kéo, không đổi dữ liệu và dọn sạch ghost/placeholder/`.is-over`/`.is-dragging`. Click kế tiếp ngay sau một lần kéo thật bị chặn một lần; click các control thường vẫn chạy. `prefers-reduced-motion` tắt transition/xoay/animation của ghost/placeholder.
+- **Hủy và chặn click**: `pointercancel`, `Escape`, `lostpointercapture` hoặc mất focus cửa sổ hủy kéo, không đổi dữ liệu và dọn sạch ghost/placeholder/`.is-over`/`.is-dragging`. Click kế tiếp ngay sau một lần kéo thật bị chặn một lần; click các control thường vẫn chạy. `prefers-reduced-motion` tắt transition/xoay/animation của ghost/placeholder, FLIP và phản hồi hạ cánh nhưng vẫn thả đúng vị trí.
 - Kéo thả các bước trong thẻ và hộp chi tiết vẫn dùng HTML5 như cũ.
 
 ## Thêm task mới
 
-Nút `+ Thêm task` trên đầu trang, lệnh `new-task` và phím `a` mở hộp thoại *Thêm task mới* (đang mở thì tái sử dụng). Hộp có Tiêu đề bắt buộc hỗ trợ token `#tag`, `!P1`, `@YYYY-MM-DD`, `@mai`; Loại, Ưu tiên P1–P3 (mặc định P2), Hạn (`YYYY-MM-DD`, `MM-DD`, `@mai`/`@tomorrow`) và Tag — ô riêng ghi đè token tương ứng. Enter/Ctrl/Cmd+Enter tạo task với frontmatter đầy đủ vào đầu Chờ làm, Esc huỷ; thêm inline ở làn Chờ làm vẫn giữ và không còn nhảy về đầu trang khi danh sách dài.
+Nút `+ Thêm task` trên đầu trang dùng chung hộp thoại *Thêm task mới* với lệnh `new-task` và phím `a` (đang mở thì tái sử dụng). Hộp có Tiêu đề bắt buộc hỗ trợ token `#tag`, `!P1`, `@YYYY-MM-DD`, `@mai`; Loại, Ưu tiên P1–P3 (mặc định P2), Hạn (`YYYY-MM-DD`, `MM-DD`, `@mai`/`@tomorrow`) và Tag — ô riêng ghi đè token tương ứng. Enter/Ctrl/Cmd+Enter tạo task với frontmatter đầy đủ vào đầu Chờ làm, Esc huỷ; thêm inline ở làn Chờ làm vẫn giữ và không còn nhảy về đầu trang khi danh sách dài.
 
 ## Nhân bản task
 
@@ -82,7 +82,7 @@ Nút icon *Nhân bản task* ở footer hộp chi tiết, mục *Nhân bản tas
 ## Hộp chi tiết task
 
 - **4 callout** (Chi tiết, Liên kết, Bị chặn, Nhật ký) mỗi cái có ô sửa riêng; chỉ phần thân được sửa, tiền tố `> ` tự thêm/bỏ, tiêu đề và thứ tự giữ nguyên. Thiếu callout thì tạo theo thứ tự mẫu khi có nội dung. Mục lạ ngoài 4 callout giữ nguyên (hiện chỉ đọc). Ctrl/Cmd+Enter hoặc rời ô = lưu, Esc = huỷ. Nhật ký có nút "+ ghi một dòng" thêm `- YYYY-MM-DD: ...`.
-- **Chi tiết khác** (gập sẵn): loại, domain, tag, task cha, lặp lại và Xong khi nằm trong mục này; thẻ trên bảng chỉ còn gấp, hạn và tiến độ bước.
+- **Bố cục**: tag và task cha nằm ngay dưới tiêu đề; lặp lại nằm ngay dưới thanh trạng thái; **Xong khi** nằm trước **Các bước**; loại và domain nằm trong thanh hành động dưới cùng, sau nút *Nhân bản task*. Không còn mục *Chi tiết khác* gập sẵn; thẻ trên bảng chỉ còn gấp, hạn và tiến độ bước.
 - **Loại (`type:`)**: gõ + gợi ý (không phân biệt dấu) từ danh sách trong cài đặt "Danh sách loại task" (mặc định `Dev, Office`) và mọi `type:` đã có trong task / lưu trữ. Gõ loại mới được phép.
 - **Domain (`domain:`)**: thư mục hoặc ghi chú trong vault, gợi ý có icon thư mục / file, báo "Là thư mục / Là ghi chú / Chưa thấy". Giá trị lưu là đường dẫn trong vault (vd `domains/japanese`); giá trị cũ (`1.4.7.9-02-poc-autotest`) vẫn nhận ra qua `domains/`.
 
