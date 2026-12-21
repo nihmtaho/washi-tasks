@@ -1,7 +1,7 @@
 {
   "id": "washi-tasks",
   "name": "Washi Tasks",
-  "version": "0.21.0-beta",
+  "version": "0.21.1-beta",
   "minAppVersion": "1.4.0",
   "description": "Dashboard task cho vault Obsidian: kéo thả, hoàn tác, ngày mới, hẹn giờ tập trung, phím tắt. Ghi thẳng vào task-manager.md.",
   "author": "nihmtaho",
