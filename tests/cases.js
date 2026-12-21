@@ -1074,6 +1074,53 @@ async function run(name, fn) {
     eq(readCallouts(applyLogEdit(pre, -1, '')).log, '- 2026-12-11: a', 'xoá dòng tự do');
   });
 
+  await run('hộp chi tiết: không vẽ lại khi file không đổi, bỏ lần đọc cũ về muộn', async () => {
+    const { view, app, fs } = await env();
+    view.wtOpenDetail(view.model.tasks.get('TASK-001'));
+    const md = view.detail;
+    await md.wtRefresh();
+    let draws = 0;
+    const draw = md.wtDraw.bind(md);
+    md.wtDraw = () => { draws++; draw(); };
+    await md.wtRefresh();
+    eq(draws, 0, 'file và bảng không đổi thì không vẽ lại hộp');
+
+    const path = 'tasks/items/TASK-001.md';
+    const origRead = app.vault.read;
+    let releaseA = null;
+    let first = true;
+    app.vault.read = async (f) => {
+      const text = await origRead(f);
+      if (first) { first = false; return new Promise((res) => { releaseA = () => res(text); }); }
+      return text;
+    };
+    const a = md.wtRefresh();
+    await settle(10);
+    ok(!!releaseA, 'lần đọc cũ đang chờ');
+    fs.set(path, fs.get(path).replace('- [ ] Bước 1', '- [ ] Việc mới'));
+    await md.wtRefresh();
+    ok(md.contentEl.textAll().includes('Việc mới'), 'lần đọc mới vẽ nội dung mới');
+    releaseA();
+    await a;
+    ok(md.contentEl.textAll().includes('Việc mới') && !md.contentEl.textAll().includes('Bước 1'), 'lần đọc cũ về muộn không ghi đè');
+    eq(draws, 1, 'chỉ vẽ lại một lần cho nội dung mới');
+  });
+
+  await run('hộp chi tiết: "Nội dung khác" chỉ vẽ markdown khi mở ra', async () => {
+    const extra = { 'tasks/items/TASK-001.md': FIXTURES['tasks/items/TASK-001.md'] + '\n## Ghi chú khác\n\nđoạn **khác**\n' };
+    const { view } = await env(extra);
+    view.wtOpenDetail(view.model.tasks.get('TASK-001'));
+    const md = view.detail;
+    await md.wtRefresh();
+    const d = md.contentEl.querySelector('.wt-d-other');
+    ok(!!d, 'có mục Nội dung khác');
+    ok(!d.querySelector('.md'), 'đang gập thì chưa vẽ markdown');
+    d.open = true;
+    d.fire('toggle');
+    const box = d.querySelector('.wt-d-md');
+    ok(!!box && !!box.querySelector('.md') && box.textAll().includes('khác'), 'mở ra mới vẽ markdown');
+  });
+
   await run('tags: đọc và ghi danh sách YAML', async () => {
     eq(parseTags(['a', '#B', 'a b', 'A', '']), ['a', 'B', 'a-b'], 'danh sách, bỏ #, bỏ trùng');
     eq(parseTags('x, #y  z'), ['x', 'y', 'z'], 'chuỗi cách nhau bởi dấu phẩy hoặc khoảng trắng');
@@ -1139,34 +1186,68 @@ async function run(name, fn) {
     view.detail.close();
   });
 
-  await run('hộp chi tiết: metadata và Xong khi nằm trong Chi tiết khác gập sẵn', async () => {
-    const t2 = FIXTURES['tasks/items/TASK-002.md']
+  await run('hộp chi tiết: bố cục mới — tag/task cha dưới tiêu đề, repeat dưới trạng thái, loại/domain ở footer, Xong khi trước Các bước', async () => {
+    const t1 = FIXTURES['tasks/items/TASK-001.md']
       .replace(/^(type:.*)$/m, '$1\nrepeat: weekly')
       .replace('created: 2026-12-11\n---', 'created: 2026-12-11\ntags:\n  - hoc\n---');
-    const { view, fs } = await env({ 'tasks/items/TASK-002.md': t2 });
-    view.wtOpenDetail(view.model.tasks.get('TASK-002'));
+    const { view, fs } = await env({ 'tasks/items/TASK-001.md': t1 });
+    view.wtOpenDetail(view.model.tasks.get('TASK-001'));
     const md = view.detail;
     await md.wtRefresh();
-    const more = md.contentEl.querySelector('details.wt-d-more');
-    ok(!!more && !more.open, 'Chi tiết khác gập sẵn');
-    eq(more.querySelector('summary').text, 'Chi tiết khác', 'đúng nhãn');
-    ok(!!more.querySelector('.wt-d-tags') && !!more.querySelector('.wt-d-parent') && !!more.querySelector('.wt-repeat-chip'), 'tag/task cha/lặp lại nằm trong fold');
-    ok(!!more.querySelector('.wt-d-goals') || more.textAll().includes('Chưa ghi khi nào'), 'Xong khi nằm trong fold');
-    ok(md.contentEl.querySelectorAll('button').find((b) => b.text === 'Office'), 'loại vẫn có trong fold');
-    ok(!!more.querySelectorAll('button').find((b) => b.text === '+ domain'), 'domain vẫn có trong fold');
-    more.open = true; more.fire('toggle');
-    md.wtDraw();
-    const more2 = md.contentEl.querySelector('details.wt-d-more');
-    ok(!!more2 && more2.open, 'nhớ trạng thái mở khi vẽ lại');
-    more2.querySelector('.wt-tag-add').click();
+    const c = md.contentEl;
+    const main = c.querySelector('.wt-d-main');
+    ok(!c.querySelector('details.wt-d-more'), 'không còn mục Chi tiết khác');
+    const under = c.querySelector('.wt-d-under');
+    ok(!!under && !!under.querySelector('.wt-d-tags') && !!under.querySelector('.wt-d-parent'), 'tag và task cha nằm ngay dưới tiêu đề');
+    const head = c.querySelector('.wt-d-head');
+    const state = c.querySelector('.wt-d-state');
+    const repeat = c.querySelector('.wt-d-repeat');
+    const goalsSec = c.querySelector('.wt-d-goals-sec');
+    const stepsSec = c.querySelector('.wt-d-steps-sec');
+    const kids = main.children;
+    ok(kids.indexOf(under) === kids.indexOf(head) + 1 && kids.indexOf(state) === kids.indexOf(under) + 1,
+      'thứ tự: tiêu đề → tag/task cha → trạng thái');
+    ok(!!repeat && repeat.querySelector('.wt-repeat-chip') && repeat.textAll().includes('↻ hằng tuần'), 'lặp lại nằm riêng ngay dưới trạng thái');
+    ok(kids.indexOf(repeat) === kids.indexOf(state) + 1, 'repeat ngay sau trạng thái');
+    ok(kids.indexOf(goalsSec) >= 0 && kids.indexOf(stepsSec) > kids.indexOf(goalsSec), 'Xong khi nằm trước Các bước');
+    ok(!!goalsSec.querySelector('.wt-d-goals') || goalsSec.textAll().includes('Chưa ghi khi nào'), 'Xong khi vẫn vẽ được');
+    const foot = c.querySelector('.wt-d-foot');
+    const dup = foot.querySelector('.wt-d-duplicate');
+    const footMeta = foot.querySelector('.wt-d-foot-meta');
+    const typeBtn = footMeta && footMeta.querySelector('.wt-d-type');
+    const domBtn = footMeta && footMeta.querySelector('.wt-d-domain');
+    ok(!!typeBtn && typeBtn.text === 'Dev', 'loại nằm trong footer');
+    ok(!!domBtn && domBtn.text.includes('1.4.7.9-02-poc-autotest'), 'domain nằm trong footer');
+    const fkids = foot.children;
+    ok(!!dup && fkids.indexOf(footMeta) === fkids.indexOf(dup) + 1, 'loại/domain nằm ngay sau nút nhân bản');
+    ok(fkids.indexOf(footMeta) < fkids.indexOf(foot.querySelector('.wt-d-spacer')), 'loại/domain nằm bên trái spacer');
+    ok(c.querySelector('.wt-d-parent').textAll().includes('Tên task văn phòng'), 'task cha hiển thị tên task');
+
+    c.querySelector('.wt-d-under .wt-tag-add').click();
     const input = md.contentEl.querySelector('.wt-d-tag-input');
-    ok(!!input && md.contentEl.querySelector('details.wt-d-more').contains(input), 'ô thêm tag nằm trong fold');
+    ok(!!input && md.contentEl.querySelector('.wt-d-under').contains(input), 'ô thêm tag nằm dưới tiêu đề');
     input.value = 'moi';
     input.fire('keydown', { key: 'Enter' });
     await settle();
-    ok(/tags:\n  - hoc\n  - moi\n/.test(fs.get('tasks/items/TASK-002.md')), 'sửa tag trong fold ghi đúng file');
-    ok(md.contentEl.querySelector('details.wt-d-more').open, 'vẫn mở sau khi ghi');
-    md.close();
+    ok(/tags:\n  - hoc\n  - moi\n/.test(fs.get('tasks/items/TASK-001.md')), 'sửa tag dưới tiêu đề ghi đúng file');
+
+    const md2 = view.detail;
+    const meta2 = md2.contentEl.querySelector('.wt-d-foot-meta');
+    meta2.querySelectorAll('button').find((b) => b.text === 'Dev').click();
+    const ti = meta2.querySelector('.wt-inline');
+    ok(!!ti, 'bấm loại trong footer mở ô sửa');
+    ti.value = 'Office';
+    ti.fire('keydown', { key: 'Enter' });
+    await settle();
+    ok(/type: Office/.test(fs.get('tasks/items/TASK-001.md')), 'sửa loại trong footer ghi đúng file');
+
+    const md3 = view.detail;
+    const meta3 = md3.contentEl.querySelector('.wt-d-foot-meta');
+    meta3.querySelector('.wt-d-domain').click();
+    ok(!!meta3.querySelector('.wt-d-dom-input'), 'bấm domain trong footer mở ô sửa');
+    meta3.querySelector('.wt-d-dom-input').fire('keydown', { key: 'Escape' });
+    await settle();
+    md3.close();
   });
 
   await run('hộp chi tiết: panel Nhật ký thêm, sửa, xoá và hoàn tác', async () => {
@@ -2620,6 +2701,16 @@ assert "[0.21.0-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...
     ok(!!rule && /contain-intrinsic-size:\s*auto 56px\s*;/.test(rule), 'CSS .wt .wt-card có contain-intrinsic-size: auto 56px');
   });
 
+  await run('danh sách task dài có chiều cao tối đa và tự cuộn', async () => {
+    const lane = (STYLES_SRC.match(/\.wt \.wt-lane \.wt-zone\s*\{([^}]*)\}/) || [])[1] || '';
+    ok(/max-height:\s*[^;]+;/.test(lane) && /overflow-y:\s*auto\s*;/.test(lane), 'làn Backlog giới hạn chiều cao và cuộn dọc');
+    const inbox = (STYLES_SRC.match(/\.wt \.wt-inbox-list\s*\{([^}]*)\}/) || [])[1] || '';
+    ok(/max-height:\s*[^;]+;/.test(inbox) && /overflow-y:\s*auto\s*;/.test(inbox), 'danh sách Inbox giới hạn chiều cao và cuộn dọc');
+    const done = (STYLES_SRC.match(/\.wt \.wt-done \.wt-list\s*\{([^}]*)\}/) || [])[1] || '';
+    ok(/max-height:\s*[^;]+;/.test(done) && /overflow-y:\s*auto\s*;/.test(done), 'danh sách Đã xong giới hạn chiều cao và cuộn dọc');
+    ok(/max-height:\s*min\([^)]+\)\s*;/.test(lane), 'chiều cao làn co theo viewport');
+  });
+
   await run('thao tác ghi đọc nhãn và lỗi ghi qua aria-live', async () => {
     const okEnv = await env();
     await okEnv.view.wtCommit((m) => { m.inbox.splice(0, 1); }, null, 'Đã xoá một ghi chú Inbox.');
@@ -2995,6 +3086,87 @@ assert "[0.21.0-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...
       eq(view.model.lanes.todo, ['TASK-002'], 'model làn Chờ làm trở lại');
       await wait(5);
     } finally { document.elementFromPoint = origHit; }
+  });
+
+  await run('kéo thả: placeholder hiện tên + cao theo thẻ, FLIP lân cận, hạ cánh', async () => {
+    const { view } = await env();
+    const origHit = document.elementFromPoint;
+    const origMM = window.matchMedia;
+    try {
+      window.matchMedia = () => ({ matches: false });
+      for (const [id, title] of [['TASK-010', 'Việc A'], ['TASK-011', 'Việc B'], ['TASK-012', 'Việc C']]) {
+        view.model.tasks.set(id, { key: id, id, title, path: '', urgent: false, due: '', waiting: '' });
+      }
+      view.model.lanes.todo = ['TASK-010', 'TASK-011', 'TASK-012'];
+      view.wtRender();
+      const zone = zoneOf(view, 'todo');
+      const c010 = cardAt(view, zone, 'TASK-010');
+      const c011 = cardAt(view, zone, 'TASK-011');
+      const c012 = cardAt(view, zone, 'TASK-012');
+      setRect(c011, { left: 0, top: 40, width: 300, height: 48 });
+      const rectAt = (top) => ({ left: 0, top, width: 300, height: 40, right: 300, bottom: top + 40 });
+      const phIndex = () => zone.children.indexOf(zone.querySelector('.wt-drop-placeholder'));
+      const shiftedTop = (el, base) => {
+        const p = phIndex();
+        return p >= 0 && p < zone.children.indexOf(el) ? base + 48 : base;
+      };
+      c010.getBoundingClientRect = () => rectAt(shiftedTop(c010, 100));
+      c012.getBoundingClientRect = () => rectAt(shiftedTop(c012, 200));
+      const anim = [];
+      c010.animate = (frames, opts) => { anim.push({ el: 'c010', frames, opts }); };
+      c012.animate = (frames, opts) => { anim.push({ el: 'c012', frames, opts }); };
+      document.elementFromPoint = () => zone;
+
+      ptrDown(c011, { pointerId: 3, clientX: 10, clientY: 50 });
+      ptrMove({ pointerId: 3, clientX: 10, clientY: 110 });
+      let ph = zone.querySelector('.wt-drop-placeholder');
+      ok(!!ph, 'có placeholder khi kéo');
+      ok(!!ph.querySelector('.wt-drop-ph-title') && ph.querySelector('.wt-drop-ph-title').text === 'Việc B',
+        'placeholder hiện đúng tên thẻ đang kéo');
+      eq(ph.style._p['--wt-drop-h'], '48px', 'placeholder cao theo rect thẻ gốc');
+      ok(ph.hasClass('is-settled'), 'placeholder settled khi không có requestAnimationFrame');
+      const phBefore = ph;
+      ptrMove({ pointerId: 3, clientX: 10, clientY: 110 });
+      ok(zone.querySelector('.wt-drop-placeholder') === phBefore && anim.length === 0,
+        'cùng vị trí thì không dựng lại placeholder và không chạy FLIP');
+
+      ptrMove({ pointerId: 3, clientX: 10, clientY: 180 });
+      eq(view.drag.index, 1, 'placeholder đổi sang sau thẻ đầu');
+      ok(zone.children.indexOf(c010) < zone.children.indexOf(phBefore) &&
+        zone.children.indexOf(phBefore) < zone.children.indexOf(c012), 'placeholder nằm giữa thẻ đầu và thẻ cuối');
+      eq(anim.length, 1, 'FLIP chạy cho thẻ bị đẩy');
+      eq(anim[0].el, 'c010', 'thẻ đầu là thẻ bị đẩy');
+      eq(anim[0].frames[0].transform, 'translateY(48px)', 'FLIP bắt đầu từ vị trí cũ');
+      eq(anim[0].frames[1].transform, 'none', 'FLIP về vị trí mới');
+      eq(anim[0].opts.duration, 180, 'thời lượng FLIP');
+      ptrMove({ pointerId: 3, clientX: 10, clientY: 180 });
+      eq(anim.length, 1, 'giữ nguyên vị trí thì không chạy lại FLIP');
+
+      window.matchMedia = () => ({ matches: true });
+      ptrMove({ pointerId: 3, clientX: 10, clientY: 110 });
+      ok(zone.children.indexOf(phBefore) < zone.children.indexOf(c010), 'reduced-motion vẫn đổi placeholder đúng chỗ');
+      eq(anim.length, 1, 'reduced-motion không chạy FLIP');
+
+      window.matchMedia = () => ({ matches: false });
+      ptrUp({ pointerId: 3, clientX: 10, clientY: 110 });
+      eq(view.model.lanes.todo, ['TASK-011', 'TASK-010', 'TASK-012'], 'thả đổi đúng vị trí model');
+      const landed = cardAt(view, zoneOf(view, 'todo'), 'TASK-011');
+      ok(!!landed && landed.hasClass('is-drop-landing'), 'thẻ vừa thả có class hạ cánh');
+      await settle(800);
+      await wait(320);
+      ok(!cardAt(view, zoneOf(view, 'todo'), 'TASK-011').hasClass('is-drop-landing'), 'class hạ cánh tự gỡ');
+
+      const phCss = (STYLES_SRC.match(/\.wt \.wt-drop-placeholder\.is-settled\s*\{([^}]*)\}/) || [])[1] || '';
+      ok(/height:\s*var\(--wt-drop-h,\s*2\.75rem\)/.test(phCss), 'CSS placeholder lấy chiều cao từ thẻ gốc');
+      ok(/\.wt \.wt-drop-ph-title\s*\{/.test(STYLES_SRC) && /\.wt \.wt-drop-ph-hint\s*\{/.test(STYLES_SRC), 'CSS có nhãn placeholder');
+      ok(/\.wt \.wt-card\.is-drop-landing\s*\{[^}]*animation:/.test(STYLES_SRC) && /@keyframes wt-drop-landing/.test(STYLES_SRC),
+        'CSS có hoạt cảnh hạ cánh');
+      const rm = (STYLES_SRC.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g) || []).find((b) => /\.wt-card\.is-drop-landing/.test(b)) || '';
+      ok(/animation:\s*none/.test(rm), 'reduced-motion tắt hoạt cảnh hạ cánh');
+    } finally {
+      document.elementFromPoint = origHit;
+      window.matchMedia = origMM;
+    }
   });
 
   await run('kéo thả: quy đổi chỉ số model khi làn đích có thẻ ẩn', async () => {

@@ -29,6 +29,9 @@ class TaskModal extends Modal {
     this.wtLogTop = null;
     this.wtTagging = false;
     this.wtFieldEdit = null;
+    this.wtSeq = 0;
+    this.wtDrawn = false;
+    this.wtSig = null;
   }
 
   get wtKey() { return this.wtRef.done ? null : this.wtRef.key; }
@@ -83,10 +86,14 @@ class TaskModal extends Modal {
   wtRefreshSoon() { if (!this.wtTyping() && !this.wtEditing && this.wtLogEdit == null) this.wtRefresh(); }
 
   async wtRefresh() {
+    const seq = ++this.wtSeq;
     const f = this.wtFile;
+    const exists = !!(f && this.app.vault.getAbstractFileByPath(f.path));
     let text = '';
-    if (f && this.app.vault.getAbstractFileByPath(f.path)) {
-      text = await this.app.vault.read(f);
+    if (exists) text = await this.app.vault.read(f);
+    /* Lần đọc cũ về muộn sau lần đọc mới hơn thì bỏ, khỏi ghi đè nội dung mới. */
+    if (seq !== this.wtSeq) return;
+    if (exists) {
       this.wtDoc = splitTaskDoc(text);
       this.wtFm = readFm(this.wtDoc.fmText);
     } else {
@@ -96,7 +103,24 @@ class TaskModal extends Modal {
     }
     this.wtBodies = readCallouts(text);
     this.wtOther = otherRest(text);
+    /* File và trạng thái trên bảng không đổi thì giữ nguyên DOM, khỏi vẽ lại cả hộp. */
+    const sig = this.wtDrawSig(text, exists);
+    if (this.wtDrawn && sig === this.wtSig) return;
+    this.wtSig = sig;
+    this.wtDrawn = true;
     this.wtDraw();
+  }
+
+  wtDrawSig(text, exists) {
+    const m = this.wtView.model;
+    const k = this.wtKey;
+    const t = this.wtTask;
+    const r = this.wtRef;
+    return JSON.stringify([
+      exists ? text : null, k, !!r.done, r.id || '', r.title || '', r.path || '', r.date || '',
+      t ? [t.id || '', t.title || '', t.path || '', !!t.urgent, t.waiting || '', t.due || ''] : null,
+      m && k ? [laneOf(m, k), m.now.includes(k), m.today.includes(k)] : null,
+    ]);
   }
 
   async wtRun(fn) {
@@ -156,11 +180,13 @@ class TaskModal extends Modal {
       const cols = c.createDiv({ cls: 'wt-d-cols' + (this.wtFile ? '' : ' is-solo') });
       const main = cols.createDiv({ cls: 'wt-d-main' });
       this.wtDrawHead(main);
+      if (this.wtFile) this.wtDrawUnderTitle(main);
       this.wtDrawState(main);
       if (this.wtFile) {
+        this.wtDrawRepeat(main);
+        this.wtDrawGoals(main);
         this.wtDrawSteps(main);
         this.wtDrawCallouts(main);
-        this.wtDrawMore(main);
         this.wtDrawSide(cols.createEl('aside', { cls: 'wt-d-side' }), logTop);
       } else {
         main.createEl('p', { cls: 'wt-empty wt-d-missing', text: `Không tìm thấy file ${this.wtRef.path || this.wtRef.id || ''}. Bạn vẫn gỡ được task khỏi bảng.` });
@@ -201,28 +227,15 @@ class TaskModal extends Modal {
     if (!this.wtFile) return;
   }
 
-  /* Metadata và Xong khi gập sau "Chi tiết khác"; nhớ trạng thái mở trong lúc hộp còn mở. */
-  wtDrawMore(c) {
+  /* Tag và task cha nằm ngay dưới tiêu đề task. */
+  wtDrawUnderTitle(c) {
     if (!this.wtFile) return;
     const v = this.wtView;
     const fm = this.wtFm;
-    const d = c.createEl('details', { cls: 'wt-d-more' });
-    d.open = !!this.wtMoreOpen;
-    d.addEventListener('toggle', () => { this.wtMoreOpen = d.open; });
-    d.createEl('summary', { text: 'Chi tiết khác' });
-    const body = d.createDiv({ cls: 'wt-d-more-body' });
-    const meta = body.createDiv({ cls: 'wt-d-meta wt-d-more-meta' });
-    const type = fv(fm.type);
-    const tb = meta.createEl('button', { cls: 'wt-chip', text: type || 'chọn loại', attr: { title: 'Bấm để đổi loại' } });
-    tb.onclick = () => this.wtInline(tb, type, (x) => this.wtFmSet('type', x), {
-      allowEmpty: true, placeholder: 'Loại, vd: Dev', attach: (input, save) => this.wtTypeSuggest(input, save, type),
-    });
-    const dom = fv(fm.domain);
-    const db = meta.createEl('button', { cls: 'wt-chip', text: dom || '+ domain', attr: { title: 'Bấm để sửa domain' } });
-    db.onclick = () => this.wtEditDomain(db, dom);
-    this.wtDrawTags(body);
+    const under = c.createDiv({ cls: 'wt-d-under' });
+    this.wtDrawTags(under);
     const pid = fv(fm.parent).toUpperCase();
-    const row = body.createDiv({ cls: 'wt-thread wt-d-parent' + (pid ? '' : ' is-empty') });
+    const row = under.createDiv({ cls: 'wt-thread wt-d-parent' + (pid ? '' : ' is-empty') });
     if (pid) {
       row.createSpan({ text: 'từ ' });
       const p = v.wtFindRef(pid);
@@ -239,11 +252,15 @@ class TaskModal extends Modal {
       allowEmpty: true, placeholder: 'Gõ mã hoặc tên task',
       attach: (input, save) => this.wtParentSuggest(input, save, pid),
     });
+  }
+
+  /* Lặp lại nằm ngay dưới thanh trạng thái. */
+  wtDrawRepeat(c) {
+    const fm = this.wtFm;
     const rp = String(fm.repeat || '').trim();
-    const rm = body.createDiv({ cls: 'wt-meta' });
+    const rm = c.createDiv({ cls: 'wt-d-repeat' });
     const rb = rm.createEl('button', { cls: 'wt-chip wt-repeat-chip' + (rp ? ' is-on' : ''), text: rp ? `↻ ${repeatText(rp) || rp}` : 'lặp lại?' });
     rb.onclick = (e) => this.wtRepeatMenu(e, rp);
-    this.wtDrawGoals(body);
   }
 
   wtDrawState(c) {
@@ -294,7 +311,7 @@ class TaskModal extends Modal {
 
   wtDrawGoals(c) {
     const v = this.wtView;
-    const sec = c.createEl('section', { cls: 'wt-d-sec' });
+    const sec = c.createEl('section', { cls: 'wt-d-sec wt-d-goals-sec' });
     const g = goalItems(this.wtDoc.lines);
     v.wtHeading(sec, { text: 'Xong khi' }).addClass('is-sm');
     if (g.items.length) {
@@ -313,7 +330,7 @@ class TaskModal extends Modal {
 
   wtDrawSteps(c) {
     const v = this.wtView;
-    const sec = c.createEl('section', { cls: 'wt-d-sec' });
+    const sec = c.createEl('section', { cls: 'wt-d-sec wt-d-steps-sec' });
     const steps = stepSection(this.wtDoc.lines).items;
     const n = steps.length;
     const done = steps.filter((x) => x.done).length;
@@ -403,7 +420,15 @@ class TaskModal extends Modal {
     if (this.wtOther) {
       const d = c.createEl('details', { cls: 'wt-d-other' });
       d.createEl('summary', { text: 'Nội dung khác trong file (chỉ xem)' });
-      this.wtRenderMd(d.createDiv({ cls: 'wt-d-md' }), this.wtOther);
+      const box = d.createDiv({ cls: 'wt-d-md' });
+      let filled = false;
+      const fill = () => {
+        if (filled) return;
+        filled = true;
+        this.wtRenderMd(box, this.wtOther);
+      };
+      d.addEventListener('toggle', () => { if (d.open) fill(); });
+      if (d.open) fill();
     }
   }
 
@@ -443,6 +468,7 @@ class TaskModal extends Modal {
     } else if (this.wtRef.done) {
       wtIconBtn(f, 'rotate-ccw', 'Mở lại task', 'wt-ibtn-primary', () => this.wtReopen());
     }
+    if (this.wtFile) this.wtDrawFootMeta(f);
     f.createDiv({ cls: 'wt-d-spacer' });
     if (this.wtFile) {
       wtIconBtn(f, 'file-text', 'Mở markdown', '', () => { this.app.workspace.getLeaf('tab').openFile(this.wtFile); this.close(); });
@@ -454,6 +480,20 @@ class TaskModal extends Modal {
     } else {
       wtIconBtn(f, 'trash-2', 'Xoá task', 'wt-d-del', () => { this.wtConfirmDel = true; this.wtRefocus = '.wt-ibtn-danger'; this.wtDraw(); }, 'trash');
     }
+  }
+
+  /* Loại và domain nằm trong thanh hành động, ngay sau nút nhân bản. */
+  wtDrawFootMeta(f) {
+    const fm = this.wtFm;
+    const meta = f.createDiv({ cls: 'wt-d-foot-meta' });
+    const type = fv(fm.type);
+    const tb = meta.createEl('button', { cls: 'wt-chip wt-d-type', text: type || 'chọn loại', attr: { title: 'Bấm để đổi loại' } });
+    tb.onclick = () => this.wtInline(tb, type, (x) => this.wtFmSet('type', x), {
+      allowEmpty: true, placeholder: 'Loại, vd: Dev', attach: (input, save) => this.wtTypeSuggest(input, save, type),
+    });
+    const dom = fv(fm.domain);
+    const db = meta.createEl('button', { cls: 'wt-chip wt-d-domain', text: dom || '+ domain', attr: { title: 'Bấm để sửa domain' } });
+    db.onclick = () => this.wtEditDomain(db, dom);
   }
 
   /* ---------- thao tác ---------- */

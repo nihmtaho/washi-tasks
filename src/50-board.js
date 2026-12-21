@@ -722,7 +722,7 @@ class WashiBoard extends ItemView {
       zone.createEl('p', { cls: 'wt-empty', text: 'Kéo một việc vào đây. Chỉ một việc mỗi lúc.' });
       return;
     }
-    const card = zone.createDiv({ cls: 'wt-card wt-card-now' + this.wtDueCls(t), attr: { tabindex: '0' } });
+    const card = zone.createDiv({ cls: 'wt-card wt-card-now' + this.wtDueCls(t) + (this.wtDropLanding && this.wtDropLanding.key === key ? ' is-drop-landing' : ''), attr: { tabindex: '0' } });
     card.dataset.key = key;
     const title = card.createEl('p', { cls: 'wt-now-title' });
     if (this.addingStep !== key) this.wtDraggable(card, key, 'now');
@@ -1643,7 +1643,7 @@ class WashiBoard extends ItemView {
     const m = this.model;
     const t = m.tasks.get(key);
     if (!t) return;
-    const li = zone.createEl('li', { cls: 'wt-card wt-row' + this.wtDueCls(t), attr: { tabindex: '0' } });
+    const li = zone.createEl('li', { cls: 'wt-card wt-row' + this.wtDueCls(t) + (this.wtDropLanding && this.wtDropLanding.key === key ? ' is-drop-landing' : ''), attr: { tabindex: '0' } });
     li.dataset.key = key;
     if (from !== 'today' && m.today.includes(key)) li.addClass('is-today');
     if (from !== 'now' && m.now.includes(key)) li.addClass('is-now');
