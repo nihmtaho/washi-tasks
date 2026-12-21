@@ -8,6 +8,10 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 <!-- Chưa có thay đổi. -->
 
+## [0.21.2-beta] - 2026-12-21
+
+Thay đổi sau bản 0.21.1-beta.
+
 ### Changed
 - Hoạt cảnh kéo thả: ghost và placeholder giờ hiển thị bản xem trước đầy đủ của thẻ đang kéo (tay nắm, mã task, tiêu đề, chip hạn/bước/gấp, `⋯`) trong khung thẻ bo góc; placeholder là thẻ mờ ~38% thay cho ô chữ "thả vào đây"/viền gạch chéo, vẫn giữ FLIP thẻ lân cận, phản hồi hạ cánh và reduced-motion.
 
@@ -192,7 +196,8 @@ Tinh gọn Washi Tasks cho người ADHD và thêm lọc nhanh trong Backlog.
 
 - Bảng đọc / ghi `task-manager.md`, kéo thả giữa Làm ngay, Hôm nay, các làn và Đã xong; sửa tại chỗ; Inbox; tạo task từ mẫu; checklist các bước; lưu trữ task đã xong; hộp chi tiết task; giao diện washi sáng / mực đêm tối.
 
-[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.21.1-beta...HEAD
+[Unreleased]: https://github.com/nihmtaho/washi-tasks/compare/0.21.2-beta...HEAD
+[0.21.2-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.21.1-beta...0.21.2-beta
 [0.21.1-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.21.0-beta...0.21.1-beta
 [0.21.0-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...0.21.0-beta
 [0.20.0]: https://github.com/nihmtaho/washi-tasks/compare/0.19.0...0.20.0
