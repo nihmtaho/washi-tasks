@@ -1296,7 +1296,7 @@ async function run(name, fn) {
     ok(!view.contentEl.querySelector('.wt-hint'), 'bảng không còn đoạn hint dài');
     const st0 = new WashiSettings(app, plugin);
     st0.display();
-    eq(st0.containerEl.children[0].textAll().replace(/\s+/g, ' ').trim(), 'Washi Tasks v0.21.1-beta', 'tiêu đề cài đặt đọc version mặc định từ manifest');
+    eq(st0.containerEl.children[0].textAll().replace(/\s+/g, ' ').trim(), 'Washi Tasks v0.21.2-beta', 'tiêu đề cài đặt đọc version mặc định từ manifest');
     plugin.manifest.version = '1.2.3';
     const st = new WashiSettings(app, plugin);
     st.display();
@@ -2983,9 +2983,20 @@ assert "[0.21.0-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...
     const ghost = (STYLES_SRC.match(/\.wt \.wt-drag-ghost\s*\{([^}]*)\}/) || [])[1] || '';
     ok(/position:\s*fixed/.test(ghost) && /pointer-events:\s*none/.test(ghost), 'ghost fixed và pointer-events: none');
     ok(/transition:[^;]*var\(--wt-dur-fast\)[^;]*var\(--wt-ease-out\)/.test(ghost) && /rotate:\s*var\(--wt-drag-rot\)/.test(ghost), 'ghost transition/rotation dùng token');
+    const preview = (STYLES_SRC.match(/\.wt \.wt-card-preview\s*\{([^}]*)\}/) || [])[1] || '';
+    ok(/border:\s*1px solid var\(--wt-rule\)/.test(preview) && /border-radius:\s*6px/.test(preview) && /pointer-events:\s*none/.test(preview),
+      'preview là khung thẻ bo góc, không nhận tương tác');
+    ok(/\.wt \.wt-drag-ghost \.wt-card-preview\s*\{[^}]*border-color:\s*var\(--wt-copper\)/.test(STYLES_SRC),
+      'ghost bọc preview thẻ viền đồng');
     const ph = (STYLES_SRC.match(/\.wt \.wt-drop-placeholder\s*\{([^}]*)\}/) || [])[1] || '';
-    ok(/outline:\s*[^;]*dashed var\(--wt-copper\)/.test(ph), 'placeholder outline đồng dashed');
+    ok(/pointer-events:\s*none/.test(ph), 'placeholder không nhận tương tác');
     ok(/transition:[^;]*height var\(--wt-dur-fast\)[^;]*opacity var\(--wt-dur\)[^;]*var\(--wt-ease-out\)/.test(ph), 'placeholder transition dùng token');
+    const phDone = (STYLES_SRC.match(/\.wt \.wt-drop-placeholder\.is-settled\s*\{([^}]*)\}/) || [])[1] || '';
+    ok(/height:\s*var\(--wt-drop-h,\s*2\.75rem\)/.test(phDone) && /opacity:\s*\.38/.test(phDone),
+      'placeholder mờ theo chiều cao thẻ gốc');
+    ok(/\.wt \.wt-drop-placeholder \.wt-card-preview\s*\{/.test(STYLES_SRC), 'placeholder chứa preview thẻ');
+    ok(/\.wt \.wt-card-preview \.wt-chip[^{]*\{[^}]*border-radius:\s*999px/.test(STYLES_SRC), 'chip preview dạng viên');
+    ok(!/\.wt-drop-ph-/.test(STYLES_SRC), 'bỏ CSS nhãn placeholder cũ');
     const blocks = STYLES_SRC.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g) || [];
     ok(blocks.some((b) => /\.wt \.wt-drag-ghost/.test(b) && /\.wt \.wt-drop-placeholder/.test(b) &&
       /transition:\s*none/.test(b) && /animation:\s*none/.test(b) && /rotate:\s*none/.test(b)), 'reduced-motion riêng cho ghost/placeholder');
@@ -3018,10 +3029,18 @@ assert "[0.21.0-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...
       ok(!!ghost && ghost.getAttr('aria-hidden') === 'true', 'ghost có aria-hidden');
       ok(!!ghost && ghost.style.width === '280px' && ghost.style.height === '60px', 'ghost theo rect thẻ gốc');
       ok(!!ghost && /^translate3d\(280px, 290px, 0\)$/.test(ghost.style.transform), `ghost translate3d đúng: ${ghost && ghost.style.transform}`);
+      const gprev = ghost && ghost.querySelector('.wt-card-preview');
+      ok(!!gprev && !gprev.hasClass('wt-card') && !gprev.dataset.key, 'ghost chứa preview tĩnh, không phải thẻ thật');
+      ok(!!gprev && !!gprev.querySelector('.wt-id') && gprev.querySelector('.wt-id').text === 'TASK-002', 'ghost preview có mã task');
+      ok(!!gprev && gprev.textAll().includes('Tên task văn phòng'), 'ghost preview có tiêu đề');
       ok(blocked.hasClass('is-over'), 'zone đích có is-over');
       const ph = blocked.querySelector('.wt-drop-placeholder');
       ok(!!ph && ph.parent === blocked, 'placeholder nằm trong làn đích');
       ok(!!ph && ph.hasClass('is-settled'), 'placeholder settled khi reduced-motion');
+      const pprev = ph && ph.querySelector('.wt-card-preview');
+      ok(!!pprev && !pprev.hasClass('wt-card') && !pprev.dataset.key, 'placeholder chứa preview tĩnh, không phải thẻ thật');
+      ok(!!pprev && pprev.textAll().includes('TASK-002') && pprev.textAll().includes('Tên task văn phòng'),
+        'placeholder preview có mã và tiêu đề thẻ đang kéo');
       ok(hitArgs.length > 0 && hitArgs[0][0] === 300 && hitArgs[0][1] === 300, 'hit-test dùng elementFromPoint');
       ptrUp({ pointerId: 7, clientX: 300, clientY: 300 });
       await settle();
@@ -3088,15 +3107,19 @@ assert "[0.21.0-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...
     } finally { document.elementFromPoint = origHit; }
   });
 
-  await run('kéo thả: placeholder hiện tên + cao theo thẻ, FLIP lân cận, hạ cánh', async () => {
+  await run('kéo thả: ghost + placeholder hiện thẻ đầy đủ, FLIP lân cận, hạ cánh', async () => {
     const { view } = await env();
     const origHit = document.elementFromPoint;
     const origMM = window.matchMedia;
     try {
       window.matchMedia = () => ({ matches: false });
       for (const [id, title] of [['TASK-010', 'Việc A'], ['TASK-011', 'Việc B'], ['TASK-012', 'Việc C']]) {
-        view.model.tasks.set(id, { key: id, id, title, path: '', urgent: false, due: '', waiting: '' });
+        view.model.tasks.set(id, { key: id, id, title, path: '', urgent: id === 'TASK-011', due: id === 'TASK-011' ? today() : '', waiting: '' });
       }
+      view.info.set('TASK-011', {
+        steps: [{ done: true, text: 'x' }, { done: false, text: 'y' }],
+        parent: '', tags: [], type: '', domain: '', repeat: '', raw: '',
+      });
       view.model.lanes.todo = ['TASK-010', 'TASK-011', 'TASK-012'];
       view.wtRender();
       const zone = zoneOf(view, 'todo');
@@ -3121,8 +3144,23 @@ assert "[0.21.0-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...
       ptrMove({ pointerId: 3, clientX: 10, clientY: 110 });
       let ph = zone.querySelector('.wt-drop-placeholder');
       ok(!!ph, 'có placeholder khi kéo');
-      ok(!!ph.querySelector('.wt-drop-ph-title') && ph.querySelector('.wt-drop-ph-title').text === 'Việc B',
-        'placeholder hiện đúng tên thẻ đang kéo');
+      const ghost = view.contentEl.querySelector('.wt-drag-ghost');
+      const gprev = ghost && ghost.querySelector('.wt-card-preview');
+      ok(!!gprev && !gprev.hasClass('wt-card') && !gprev.dataset.key, 'ghost chứa preview thẻ tĩnh');
+      ok(!!gprev && gprev.querySelector('.wt-id').text === 'TASK-011' && gprev.textAll().includes('Việc B'),
+        'ghost preview có mã và tiêu đề');
+      ok(!!gprev && gprev.textAll().includes('gấp') && gprev.textAll().includes('hạn hôm nay') && gprev.textAll().includes('1/2 bước'),
+        'ghost preview có chip gấp/hạn/bước như thẻ thật');
+      const pprev = ph.querySelector('.wt-card-preview');
+      ok(!!pprev && !pprev.hasClass('wt-card') && !pprev.dataset.key, 'placeholder chứa preview thẻ tĩnh');
+      ok(!!pprev && pprev.querySelector('.wt-id').text === 'TASK-011' && pprev.textAll().includes('Việc B'),
+        'placeholder preview hiện đúng thẻ đang kéo');
+      ok(!!pprev && pprev.textAll().includes('gấp') && pprev.textAll().includes('hạn hôm nay') && pprev.textAll().includes('1/2 bước'),
+        'placeholder preview có chip như thẻ thật');
+      ok(!ph.querySelector('.wt-drop-ph-title') && !ph.textAll().includes('thả vào đây'), 'không còn chữ thả vào đây');
+      eq(view.wtCards(zone).length, 2, 'wtCards vẫn chỉ tính thẻ thật');
+      ok(zone.querySelectorAll('.wt-card-preview').every((p) => !p.hasClass('wt-card') && !p.dataset.key),
+        'preview không có class wt-card/data-key để lọt vào bộ lọc');
       eq(ph.style._p['--wt-drop-h'], '48px', 'placeholder cao theo rect thẻ gốc');
       ok(ph.hasClass('is-settled'), 'placeholder settled khi không có requestAnimationFrame');
       const phBefore = ph;
@@ -3158,7 +3196,8 @@ assert "[0.21.0-beta]: https://github.com/nihmtaho/washi-tasks/compare/0.20.0...
 
       const phCss = (STYLES_SRC.match(/\.wt \.wt-drop-placeholder\.is-settled\s*\{([^}]*)\}/) || [])[1] || '';
       ok(/height:\s*var\(--wt-drop-h,\s*2\.75rem\)/.test(phCss), 'CSS placeholder lấy chiều cao từ thẻ gốc');
-      ok(/\.wt \.wt-drop-ph-title\s*\{/.test(STYLES_SRC) && /\.wt \.wt-drop-ph-hint\s*\{/.test(STYLES_SRC), 'CSS có nhãn placeholder');
+      ok(/\.wt \.wt-card-preview\s*\{/.test(STYLES_SRC) && /\.wt \.wt-drop-placeholder \.wt-card-preview\s*\{/.test(STYLES_SRC),
+        'CSS có preview thẻ cho placeholder');
       ok(/\.wt \.wt-card\.is-drop-landing\s*\{[^}]*animation:/.test(STYLES_SRC) && /@keyframes wt-drop-landing/.test(STYLES_SRC),
         'CSS có hoạt cảnh hạ cánh');
       const rm = (STYLES_SRC.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g) || []).find((b) => /\.wt-card\.is-drop-landing/.test(b)) || '';

@@ -68,20 +68,15 @@ wtMixin(WashiBoard, {
     this.wtDragPending = null;
     const rect = p.el.getBoundingClientRect();
     const offset = { x: p.startX - rect.left, y: p.startY - rect.top };
-    const t = this.model && this.model.tasks.get(p.key);
-    const title = t ? (t.title || t.id || p.key) : p.key;
     const d = Object.assign({}, p, {
       active: true, target: null, zoneEl: null, index: null,
-      ghost: null, rect, offset, x, y, title, cardHeight: rect.height || 0,
+      ghost: null, rect, offset, x, y, cardHeight: rect.height || 0,
     });
     this.drag = d;
     p.el.addClass('is-dragging');
     this.contentEl.addClass('is-dragging');
-    const ghost = this.contentEl.createDiv({
-      cls: 'wt-drag-ghost',
-      text: title,
-      attr: { 'aria-hidden': 'true' },
-    });
+    const ghost = this.contentEl.createDiv({ cls: 'wt-drag-ghost', attr: { 'aria-hidden': 'true' } });
+    ghost.appendChild(this.wtCardPreview(p.key, p.from));
     ghost.style.width = `${rect.width || 0}px`;
     ghost.style.height = `${rect.height || 0}px`;
     ghost.style.transform = `translate3d(${x - offset.x}px, ${y - offset.y}px, 0)`;
@@ -367,9 +362,8 @@ wtMixin(WashiBoard, {
     let moved = false;
     if (!ph) {
       ph = createEl('li', { cls: 'wt-drop-placeholder', attr: { 'aria-hidden': 'true' } });
-      ph.createSpan({ cls: 'wt-drop-ph-mark', text: '↓', attr: { 'aria-hidden': 'true' } });
-      ph.createSpan({ cls: 'wt-drop-ph-title', text: (this.drag && this.drag.title) || 'Thả vào đây' });
-      ph.createSpan({ cls: 'wt-drop-ph-hint', text: 'thả vào đây' });
+      const d = this.drag;
+      if (d) ph.appendChild(this.wtCardPreview(d.key, d.from));
       zoneEl.insertBefore(ph, ref);
       moved = true;
     } else if (ph.parent !== zoneEl) {
@@ -382,16 +376,74 @@ wtMixin(WashiBoard, {
       const beforeRef = ref != null && pIdx >= 0 && pIdx + 1 === rIdx;
       if (!atEnd && !beforeRef) { zoneEl.insertBefore(ph, ref); moved = true; }
     }
-    const t = this.drag && this.drag.title;
-    const titleEl = ph.querySelector ? ph.querySelector('.wt-drop-ph-title') : null;
-    if (titleEl && t && titleEl.text !== t) titleEl.setText(t);
-    const h = this.drag && this.drag.cardHeight;
-    ph.style.setProperty('--wt-drop-h', h && h > 0 ? `${Math.max(Math.round(h), 40)}px` : '2.75rem');
+    const d = this.drag;
+    const h = d && d.cardHeight;
+    let phH = h && h > 0 ? h : 0;
+    const prev = ph.querySelector ? ph.querySelector('.wt-card-preview') : null;
+    if (prev && typeof prev.getBoundingClientRect === 'function') {
+      const pr = prev.getBoundingClientRect();
+      if (pr && pr.height > phH) phH = pr.height;
+    }
+    ph.style.setProperty('--wt-drop-h', phH > 0 ? `${Math.max(Math.round(phH), 40)}px` : '2.75rem');
     if (!ph.hasClass('is-settled')) {
       if (reduceMotion() || typeof window.requestAnimationFrame !== 'function') ph.addClass('is-settled');
       else window.requestAnimationFrame(() => { if (ph.parent) ph.addClass('is-settled'); });
     }
     return moved;
+  },
+
+  /* Bản xem trước tĩnh của thẻ thật, dùng chung cho ghost và placeholder. */
+  wtCardPreview(key, from) {
+    const t = this.model && this.model.tasks.get(key);
+    const box = createEl('div', {
+      cls: 'wt-card-preview wt-row has-drag-handle',
+      attr: { 'aria-hidden': 'true' },
+    });
+    if (!t) {
+      box.createSpan({ cls: 'wt-title', text: key });
+      return box;
+    }
+    const h = box.createEl('button', {
+      cls: 'wt-drag-handle',
+      attr: { type: 'button', tabindex: '-1', 'aria-hidden': 'true' },
+    });
+    wtIcon(h, 'grip-vertical', 'menu');
+    box.createEl('button', {
+      cls: 'wt-check',
+      attr: { type: 'button', tabindex: '-1', 'aria-hidden': 'true' },
+    });
+    const main = box.createDiv({ cls: 'wt-row-main' });
+    const p = main.createEl('p', { cls: 'wt-row-title' });
+    if (t.id) p.createSpan({ cls: 'wt-id', text: t.id });
+    this.wtPreviewTitle(p, t.title);
+    this.wtPreviewChips(main, t, from);
+    box.createEl('button', {
+      cls: 'wt-more',
+      text: '⋯',
+      attr: { type: 'button', tabindex: '-1', 'aria-hidden': 'true' },
+    });
+    return box;
+  },
+
+  wtPreviewTitle(parent, title) {
+    const span = parent.createSpan({ cls: 'wt-title' });
+    if (title) this.wtRich(span, title);
+    else span.createSpan({ text: 'Chưa có tên' });
+  },
+
+  wtPreviewChips(parent, t, from) {
+    const meta = parent.createDiv({ cls: 'wt-meta' });
+    if (t.urgent) meta.createSpan({ cls: 'wt-urgent', text: 'gấp' });
+    if (laneOf(this.model, t.key) !== 'blocked' && t.due) {
+      const dt = dueText(t.due) || { text: 'đặt hạn' };
+      meta.createSpan({ cls: 'wt-chip wt-due' + (dt.late ? ' is-late' : ''), text: dt.text });
+    }
+    const tinf = this.info && this.info.get(t.key);
+    if (from !== 'now' && tinf && tinf.steps.length) {
+      const done = tinf.steps.filter((x) => x.done).length;
+      meta.createSpan({ cls: 'wt-stepcount', text: `${done}/${tinf.steps.length} bước` });
+    }
+    if (!meta.childElementCount) meta.remove();
   },
 
   wtClearPlaceholder() {
