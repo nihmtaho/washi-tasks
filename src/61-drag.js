@@ -68,17 +68,18 @@ wtMixin(WashiBoard, {
     this.wtDragPending = null;
     const rect = p.el.getBoundingClientRect();
     const offset = { x: p.startX - rect.left, y: p.startY - rect.top };
+    const t = this.model && this.model.tasks.get(p.key);
+    const title = t ? (t.title || t.id || p.key) : p.key;
     const d = Object.assign({}, p, {
       active: true, target: null, zoneEl: null, index: null,
-      ghost: null, rect, offset, x, y,
+      ghost: null, rect, offset, x, y, title, cardHeight: rect.height || 0,
     });
     this.drag = d;
     p.el.addClass('is-dragging');
     this.contentEl.addClass('is-dragging');
-    const t = this.model && this.model.tasks.get(p.key);
     const ghost = this.contentEl.createDiv({
       cls: 'wt-drag-ghost',
-      text: t ? (t.title || t.id || p.key) : p.key,
+      text: title,
       attr: { 'aria-hidden': 'true' },
     });
     ghost.style.width = `${rect.width || 0}px`;
@@ -170,8 +171,11 @@ wtMixin(WashiBoard, {
     }
     const target = zoneEl.dataset.zone;
     if (zoneEl !== d.zoneEl) {
-      if (d.zoneEl) d.zoneEl.removeClass('is-over');
+      const oldZone = d.zoneEl;
+      const oldRects = oldZone ? this.wtCardRects(oldZone) : null;
+      if (oldZone) oldZone.removeClass('is-over');
       this.wtClearPlaceholder();
+      if (oldZone && oldRects) this.wtFlipCards(oldZone, oldRects);
       zoneEl.addClass('is-over');
       d.zoneEl = zoneEl;
       d.target = target;
@@ -185,8 +189,14 @@ wtMixin(WashiBoard, {
       return;
     }
     const idx = this.wtDropIndex(zoneEl, y);
+    if (d.phZone === zoneEl && d.phIndex === idx) { d.index = idx; return; }
     d.index = idx;
-    this.wtDropPlaceholder(zoneEl, idx);
+    const phNow = this.contentEl.querySelector('.wt-drop-placeholder');
+    const sameZone = !!(phNow && phNow.parent === zoneEl);
+    const before = sameZone ? this.wtCardRects(zoneEl) : null;
+    if (this.wtDropPlaceholder(zoneEl, idx) && before) this.wtFlipCards(zoneEl, before);
+    d.phZone = zoneEl;
+    d.phIndex = idx;
   },
 
   wtDragUp(e) {
@@ -211,6 +221,17 @@ wtMixin(WashiBoard, {
     const { key, from } = d;
     this.wtDragCleanup();
     if (!target) { this.wtDragRenderPending(); return; }
+    if (target !== 'done') {
+      this.wtDropLanding = { key, target };
+      if (this.wtLandingTimer) clearTimeout(this.wtLandingTimer);
+      this.wtLandingTimer = setTimeout(() => {
+        this.wtDropLanding = null;
+        this.wtLandingTimer = null;
+        if (this.contentEl && this.contentEl.querySelectorAll) {
+          this.contentEl.querySelectorAll('.is-drop-landing').forEach((x) => x.removeClass('is-drop-landing'));
+        }
+      }, 280);
+    }
     this.wtMove(key, from, target, index);
     this.wtDragRenderPending();
   },
@@ -276,6 +297,36 @@ wtMixin(WashiBoard, {
     return i < 0 ? cards.length : i;
   },
 
+  wtCardRects(zoneEl) {
+    const map = new Map();
+    for (const c of this.wtCards(zoneEl)) {
+      if (c && typeof c.getBoundingClientRect === 'function') map.set(c, c.getBoundingClientRect());
+    }
+    return map;
+  },
+
+  /* FLIP: thẻ lân cận trượt từ vị trí cũ sang vị trí mới khi placeholder đổi chỗ. */
+  wtFlipCards(zoneEl, before) {
+    if (!before || !before.size || reduceMotion()) return 0;
+    let count = 0;
+    for (const c of this.wtCards(zoneEl)) {
+      const a = before.get(c);
+      if (!a) continue;
+      const b = c.getBoundingClientRect ? c.getBoundingClientRect() : null;
+      if (!b) continue;
+      const dy = (a.top || 0) - (b.top || 0);
+      if (Math.abs(dy) < 1 || typeof c.animate !== 'function') continue;
+      try {
+        c.animate(
+          [{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
+          { duration: 180, easing: 'cubic-bezier(.2, .9, .3, 1)' },
+        );
+        count++;
+      } catch (e) { /* trình duyệt không hỗ trợ thì bỏ qua */ }
+    }
+    return count;
+  },
+
   /* Quy đổi chỉ số hiển thị (bỏ thẻ đang kéo/thẻ ẩn) thành chỉ số trong mảng model,
    * sau khi loại key giống `put` của wtMove, để thẻ ẩn không làm lệch vị trí thả. */
   wtDragModelIndex(zoneEl, target, visibleIndex, key) {
@@ -313,25 +364,38 @@ wtMixin(WashiBoard, {
       ref = kids[li + 1] || null;
     }
     let ph = this.contentEl.querySelector('.wt-drop-placeholder');
+    let moved = false;
     if (!ph) {
       ph = createEl('li', { cls: 'wt-drop-placeholder', attr: { 'aria-hidden': 'true' } });
+      ph.createSpan({ cls: 'wt-drop-ph-mark', text: '↓', attr: { 'aria-hidden': 'true' } });
+      ph.createSpan({ cls: 'wt-drop-ph-title', text: (this.drag && this.drag.title) || 'Thả vào đây' });
+      ph.createSpan({ cls: 'wt-drop-ph-hint', text: 'thả vào đây' });
       zoneEl.insertBefore(ph, ref);
+      moved = true;
     } else if (ph.parent !== zoneEl) {
       zoneEl.insertBefore(ph, ref);
+      moved = true;
     } else {
       const pIdx = kids.indexOf(ph);
       const rIdx = ref ? kids.indexOf(ref) : -1;
       const atEnd = ref == null && pIdx === kids.length - 1;
       const beforeRef = ref != null && pIdx >= 0 && pIdx + 1 === rIdx;
-      if (!atEnd && !beforeRef) zoneEl.insertBefore(ph, ref);
+      if (!atEnd && !beforeRef) { zoneEl.insertBefore(ph, ref); moved = true; }
     }
+    const t = this.drag && this.drag.title;
+    const titleEl = ph.querySelector ? ph.querySelector('.wt-drop-ph-title') : null;
+    if (titleEl && t && titleEl.text !== t) titleEl.setText(t);
+    const h = this.drag && this.drag.cardHeight;
+    ph.style.setProperty('--wt-drop-h', h && h > 0 ? `${Math.max(Math.round(h), 40)}px` : '2.75rem');
     if (!ph.hasClass('is-settled')) {
       if (reduceMotion() || typeof window.requestAnimationFrame !== 'function') ph.addClass('is-settled');
       else window.requestAnimationFrame(() => { if (ph.parent) ph.addClass('is-settled'); });
     }
+    return moved;
   },
 
   wtClearPlaceholder() {
+    if (this.drag) { this.drag.phZone = null; this.drag.phIndex = null; }
     if (!this.contentEl || !this.contentEl.querySelectorAll) return;
     this.contentEl.querySelectorAll('.wt-drop-placeholder').forEach((x) => x.remove());
   },
