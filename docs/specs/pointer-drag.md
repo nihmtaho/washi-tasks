@@ -1,8 +1,10 @@
 ---
 title: Kéo thả thẻ bằng pointer events
-updated: 2026-12-17
+updated: 2026-12-21
 ---
 # Kéo thả thẻ bằng pointer events
+
+> Cập nhật 2026-12-21: phần hiển thị ghost/placeholder chuyển sang bản xem trước đầy đủ của thẻ theo [drag-card-preview](drag-card-preview.md); hành vi pointer, hit-test, thả và hủy giữ nguyên.
 
 ## Problem
 Kéo thả thẻ trên bảng đang dùng HTML5 Drag and Drop: `wtDraggable` gán `draggable="true"` rồi nghe `dragstart`/`dragend`, còn `wtDropZone` nghe `dragover`/`dragleave`/`drop`. API này không chạy trên cảm ứng, và `wtDraggable` lại return sớm khi `window.innerWidth <= 600`, nên trên mobile người dùng không kéo đổi làn được mà phải bấm nút *Chuyển làn*. Hoạt cảnh kéo thả cũng chưa có ghost/placeholder riêng: chỉ có vạch `.wt-drop-line`, chưa có vùng đích rõ và chưa tôn trọng `prefers-reduced-motion` ở lớp kéo thả. Ý 9 (kéo thả pointer events) và ý 10 (hoạt cảnh kéo thả) của lộ trình được gộp thành một feature để thay cơ chế và hoạt cảnh trong cùng một lần sửa, tránh làm hai lần rồi phải chỉnh lại test.

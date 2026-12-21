@@ -8,6 +8,9 @@ Ghi thay đổi mới vào mục **Unreleased**. `python scripts/bump.py patch|m
 
 <!-- Chưa có thay đổi. -->
 
+### Changed
+- Hoạt cảnh kéo thả: ghost và placeholder giờ hiển thị bản xem trước đầy đủ của thẻ đang kéo (tay nắm, mã task, tiêu đề, chip hạn/bước/gấp, `⋯`) trong khung thẻ bo góc; placeholder là thẻ mờ ~38% thay cho ô chữ "thả vào đây"/viền gạch chéo, vẫn giữ FLIP thẻ lân cận, phản hồi hạ cánh và reduced-motion.
+
 ## [0.21.1-beta] - 2026-12-21
 
 Thay đổi sau bản 0.21.0-beta.
